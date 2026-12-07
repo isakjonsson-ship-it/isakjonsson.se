@@ -15,16 +15,25 @@
       align-items: center;
       justify-content: center;
       min-height: 100vh;
+      padding: 20px;
     }
     #ascii {
       white-space: pre;
-      font-size: 14px;
-      line-height: 1.1;
-      letter-spacing: 1px;
-      image-rendering: pixelated;
+      font-size: 16px;
+      line-height: 1.05;
+      letter-spacing: 0px;
+      margin-bottom: 16px;
     }
+    #info {
+      text-align: center;
+      font-size: 13px;
+      color: #aaa;
+      max-width: 520px;
+      line-height: 1.5;
+    }
+    #info strong { color: #ddd; }
     button {
-      margin-top: 20px;
+      margin-top: 18px;
       background: #222;
       color: #eee;
       border: 1px solid #444;
@@ -37,10 +46,11 @@
 </head>
 <body>
   <div id="ascii">Laddar...</div>
+  <div id="info"></div>
   <button onclick="regenerate()">Ny animation</button>
 
   <script>
-    const CACHE_KEY = 'ascii-landscape';
+    const CACHE_KEY = 'ascii-landscape-v2';
 
     function getTodayKey() {
       const d = new Date();
@@ -52,15 +62,15 @@
         const raw = localStorage.getItem(CACHE_KEY);
         if (!raw) return null;
         const data = JSON.parse(raw);
-        if (data.date === getTodayKey()) return data.frames;
+        if (data.date === getTodayKey()) return data;
       } catch {}
       return null;
     }
 
-    function saveCache(frames) {
+    function saveCache(data) {
       localStorage.setItem(CACHE_KEY, JSON.stringify({
         date: getTodayKey(),
-        frames
+        ...data
       }));
     }
 
@@ -84,54 +94,96 @@
 
     function getSeason() {
       const month = new Date().getMonth();
-      if (month >= 2 && month <= 4) return 'spring';
-      if (month >= 5 && month <= 7) return 'summer';
-      if (month >= 8 && month <= 10) return 'autumn';
-      return 'winter';
+      if (month >= 2 && month <= 4) return 'vår';
+      if (month >= 5 && month <= 7) return 'sommar';
+      if (month >= 8 && month <= 10) return 'höst';
+      return 'vinter';
+    }
+
+    function getSeasonColors(season) {
+      if (season === 'vinter') return { sky: '#a8c0d8', ground: '#e8f0f8', accent: '#ffffff', detail: '#88a0c0' };
+      if (season === 'vår')   return { sky: '#b8d8f0', ground: '#c8e8c0', accent: '#88c878', detail: '#60a050' };
+      if (season === 'sommar') return { sky: '#78c0f0', ground: '#90d070', accent: '#f0e060', detail: '#50a040' };
+      return { sky: '#d0b080', ground: '#c89060', accent: '#e07040', detail: '#a06030' }; // höst
     }
 
     function generateLandscape(seed) {
       const rng = mulberry32(seed);
-      const width = 32;
-      const height = 16;
+      const width = 36;
+      const height = 18;
       const frames = [];
       const season = getSeason();
+      const colors = getSeasonColors(season);
 
-      const chars = [' ', '.', ':', '*', '#', '@'];
+      // Allowed chars: █ ▓ ▒ ░ ■ · space /
+      const chars = [' ', '·', '░', '▒', '▓', '█', '■', '/'];
 
-      for (let f = 0; f < 8; f++) {
-        let grid = [];
+      const placeType = rng() < 0.4 ? 'kust' : rng() < 0.7 ? 'skog' : 'berg';
+      const uniqueDetail = placeType === 'kust' ? 'fyr' : placeType === 'skog' ? 'högt träd' : 'fjälltopp';
+
+      for (let f = 0; f < 10; f++) {
+        let html = '';
+        const horizon = 7 + Math.floor(rng() * 2);
+
         for (let y = 0; y < height; y++) {
-          let row = '';
           for (let x = 0; x < width; x++) {
-            // Simple terrain + sky
-            const horizon = 6 + Math.floor(rng() * 3);
-            let c = ' ';
-            if (y < horizon) {
-              // sky
-              if (rng() < 0.05) c = '.';
-              else if (season === 'winter' && rng() < 0.1) c = '*';
-            } else if (y === horizon) {
-              c = '-';
-            } else {
-              // ground
-              const density = (y - horizon) / (height - horizon);
-              if (density < 0.3) c = '.';
-              else if (density < 0.6) c = ':';
-              else c = '#';
+            let char = ' ';
+            let color = colors.sky;
 
-              // unique detail based on seed
-              if (Math.abs(x - Math.floor(rng() * width)) < 2 && y > horizon + 2) {
-                c = '@';
+            if (y < horizon) {
+              // Himmel
+              color = colors.sky;
+              if (season === 'vinter' && rng() < 0.08) {
+                char = '·';
+                color = colors.accent;
+              } else if (rng() < 0.03) {
+                char = '·';
+              }
+            } else if (y === horizon) {
+              char = '░';
+              color = colors.ground;
+            } else {
+              // Mark
+              const density = (y - horizon) / (height - horizon);
+              if (density < 0.25) { char = '░'; color = colors.ground; }
+              else if (density < 0.5) { char = '▒'; color = colors.ground; }
+              else if (density < 0.75) { char = '▓'; color = colors.ground; }
+              else { char = '█'; color = colors.ground; }
+
+              // Unik detalj
+              const detailX = Math.floor(rng() * (width - 4)) + 2;
+              if (Math.abs(x - detailX) < 2 && y > horizon + 1 && y < horizon + 5) {
+                if (placeType === 'kust') {
+                  char = y === horizon + 2 ? '■' : '█';
+                  color = colors.detail;
+                } else if (placeType === 'skog') {
+                  char = y < horizon + 3 ? '/' : '█';
+                  color = colors.detail;
+                } else {
+                  char = '█';
+                  color = colors.detail;
+                }
               }
             }
-            row += c;
+
+            html += `<span style="color:${color}">${char}</span>`;
           }
-          grid.push(row);
+          html += '\n';
         }
-        frames.push(grid.join('\n'));
+        frames.push(html);
       }
-      return frames;
+
+      return {
+        frames,
+        meta: {
+          season,
+          placeType,
+          uniqueDetail,
+          seed,
+          width,
+          height
+        }
+      };
     }
 
     let currentFrames = [];
@@ -140,29 +192,39 @@
 
     function renderFrame() {
       if (currentFrames.length === 0) return;
-      document.getElementById('ascii').textContent = currentFrames[frameIndex];
+      document.getElementById('ascii').innerHTML = currentFrames[frameIndex];
       frameIndex = (frameIndex + 1) % currentFrames.length;
     }
 
-    function startAnimation(frames) {
-      currentFrames = frames;
+    function showInfo(meta) {
+      document.getElementById('info').innerHTML = `
+        <strong>Föreställer:</strong> Ett ${meta.placeType}-landskap med en ${meta.uniqueDetail}<br>
+        <strong>Säsong:</strong> ${meta.season}<br>
+        <strong>Seed:</strong> ${meta.seed}<br>
+        <strong>Grid:</strong> ${meta.width}×${meta.height}<br>
+        <strong>Tecken:</strong> █ ▓ ▒ ░ ■ · / space
+      `;
+    }
+
+    function startAnimation(data) {
+      currentFrames = data.frames;
       frameIndex = 0;
       clearInterval(interval);
       renderFrame();
-      interval = setInterval(renderFrame, 180);
+      interval = setInterval(renderFrame, 200);
+      showInfo(data.meta);
     }
 
     function generateAndShow(forceNew = false) {
-      let frames = forceNew ? null : loadCached();
-      if (!frames) {
-        // For demo we use a fixed location; replace with real geolocation later
-        const lat = 59.33 + Math.random() * 0.1;
-        const lon = 18.06 + Math.random() * 0.1;
-        const seed = hashString(`${lat}_${lon}_${Date.now()}`);
-        frames = generateLandscape(seed);
-        saveCache(frames);
+      let data = forceNew ? null : loadCached();
+      if (!data) {
+        const lat = 59.33 + Math.random() * 0.2;
+        const lon = 18.06 + Math.random() * 0.2;
+        const seed = hashString(`${lat.toFixed(3)}_${lon.toFixed(3)}_${Date.now()}`);
+        data = generateLandscape(seed);
+        saveCache(data);
       }
-      startAnimation(frames);
+      startAnimation(data);
     }
 
     function regenerate() {
@@ -170,7 +232,6 @@
       generateAndShow(true);
     }
 
-    // Start
     generateAndShow();
   </script>
 </body>
