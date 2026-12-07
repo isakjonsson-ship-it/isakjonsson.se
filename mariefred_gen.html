@@ -23,17 +23,19 @@
     const srcCtx = srcCanvas.getContext("2d");
     function noise(x,y,s) { const n = Math.sin(x*12.9898 + y*78.233 + s*0.01)*43758.5453; return n - Math.floor(n); }
     function fbm(x,y,s) { return noise(x,y,s)*0.5 + noise(x*2.1,y*2.1,s+10)*0.3 + noise(x*4.3,y*4.3,s+20)*0.2; }
-    function winterColor(r, g, b) {
+    function magicColor(r, g, b) {
       const lum = 0.299*r + 0.587*g + 0.114*b;
-      // Stronger winter palette
-      if (lum > 200) {
-        return [220, 230, 255]; // bright cool white-blue
+      // Inspired by ascii-magic: warm gold highlights, cool dusk shadows
+      if (lum > 190) {
+        return [255, 220, 140]; // warm gold
       } else if (lum > 140) {
-        return [140, 170, 210]; // mid blue
-      } else if (lum > 70) {
-        return [60, 100, 160]; // darker blue
+        return [210, 160, 90]; // amber
+      } else if (lum > 90) {
+        return [80, 120, 180]; // dusk blue
+      } else if (lum > 40) {
+        return [40, 70, 130]; // deeper blue
       } else {
-        return [20, 40, 80]; // deep blue-black
+        return [15, 25, 50]; // dark navy
       }
     }
     function animate(timestamp) {
@@ -70,7 +72,7 @@
         for (let x=0; x<asciiW; x++) {
           const i=(y*asciiW+x)*4;
           const r=aData[i], g=aData[i+1], b=aData[i+2];
-          const [cr, cg, cb] = winterColor(r, g, b);
+          const [cr, cg, cb] = magicColor(r, g, b);
           const lum = 0.299*r + 0.587*g + 0.114*b;
           const ci = Math.min(chars.length-1, Math.floor(lum/255*(chars.length-1)));
           html += `<span style="color:#${cr.toString(16).padStart(2,"0")}${cg.toString(16).padStart(2,"0")}${cb.toString(16).padStart(2,"0")}">${chars[ci]}</span>`;
