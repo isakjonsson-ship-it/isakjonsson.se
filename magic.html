@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>isakjonsson.se – magic</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #050508;
+      color: #e0e0e0;
+      font-family: 'Courier New', Consolas, monospace;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 20px;
+      background-image: radial-gradient(ellipse at 50% 0%, #1a1a2e 0%, #050508 70%);
+    }
+    #container {
+      position: relative;
+      padding: 16px;
+      border: 1px solid #222;
+      background: #0a0a10;
+      box-shadow: 0 0 40px rgba(0, 255, 200, 0.05);
+      max-width: 100%;
+    }
+    ascii-art {
+      display: block;
+      max-width: 100%;
+    }
+    #info {
+      margin-top: 16px;
+      text-align: center;
+      font-size: 12px;
+      color: #666;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+    #info strong { color: #00ffcc; font-weight: normal; }
+    button {
+      margin-top: 14px;
+      background: transparent;
+      color: #00ffcc;
+      border: 1px solid #00ffcc;
+      padding: 8px 20px;
+      font-family: inherit;
+      font-size: 12px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+    button:hover { background: #00ffcc; color: #000; }
+    .scanline {
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: repeating-linear-gradient(to bottom, transparent 0px, transparent 2px, rgba(0,0,0,0.12) 2px, rgba(0,0,0,0.12) 4px);
+      pointer-events: none;
+      opacity: 0.3;
+      z-index: 1;
+    }
+  </style>
+</head>
+<body>
+  <div id="container">
+    <div class="scanline"></div>
+    <ascii-art id="art" piece="moonlit-sea" size="10" bg="#0a0a10"></ascii-art>
+  </div>
+  <div id="info">
+    <strong>moonlit sea</strong> · ascii-magic-art<br>
+    landskap · animerad
+  </div>
+  <button onclick="next()">Ny</button>
+
+  <script type="module" src="https://www.ascii-magic.com/ascii/ascii.js"></script>
+  <script>
+    const pieces = [
+      'moonlit-sea',
+      'autumn-forest',
+      'mountain-sunrise',
+      'lighthouse-storm',
+      'northern-lights',
+      'ocean-sunset',
+      'redwood-forest-light',
+      'starry-ridge'
+    ];
+    let i = 0;
+    function next() {
+      i = (i + 1) % pieces.length;
+      const el = document.getElementById('art');
+      el.setAttribute('piece', pieces[i]);
+      document.getElementById('info').innerHTML = `
+        <strong>${pieces[i].replace(/-/g, ' ')}</strong> · ascii-magic-art<br>
+        landskap · animerad
+      `;
+    }
+  </script>
+</body>
+</html>
