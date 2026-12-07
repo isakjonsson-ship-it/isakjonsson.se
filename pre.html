@@ -7,7 +7,7 @@
   <style>
     body { margin: 0; background: #050508; color: #e0e0e0; font-family: 'Courier New', Consolas, monospace; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; padding: 20px; background-image: radial-gradient(ellipse at 50% 0%, #1a1a2e 0%, #050508 70%); }
     #container { padding: 8px; border: 1px solid #222; background: #0a0a10; box-shadow: 0 0 40px rgba(0, 255, 200, 0.05); max-width: 100%; overflow: auto; }
-    pre { margin: 0; font-size: 10px; line-height: 10px; white-space: pre; }
+    pre { margin: 0; font-size: 12px; line-height: 12px; white-space: pre; }
     #info { margin-top: 16px; text-align: center; font-size: 12px; color: #666; letter-spacing: 1px; text-transform: uppercase; }
     #info strong { color: #00ffcc; font-weight: normal; }
   </style>
@@ -16,7 +16,7 @@
   <div id="container"><pre id="art"></pre></div>
   <div id="info"><strong>skog</strong> · tallskog<br>vinter · från bild</div>
   <script>
-    const GRID = []; // placeholder - will be replaced
+    const GRID = []; // data will be injected
     const pre = document.getElementById("art");
     let html = "";
     for (const row of GRID) {
