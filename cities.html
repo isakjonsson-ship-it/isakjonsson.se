@@ -23,9 +23,11 @@
   <canvas id="src" width="320" height="180" style="display:none"></canvas>
   <script>
     const cities = [
-      "mariefred", "stockholm", "oslo", "copenhagen", "helsinki",
-      "london", "paris", "berlin", "amsterdam", "reykjavik", "tallinn"
+      { name: "Mariefred", b64: "MARIEFRED_CLEAN" },
+      { name: "Stockholm", b64: "STOCKHOLM_CLEAN" },
+      { name: "Oslo", b64: "OSLO_CLEAN" }
     ];
+    // Placeholders replaced in real upload
     let current = 0;
     let t = 0, animId, sourceImg, lastUpdate = 0;
     const fps = 3, frameInterval = 1000 / fps;
@@ -42,25 +44,19 @@
       if (lum > 40) return [40, 70, 130];
       return [15, 25, 50];
     }
-    async function loadCity(index) {
-      const name = cities[index];
-      document.getElementById("art").textContent = "Laddar " + name + "...";
-      try {
-        const res = await fetch(`https://raw.githubusercontent.com/isakjonsson-ship-it/isakjonsson.se/main/${name}.b64`);
-        if (!res.ok) throw new Error("Not found");
-        const b64 = (await res.text()).trim();
-        const img = new Image();
-        img.onload = () => {
-          sourceImg = img;
-          document.getElementById("info").innerHTML = `<strong>${name.charAt(0).toUpperCase() + name.slice(1)}</strong> · 7 dec 2026 · sen eftermiddag · 3fps`;
-          if (!animId) animId = requestAnimationFrame(animate);
-        };
-        img.onerror = () => { document.getElementById("art").textContent = "Kunde inte ladda bild för " + name; };
-        img.src = "data:image/jpeg;base64," + b64;
-      } catch (e) {
-        document.getElementById("art").textContent = "Kunde inte hämta " + name;
-        document.getElementById("info").innerHTML = `<strong>${name.charAt(0).toUpperCase() + name.slice(1)}</strong> · saknas`;
-      }
+    function loadCity(index) {
+      const city = cities[index];
+      const img = new Image();
+      img.onload = () => {
+        sourceImg = img;
+        document.getElementById("info").innerHTML = `<strong>${city.name}</strong> · 7 dec 2026 · sen eftermiddag · 3fps`;
+        if (!animId) animId = requestAnimationFrame(animate);
+      };
+      img.onerror = () => {
+        document.getElementById("art").textContent = "Kunde inte ladda " + city.name;
+        sourceImg = null;
+      };
+      img.src = "data:image/jpeg;base64," + city.b64;
     }
     function animate(timestamp) {
       if (!sourceImg) return;
