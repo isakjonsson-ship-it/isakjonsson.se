@@ -23,7 +23,8 @@
   <canvas id="src" width="320" height="180" style="display:none"></canvas>
   <script>
     const cities = [
-      { name: "Stockholm", b64: "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABALDA4MChAODQ4SERATGCgaGBYWGDEjJR0oOjM9PDkzODdASFxOQERXRTc4UG1RV19iZ2hnPk1xeXBkeFxlZ2P/2wBDARESEhgVGC8aGi9jQjhCY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2P/wAARCABwAMgDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDEAqWNscHpSbaUCtbmdh5jB5FMxipVPy4ppHvTuAzFKpxS7aOlFxE6MGHNKyqeaiQ1YiaPGH6e1MRAy+lMK1ZkEeTszj3qPFAyArSqMHmpdgppFACkDHBpyDPWo+hp2/0qrk2FZcGm0pYkU0mkMXNNJoJppoC4UlFLimIb1pCKdikNIYw0hFONNNIBpooNFAF8QFuhGaebOZRkxnHqBTVJB71Mt1IoxvYVlc1sQGIqOcCmhQe+KldjIcliT70wp707isAT1PHqKayAHjmjkd6cJCKdwGbcUnSpCQeRxTSpNO4hNxpc5o20Yp3FYKKNppdpouFhpFNxUmDS7fancRGM0jcAk9hUu2o5xtgkPop/lQA0fMoI7jNG00tphrWJs5yg/lUhx6UAQ7aMVKfpTTTEMIpMU+kIoAZTSKftpCtIZERRTytFAG69nbFN0MjE/wB04FVWhI7frVlrVgeCfxFIIZF6NiuNT8zqcSoUPpSbD3FW2hk7kU37PIe1Vzk8pV2UeXVwWrdzTvs2PvA/hT50LlZR8qlCEdKufZ17MR+FOEIHV/8Ax2nzoXKyjtPpQUPpWhsj7/yoKx9qfOLlKASlKVbKKe4FNKqPenzC5Srt9qMH0qwfoabgn+E1XMKxBtPpVbUG2WkmepUgYq/g/wB01Q1aMtDEMfx/0NDloCjqR6W++1ROSVHOfqau+Xms3w+hLTgDnCn+dbHlOO1NSE0QGPFN2inzSRw582RUIXdgntWfHqkLQhpAQ+cbF/xp8wrFzAppAp5eP7RDErhjKCVI5zipmhCjLHAo5gsVce1IVPpVhhGI2cNkBc1Se+VbaCVU3eYVBycdaLhYkKGimy3W05AVV9W/Xmii6CzOoFzMOsa/8CWlFwR1hT9a3oZ4pMDzQ31WpXWFRllT/vkV5cUpK6Z3OVnZo577Ru/5YLn2zQrITh4l57hea3BNCPuAfgBR56n+H9KE49wu+xjRwwHq0qn2Sni3GflkbH+0la3nD0P5U0yr6D8qd13Fr2KAiAGAob3ORUbLKOkCn3xWj5qdgv5UhulH8Qpp+YfIzQJm4MGPogprW5brER/wA1au9Ut7ZCZJEB9M1kSa95+FXaowScMeapN9CSzJGkUTvJEAqKSSQRjFZp1bTVu4o3kRUaLcSBnDHGBn6ZrN1m+kvJUgklcwhwCmcA5GT7msq/W2S4ZQvQcc+1aR13E/I7Br3TU2kyxMrNtyrjjryfbio7fUNOmtllZ4lO3LKXwRXGskSoRycrnINOtEgMLMyk/MBy3b/OaqysTqdFNr2mI4CwMy55PTjH+PFUtW1O1uo7cWXUPlxjt+NUb+OAW0bCNRlueSTT9IuY4bc7lGAx/pSbVroaTvYhsZ7yyeR4EDlxjay5zViOXV5C8kRlBkO4gJgZx79PSp7y7HmBgSBkYycZqVL9Ftzv3AqcYzz1pOcrXsPkXczns7u6DtctvkK4Qs/Kc//rqnNYvHIVLjgA1aF6RJjk49P8+9V7u4LTFskAqDVJyuJqNiNUngdZEbDIcgg/hSyXt0srSmRg7gAkgdqbLLI6EoTtA5P1NMEMjIWxnaC3Pt1rRPuZtdhRc3DsCZpDkYADYprvMIxDuDKrZGOxoigZ8f723Oe9RuzKTkD73WncVh8hmdVV3JTGQpPAookOEUjrtP86KNQNdPEF+JRIbuTeOhz7Yq0/ivUmKn7U/AxgHGfrXQR+H7VmxtX/vhalk8OWi9h/3wtcPtKfY6rS2uckfEeofw3TjH+1mpU8T3OAJPmPruIzXQ/wBg247L+CLSDRIR02figqlOk+guWfcyh4htWUEi5JxyNw60xvEEG0gRTZxwTICM1trpSIfvRgf7g/wp405R/wA8v++f/rU04A+Y5eHXZQ2ZVWQY6Z21J/bnGfs6Hn+8eK6UWYX+GL/vn/61Nl02CZNskMLDn+HHP4Cr549iLS7nC3V5JcszbOT1IJNCTSRICCuSMYPJrp7rQrUocIAf9ljVFNHtVyDGTxnO85q1ONiXFmTLctKySSMd4Izxjp3qtcsZpSwfJPXNal/psUMxEW5V92JrPMJ87YDgHpzVqz1Jdwdo2ZAGzgYP1pN0aI6DPzEFf0p0luVOdx6etNa0LfNuP507CuLcziRAoHAOcj0plvOIwu5jwT0Hah4XRMAk/WozCwXknnjpRYLssvcxFSdzFgcgEe9TrqCiIAcZPXZms4wk/dJNPFu2375+lTZDux7TDzy/IBA7VDPIJHDBjwB+NJtcEj9SKiZWU+tUK7La3eyExj+7joPWl+3DH8WcHn/PpVYKx/gGfpRg45UflRZBdkqXW1dvzYD7hj+VQyPvJwMZOaArH+EUw5BPyiiwXHbyRy2ccc0U3n0FFMR6rDcNvC7Rn68j9Kmmnk7j6n3rLS5cDG1dh6k4AP60SyuO23I6lTxXlcp3N6lprg5K7QQBmmCdj1VsDoapCZ9xwg6cZOPxx/jTDKxOXIH+zkEGtIxJbNATHGNppTMQOnB9Dk1nfaWHO5eOzH/Ck8/cuW28nOVBx/OtFEls0WkIOMYyPT/69N8yTsR/ntWf9o4A3D8Dj+dKbjeApUgD36/lVcpNyeaRiOeTVQlt3Q0NMOQcD68VAJQWyST9M4/WrSIbG3fzMcjms75PO6DJH51bupEPCr/31VHcBN17VtEhk8oQjpx7UAJsPpTJSSARn3yKVT8hBGKokYyr0PHtUN0oEfGfTOae33uahucbQM0xEVuoY9TVgRLzg/pVS34OMfhVs+pyPx6UWGRPCoJOTUDQBmzkgGp3+6e/vUOechv0osIkWEnjeT+NK0GerUxS2MDipCWxnkfWmBGsPGC3H0xUTwnPJz79asKxI+9mo3J5/wDrUCIWjb/Iop+7I/8Ar0UWGdatxtPKybvX5x/WmvdBWyI4wf8AbDf4Vnbwcq0zID1UMVH6im70UfLcomP7zK38hXH7NHRzl1rhnPKqCf7pJ/mKbtYLlkbBPJYKv9aoNcZzi8DAdvLx/SohcYP+tT6jg1ooEuRqhyv3Rx6oc5/XFIZiRuY492c/0/xrNDSSBsSsw92P+NIVAwWlQZ9HNPlFzGgLqMEZeMc9epoN6gOVljPuwaqAlCniQP8ATDfzFSLKrZfcwx6BM/z/AKU+UVywbof89YTnsFP/ANeojIM7vNz+tRNc7Tgs49N425/SozPI/Cwh/Q7800hXJnxgnAY+681BnDjGB657VG8zbv8AVBMdhUZlJOSBx7VaRLLbtwORg+h60gc+XxkZqvvLDjP50ckdWI9wDTES7j3J/Oo5SCDjqfU00HHJf9aZLgjqPxpgMgJDsG556k1azg5JqohwSCO+eWzUxY+1ACuxBJyKj3E5w6jNKx69BUZb8frQBKGbpv8A/HsZpzNgdP61CpUmnA56E8UxDsg9FJ+lMJXnt70E+oU/UU38KQBgDufxopp45H86KAP/2Q==" }
+      "mariefred", "stockholm", "oslo", "copenhagen", "helsinki",
+      "london", "paris", "berlin", "amsterdam", "reykjavik", "tallinn"
     ];
     let current = 0;
     let t = 0, animId, sourceImg, lastUpdate = 0;
@@ -41,16 +42,24 @@
       if (lum > 40) return [40, 70, 130];
       return [15, 25, 50];
     }
-    function loadCity(index) {
-      const city = cities[index];
-      const img = new Image();
-      img.onload = () => {
-        sourceImg = img;
-        document.getElementById("info").innerHTML = `<strong>${city.name}</strong> · 7 dec 2026 · sen eftermiddag · 3fps`;
-        if (!animId) animId = requestAnimationFrame(animate);
-      };
-      img.onerror = () => { document.getElementById("art").textContent = "Kunde inte ladda " + city.name; };
-      img.src = "data:image/jpeg;base64," + city.b64;
+    async function loadCity(index) {
+      const name = cities[index];
+      document.getElementById("art").textContent = "Laddar " + name + "...";
+      try {
+        const res = await fetch(`https://raw.githubusercontent.com/isakjonsson-ship-it/isakjonsson.se/main/${name}.b64`);
+        if (!res.ok) throw new Error("Not found");
+        const b64 = (await res.text()).trim();
+        const img = new Image();
+        img.onload = () => {
+          sourceImg = img;
+          document.getElementById("info").innerHTML = `<strong>${name.charAt(0).toUpperCase() + name.slice(1)}</strong> · 7 dec 2026 · sen eftermiddag · 3fps`;
+          if (!animId) animId = requestAnimationFrame(animate);
+        };
+        img.onerror = () => { document.getElementById("art").textContent = "Kunde inte ladda bild för " + name; };
+        img.src = "data:image/jpeg;base64," + b64;
+      } catch (e) {
+        document.getElementById("art").textContent = "Kunde inte hämta " + name;
+      }
     }
     function animate(timestamp) {
       if (!sourceImg) return;
