@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>isakjonsson.se – v6</title>
+  <style>
+    body {
+      margin: 0;
+      background: #0a0a0a;
+      color: #e8e8e8;
+      font-family: 'Courier New', Consolas, monospace;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 16px;
+    }
+    #ascii {
+      white-space: pre;
+      font-size: 13px;
+      line-height: 1.05;
+      letter-spacing: 0.3px;
+      margin-bottom: 16px;
+    }
+    #info {
+      text-align: center;
+      font-size: 13px;
+      color: #aaa;
+      max-width: 520px;
+      line-height: 1.5;
+    }
+    #info strong { color: #ddd; }
+    button {
+      margin-top: 16px;
+      background: #1a1a1a;
+      color: #eee;
+      border: 1px solid #444;
+      padding: 8px 16px;
+      font-family: inherit;
+      cursor: pointer;
+    }
+    button:hover { background: #2a2a2a; }
+  </style>
+</head>
+<body>
+  <div id="ascii">Laddar...</div>
+  <div id="info"></div>
+  <button onclick="regenerate()">Ny</button>
+
+  <script>
+    function mulberry32(a) {
+      return function() {
+        let t = a += 0x6D2B79F5;
+        t = Math.imul(t ^ t >>> 15, t | 1);
+        t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+        return ((t ^ t >>> 14) >>> 0) / 4294967296;
+      }
+    }
+
+    function hashString(str) {
+      let hash = 0;
+      for (let i = 0; i < str.length; i++) {
+        hash = ((hash << 5) - hash) + str.charCodeAt(i);
+        hash |= 0;
+      }
+      return Math.abs(hash);
+    }
+
+    function getSeason() {
+      const m = new Date().getMonth();
+      if (m >= 2 && m <= 4) return 'vår';
+      if (m >= 5 && m <= 7) return 'sommar';
+      if (m >= 8 && m <= 10) return 'höst';
+      return 'vinter';
+    }
+
+    function getColors(season) {
+      if (season === 'vinter') return { sky: '#a8c8e0', ground: '#e8f0f4', tree: '#4a6a80', detail: '#ffffff', water: '#70a0c0', accent: '#ffffff' };
+      if (season === 'vår')   return { sky: '#b0e0f0', ground: '#c0e8a0', tree: '#308040', detail: '#60a050', water: '#60b0d0', accent: '#ffffff' };
+      if (season === 'sommar') return { sky: '#70c0f0', ground: '#90d070', tree: '#208030', detail: '#40a040', water: '#40a0e0', accent: '#f0f080' };
+      return { sky: '#e0c890', ground: '#c09060', tree: '#804020', detail: '#a06030', water: '#80a0b0', accent: '#f08040' };
+    }
+
+    function set(grid, x, y, c, col) {
+      if (y >= 0 && y < grid.length && x >= 0 && x < grid[0].length) {
+        grid[y][x] = { c, col };
+      }
+    }
+
+    function drawTree(grid, x, baseY, colors, tall = false) {
+      const h = tall ? 6 : 4;
+      // Stam
+      for (let i = 0; i < (tall ? 3 : 2); i++) {
+        set(grid, x, baseY - i, '|', colors.tree);
+      }
+      // Krona
+      for (let i = 0; i < h; i++) {
+        const y = baseY - (tall ? 3 : 2) - i;
+        const w = Math.max(1, h - i - 1);
+        for (let dx = -w; dx <= w; dx++) {
+          let ch = '▓';
+          if (Math.abs(dx) === w) ch = dx < 0 ? '/' : '\\';
+          else if (i === 0) ch = '^';
+          set(grid, x + dx, y, ch, colors.tree);
+        }
+      }
+    }
+
+    function generate(seed) {
+      const rng = mulberry32(seed);
+      const W = 42;
+      const H = 20;
+      const grid = Array.from({ length: H }, () => Array(W).fill({ c: ' ', col: '#111' }));
+      const season = getSeason();
+      const colors = getColors(season);
+
+      const place = rng() < 0.4 ? 'kust' : rng() < 0.75 ? 'skog' : 'berg';
+      const detail = place === 'kust' ? 'fyr' : place === 'skog' ? 'högt träd' : 'fjälltopp';
+      const horizon = 10;
+
+      // Himmel
+      for (let y = 0; y < horizon; y++) {
+        for (let x = 0; x < W; x++) {
+          grid[y][x] = { c: ' ', col: colors.sky };
+          if (rng() < 0.03) grid[y][x] = { c: '·', col: colors.accent };
+        }
+      }
+
+      // Mark
+      for (let y = horizon; y < H; y++) {
+        for (let x = 0; x < W; x++) {
+          let c = y === horizon ? '_' : (y > horizon + 2 ? '▓' : '░');
+          let col = colors.ground;
+          if (place === 'kust' && y > horizon) {
+            c = (Math.floor(x * 0.4 + y) % 2 === 0) ? '~' : '░';
+            col = colors.water;
+          }
+          grid[y][x] = { c, col };
+        }
+      }
+
+      const cx = 8 + Math.floor(rng() * (W - 16));
+
+      if (place === 'kust') {
+        // Fyr
+        for (let y = horizon - 6; y <= horizon; y++) {
+          set(grid, cx, y, '|', colors.detail);
+          set(grid, cx - 1, y, '█', colors.detail);
+          set(grid, cx + 1, y, '█', colors.detail);
+        }
+        set(grid, cx, horizon - 5, '*', colors.accent);
+        set(grid, cx - 1, horizon - 1, '-', colors.detail);
+        set(grid, cx + 1, horizon - 1, '-', colors.detail);
+      } else if (place === 'skog') {
+        drawTree(grid, cx, horizon, colors, true);
+        for (let i = 0; i < 5; i++) {
+          const tx = 2 + Math.floor(rng() * (W - 4));
+          if (Math.abs(tx - cx) > 4) drawTree(grid, tx, horizon, colors, false);
+        }
+      } else {
+        // Berg
+        for (let y = horizon - 8; y <= horizon; y++) {
+          const w = Math.floor((horizon - y) * 1.4);
+          for (let dx = -w; dx <= w; dx++) {
+            let ch = '█';
+            if (Math.abs(dx) === w) ch = dx < 0 ? '/' : '\\';
+            else if (y < horizon - 5 && Math.abs(dx) < 2) ch = '^';
+            set(grid, cx + dx, y, ch, colors.detail);
+          }
+        }
+      }
+
+      return { grid, season, place, detail, colors, horizon, W, H };
+    }
+
+    function render(grid) {
+      return grid.map(row => row.map(cell => `<span style="color:${cell.col}">${cell.c}</span>`).join('')).join('\n');
+    }
+
+    function makeFrames(base, n = 12) {
+      const frames = [];
+      const { grid, colors, season, horizon, W } = base;
+      const parts = [];
+      for (let i = 0; i < 10; i++) {
+        parts.push({ x: Math.floor(Math.random() * W), y: Math.random() * (horizon - 1), s: 0.05 + Math.random() * 0.08 });
+      }
+      for (let f = 0; f < n; f++) {
+        const g = grid.map(row => row.map(c => ({ ...c })));
+        parts.forEach(p => {
+          if (season === 'vinter' || season === 'höst') {
+            p.y += p.s;
+            if (p.y > horizon) p.y = Math.random() * 1;
+            const iy = Math.floor(p.y);
+            if (iy >= 0 && iy < horizon) g[iy][Math.floor(p.x)] = { c: '·', col: colors.accent };
+          }
+        });
+        frames.push(render(g));
+      }
+      return frames;
+    }
+
+    let frames = [];
+    let idx = 0;
+    let timer;
+
+    function tick() {
+      if (!frames.length) return;
+      document.getElementById('ascii').innerHTML = frames[idx];
+      idx = (idx + 1) % frames.length;
+    }
+
+    function show(meta) {
+      document.getElementById('info').innerHTML = `
+        <strong>Föreställer:</strong> Ett ${meta.place}-landskap med en ${meta.detail}<br>
+        <strong>Säsong:</strong> ${meta.season}<br>
+        <strong>Seed:</strong> ${meta.seed}<br>
+        <strong>Grid:</strong> ${meta.W}×${meta.H}
+      `;
+    }
+
+    function start(data) {
+      frames = data.frames;
+      idx = 0;
+      clearInterval(timer);
+      tick();
+      timer = setInterval(tick, 600);
+      show(data.meta);
+    }
+
+    function generateAndShow() {
+      const seed = hashString(`${Date.now()}_${Math.random()}`);
+      const base = generate(seed);
+      const frames = makeFrames(base);
+      start({ frames, meta: { ...base, seed } });
+    }
+
+    function regenerate() { generateAndShow(); }
+
+    generateAndShow();
+  </script>
+</body>
+</html>
