@@ -60,18 +60,18 @@
           const nx = x / w, ny = y / h;
 
           if (currentType === 'forest') {
-            const heightFactor = Math.max(0, 0.4 - ny * 0.5);
-            const n1 = fbm(nx * 1.2 + t * 0.03, ny * 1, 1) - 0.5;
-            const n2 = fbm(nx * 1, ny * 1.2 + t * 0.025, 2) - 0.5;
-            dx = n1 * heightFactor * 0.5;
-            dy = n2 * heightFactor * 0.25;
+            const heightFactor = Math.max(0, 1 - ny * 1.1);
+            const n1 = fbm(nx * 2.5 + t * 0.04, ny * 1.8, 1) - 0.5;
+            const n2 = fbm(nx * 1.8, ny * 2.2 + t * 0.03, 2) - 0.5;
+            dx = n1 * heightFactor * 2.2;
+            dy = n2 * heightFactor * 1.2;
           } else if (currentType === 'coast') {
-            if (ny > 0.6) {
-              const depth = (ny - 0.6) / 0.4;
-              const n1 = fbm(nx * 1.5 + t * 0.04, ny * 0.8, 3) - 0.5;
-              const n2 = fbm(nx * 1.2 + t * 0.03, ny * 1, 4) - 0.5;
-              dx = n1 * depth * 0.6;
-              dy = n2 * depth * 0.3;
+            if (ny > 0.45) {
+              const depth = (ny - 0.45) / 0.55;
+              const n1 = fbm(nx * 3 + t * 0.06, ny * 1.3, 3) - 0.5;
+              const n2 = fbm(nx * 2 + t * 0.05, ny * 1.6, 4) - 0.5;
+              dx = n1 * depth * 2.5;
+              dy = n2 * depth * 1.4;
             }
           }
 
@@ -110,7 +110,7 @@
       }
       document.getElementById('art').innerHTML = html;
 
-      t += 0.003;
+      t += 0.004;
       animId = requestAnimationFrame(animateAndConvert);
     }
 
