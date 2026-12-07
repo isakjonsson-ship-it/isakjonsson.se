@@ -50,30 +50,6 @@
   <button onclick="regenerate()">Ny animation</button>
 
   <script>
-    const CACHE_KEY = 'ascii-landscape-v2';
-
-    function getTodayKey() {
-      const d = new Date();
-      return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
-    }
-
-    function loadCached() {
-      try {
-        const raw = localStorage.getItem(CACHE_KEY);
-        if (!raw) return null;
-        const data = JSON.parse(raw);
-        if (data.date === getTodayKey()) return data;
-      } catch {}
-      return null;
-    }
-
-    function saveCache(data) {
-      localStorage.setItem(CACHE_KEY, JSON.stringify({
-        date: getTodayKey(),
-        ...data
-      }));
-    }
-
     function mulberry32(a) {
       return function() {
         let t = a += 0x6D2B79F5;
@@ -115,9 +91,6 @@
       const season = getSeason();
       const colors = getSeasonColors(season);
 
-      // Allowed chars: █ ▓ ▒ ░ ■ · space /
-      const chars = [' ', '·', '░', '▒', '▓', '█', '■', '/'];
-
       const placeType = rng() < 0.4 ? 'kust' : rng() < 0.7 ? 'skog' : 'berg';
       const uniqueDetail = placeType === 'kust' ? 'fyr' : placeType === 'skog' ? 'högt träd' : 'fjälltopp';
 
@@ -131,7 +104,6 @@
             let color = colors.sky;
 
             if (y < horizon) {
-              // Himmel
               color = colors.sky;
               if (season === 'vinter' && rng() < 0.08) {
                 char = '·';
@@ -143,14 +115,12 @@
               char = '░';
               color = colors.ground;
             } else {
-              // Mark
               const density = (y - horizon) / (height - horizon);
               if (density < 0.25) { char = '░'; color = colors.ground; }
               else if (density < 0.5) { char = '▒'; color = colors.ground; }
               else if (density < 0.75) { char = '▓'; color = colors.ground; }
               else { char = '█'; color = colors.ground; }
 
-              // Unik detalj
               const detailX = Math.floor(rng() * (width - 4)) + 2;
               if (Math.abs(x - detailX) < 2 && y > horizon + 1 && y < horizon + 5) {
                 if (placeType === 'kust') {
@@ -215,21 +185,16 @@
       showInfo(data.meta);
     }
 
-    function generateAndShow(forceNew = false) {
-      let data = forceNew ? null : loadCached();
-      if (!data) {
-        const lat = 59.33 + Math.random() * 0.2;
-        const lon = 18.06 + Math.random() * 0.2;
-        const seed = hashString(`${lat.toFixed(3)}_${lon.toFixed(3)}_${Date.now()}`);
-        data = generateLandscape(seed);
-        saveCache(data);
-      }
+    function generateAndShow() {
+      const lat = 59.33 + Math.random() * 0.2;
+      const lon = 18.06 + Math.random() * 0.2;
+      const seed = hashString(`${lat.toFixed(3)}_${lon.toFixed(3)}_${Date.now()}`);
+      const data = generateLandscape(seed);
       startAnimation(data);
     }
 
     function regenerate() {
-      localStorage.removeItem(CACHE_KEY);
-      generateAndShow(true);
+      generateAndShow();
     }
 
     generateAndShow();
