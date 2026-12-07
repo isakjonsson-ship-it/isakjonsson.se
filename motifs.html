@@ -59,18 +59,26 @@
           let dx = 0, dy = 0;
           const nx = x / w, ny = y / h;
 
-          if (currentType === 'landscape') {
-            const heightFactor = Math.max(0, 0.6 - ny * 0.8);
-            const n1 = fbm(nx * 2 + t * 0.06, ny * 1.2, 1) - 0.5;
-            const n2 = fbm(nx * 1.5, ny * 2 + t * 0.05, 2) - 0.5;
-            dx = n1 * heightFactor * 1.2;
-            dy = n2 * heightFactor * 0.6;
+          if (currentType === 'landscape' || currentType === 'forest') {
+            const heightFactor = Math.max(0, 1 - ny * 1.2);
+            const n1 = fbm(nx * 3 + t * 0.15, ny * 2, 1) - 0.5;
+            const n2 = fbm(nx * 2, ny * 3 + t * 0.12, 2) - 0.5;
+            dx = n1 * heightFactor * 2.5;
+            dy = n2 * heightFactor * 1.5;
+          } else if (currentType === 'coast') {
+            if (ny > 0.45) {
+              const depth = (ny - 0.45) / 0.55;
+              const n1 = fbm(nx * 4 + t * 0.25, ny * 1.5, 3) - 0.5;
+              const n2 = fbm(nx * 2 + t * 0.2, ny * 2, 4) - 0.5;
+              dx = n1 * depth * 3;
+              dy = n2 * depth * 2;
+            }
           } else if (currentType === 'city') {
-            const n1 = fbm(nx * 2.5 + t * 0.03, ny * 1.5, 5) - 0.5;
-            dx = n1 * 0.4;
+            const n1 = fbm(nx * 3 + t * 0.08, ny * 2, 5) - 0.5;
+            dx = n1 * 1.0;
           } else if (currentType === 'everyday') {
-            const n1 = fbm(nx * 3 + t * 0.02, ny * 2, 6) - 0.5;
-            dx = n1 * 0.2;
+            const n1 = fbm(nx * 4 + t * 0.05, ny * 3, 6) - 0.5;
+            dx = n1 * 0.5;
           }
 
           const sx = Math.max(0, Math.min(w - 1, Math.floor(x + dx)));
@@ -108,7 +116,7 @@
       }
       document.getElementById('art').innerHTML = html;
 
-      t += 0.006;
+      t += 0.012;
       animId = requestAnimationFrame(animateAndConvert);
     }
 
