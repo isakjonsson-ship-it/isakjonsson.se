@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>isakjonsson.se – realanim</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #050508; color: #e0e0e0; font-family: 'Courier New', Consolas, monospace; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; padding: 20px; background-image: radial-gradient(ellipse at 50% 0%, #1a1a2e 0%, #050508 70%); }
+    #container { padding: 8px; border: 1px solid #222; background: #0a0a10; box-shadow: 0 0 40px rgba(0, 255, 200, 0.05); max-width: 100%; overflow: auto; }
+    pre { margin: 0; font-size: 8px; line-height: 8px; white-space: pre; }
+    #info { margin-top: 16px; text-align: center; font-size: 12px; color: #666; letter-spacing: 1px; text-transform: uppercase; }
+    #info strong { color: #00ffcc; font-weight: normal; }
+    button { margin-top: 14px; background: transparent; color: #00ffcc; border: 1px solid #00ffcc; padding: 8px 20px; font-family: inherit; font-size: 12px; letter-spacing: 2px; text-transform: uppercase; cursor: pointer; }
+    button:hover { background: #00ffcc; color: #000; }
+  </style>
+</head>
+<body>
+  <div id="container"><pre id="art">Laddar...</pre></div>
+  <div id="info"></div>
+  <button onclick="loadNext()">Ny</button>
+  <script>
+    const scenes = [
+      { src: 'https://images.pexels.com/photos/36619061/pexels-photo-36619061.jpeg?auto=compress&cs=tinysrgb&w=800', place: 'skog', detail: 'tallskog', season: 'vinter', type: 'forest' },
+      { src: 'https://images.unsplash.com/photo-1725659751590-1fd1d5ac2e49?w=800&q=80', place: 'kust', detail: 'fyr', season: 'vinter', type: 'coast' },
+      { src: 'https://images.pexels.com/photos/30714639/pexels-photo-30714639.jpeg?auto=compress&cs=tinysrgb&w=800', place: 'skog', detail: 'snötäckta tallar', season: 'vinter', type: 'forest' },
+      { src: 'https://images.unsplash.com/photo-1751726269560-0b172ab7d879?w=800&q=80', place: 'kust', detail: 'gul fyr', season: 'vinter', type: 'coast' }
+    ];
+    let idx = 0;
+    let grid = null;
+    let t = 0;
+    let animId = null;
+    let currentType = 'forest';
+    const chars = ' ·.:-=+*#%@█▓▒░';
+
+    function convert(img) {
+      const c = document.createElement('canvas');
+      const w = 90, h = 45;
+      c.width = w; c.height = h;
+      const ctx = c.getContext('2d');
+      ctx.drawImage(img, 0, 0, w, h);
+      const data = ctx.getImageData(0, 0, w, h).data;
+      const g = [];
+      for (let y = 0; y < h; y++) {
+        const row = [];
+        for (let x = 0; x < w; x++) {
+          const i = (y * w + x) * 4;
+          const r = data[i], g = data[i+1], b = data[i+2];
+          const lum = 0.299*r + 0.587*g + 0.114*b;
+          const ci = Math.min(chars.length-1, Math.floor(lum / 255 * (chars.length-1)));
+          // Detect water-ish (blueish lower) and tree-ish (darker upper)
+          const isWater = (b > r + 15 && b > g + 10 && y > h * 0.45);
+          const isTree = (lum < 140 && y < h * 0.7 && !isWater);
+          row.push({ c: chars[ci], col: `#${r.toString(16).padStart(2,'0')}${g.toString(16).padStart(2,'0')}${b.toString(16).padStart(2,'0')}`, lum, isWater, isTree });
+        }
+        g.push(row);
+      }
+      return g;
+    }
+
+    function render() {
+      if (!grid) return;
+      const pre = document.getElementById('art');
+      let html = '';
+      for (let y = 0; y < grid.length; y++) {
+        for (let x = 0; x < grid[y].length; x++) {
+          const cell = grid[y][x];
+          let ch = cell.c;
+          let col = cell.col;
+
+          if (currentType === 'forest' && cell.isTree) {
+            // Wind: sway and flicker in canopy
+            const wind = Math.sin(t * 0.7 + x * 0.08 + y * 0.15);
+            if (wind > 0.6 && cell.lum > 40) {
+              ch = Math.random() < 0.4 ? '·' : cell.c;
+              col = '#e8f0ff';
+            }
+          } else if (currentType === 'coast' && cell.isWater) {
+            // Waves: moving highlights
+            const wave = Math.sin(t * 1.4 + x * 0.25 + y * 0.1);
+            if (wave > 0.5) {
+              ch = wave > 0.8 ? '·' : '░';
+              col = '#a0d0ff';
+            }
+          }
+
+          html += `<span style="color:${col}">${ch}</span>`;
+        }
+        html += '\n';
+      }
+      pre.innerHTML = html;
+      t += 0.05;
+      animId = requestAnimationFrame(render);
+    }
+
+    function load(scene) {
+      if (animId) cancelAnimationFrame(animId);
+      currentType = scene.type;
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        grid = convert(img);
+        document.getElementById('info').innerHTML = `<strong>${scene.place}</strong> · ${scene.detail}<br>${scene.season} · från bild`;
+        t = 0;
+        render();
+      };
+      img.onerror = () => { document.getElementById('art').textContent = 'Kunde inte ladda bild'; };
+      img.src = scene.src;
+    }
+    function loadNext() { idx = (idx + 1) % scenes.length; load(scenes[idx]); }
+    load(scenes[0]);
+  </script>
+</body>
+</html>
