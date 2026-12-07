@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>isakjonsson.se – anim</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #050508; color: #e0e0e0; font-family: 'Courier New', Consolas, monospace; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; padding: 20px; background-image: radial-gradient(ellipse at 50% 0%, #1a1a2e 0%, #050508 70%); }
+    #container { padding: 8px; border: 1px solid #222; background: #0a0a10; box-shadow: 0 0 40px rgba(0, 255, 200, 0.05); max-width: 100%; overflow: auto; }
+    pre { margin: 0; font-size: 8px; line-height: 8px; white-space: pre; }
+    #info { margin-top: 16px; text-align: center; font-size: 12px; color: #666; letter-spacing: 1px; text-transform: uppercase; }
+    #info strong { color: #00ffcc; font-weight: normal; }
+    button { margin-top: 14px; background: transparent; color: #00ffcc; border: 1px solid #00ffcc; padding: 8px 20px; font-family: inherit; font-size: 12px; letter-spacing: 2px; text-transform: uppercase; cursor: pointer; }
+    button:hover { background: #00ffcc; color: #000; }
+  </style>
+</head>
+<body>
+  <div id="container"><pre id="art">Laddar...</pre></div>
+  <div id="info"></div>
+  <button onclick="loadNext()">Ny</button>
+  <script>
+    const scenes = [
+      { src: 'https://images.pexels.com/photos/36619061/pexels-photo-36619061.jpeg?auto=compress&cs=tinysrgb&w=800', place: 'skog', detail: 'tallskog', season: 'vinter' },
+      { src: 'https://images.unsplash.com/photo-1725659751590-1fd1d5ac2e49?w=800&q=80', place: 'kust', detail: 'fyr', season: 'vinter' },
+      { src: 'https://images.pexels.com/photos/30714639/pexels-photo-30714639.jpeg?auto=compress&cs=tinysrgb&w=800', place: 'skog', detail: 'snötäckta tallar', season: 'vinter' },
+      { src: 'https://images.unsplash.com/photo-1751726269560-0b172ab7d879?w=800&q=80', place: 'kust', detail: 'gul fyr', season: 'vinter' }
+    ];
+    let idx = 0;
+    let grid = null;
+    let t = 0;
+    let animId = null;
+    const chars = ' ·.:-=+*#%@█▓▒░';
+
+    function convert(img) {
+      const c = document.createElement('canvas');
+      const w = 90, h = 45;
+      c.width = w; c.height = h;
+      const ctx = c.getContext('2d');
+      ctx.drawImage(img, 0, 0, w, h);
+      const data = ctx.getImageData(0, 0, w, h).data;
+      const g = [];
+      for (let y = 0; y < h; y++) {
+        const row = [];
+        for (let x = 0; x < w; x++) {
+          const i = (y * w + x) * 4;
+          const r = data[i], g = data[i+1], b = data[i+2];
+          const lum = 0.299*r + 0.587*g + 0.114*b;
+          const ci = Math.min(chars.length-1, Math.floor(lum / 255 * (chars.length-1)));
+          row.push({ c: chars[ci], col: `#${r.toString(16).padStart(2,'0')}${g.toString(16).padStart(2,'0')}${b.toString(16).padStart(2,'0')}`, lum });
+        }
+        g.push(row);
+      }
+      return g;
+    }
+
+    function render() {
+      if (!grid) return;
+      const pre = document.getElementById('art');
+      let html = '';
+      for (let y = 0; y < grid.length; y++) {
+        for (let x = 0; x < grid[y].length; x++) {
+          const cell = grid[y][x];
+          // More visible wave + occasional bright dots
+          const wave = Math.sin(t * 1.2 + x * 0.15 + y * 0.1);
+          const bright = cell.lum > 60 && wave > 0.85 && Math.random() < 0.3;
+          const ch = bright ? '·' : cell.c;
+          const col = bright ? '#ffffff' : cell.col;
+          html += `<span style="color:${col}">${ch}</span>`;
+        }
+        html += '\n';
+      }
+      pre.innerHTML = html;
+      t += 0.06;
+      animId = requestAnimationFrame(render);
+    }
+
+    function load(scene) {
+      if (animId) cancelAnimationFrame(animId);
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        grid = convert(img);
+        document.getElementById('info').innerHTML = `<strong>${scene.place}</strong> · ${scene.detail}<br>${scene.season} · från bild`;
+        t = 0;
+        render();
+      };
+      img.onerror = () => { document.getElementById('art').textContent = 'Kunde inte ladda bild'; };
+      img.src = scene.src;
+    }
+    function loadNext() { idx = (idx + 1) % scenes.length; load(scenes[idx]); }
+    load(scenes[0]);
+  </script>
+</body>
+</html>
