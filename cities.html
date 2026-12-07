@@ -8,8 +8,8 @@
     pre { font-size:8px; line-height:8px; }
     #info { margin-top:16px; text-align:center; font-size:12px; color:#666; }
     #info strong { color:#00ffcc; }
-    .buttons { margin-top:12px; }
-    button { background:#111; color:#00ffcc; border:1px solid #00ffcc; padding:8px 16px; margin:0 8px; font-family:monospace; cursor:pointer; }
+    .buttons { margin-top:20px; display:flex; gap:12px; }
+    button { background:#111; color:#00ffcc; border:1px solid #00ffcc; padding:12px 24px; font-family:monospace; font-size:14px; cursor:pointer; }
     button:hover { background:#00ffcc; color:#000; }
   </style>
 </head>
@@ -59,6 +59,7 @@
         img.src = "data:image/jpeg;base64," + b64;
       } catch (e) {
         document.getElementById("art").textContent = "Kunde inte hämta " + name;
+        document.getElementById("info").innerHTML = `<strong>${name.charAt(0).toUpperCase() + name.slice(1)}</strong> · saknas`;
       }
     }
     function animate(timestamp) {
