@@ -60,19 +60,17 @@
           const nx = x / w, ny = y / h;
 
           if (currentType === 'landscape') {
-            const heightFactor = Math.max(0, 1 - ny * 1.1);
-            const n1 = fbm(nx * 2.5 + t * 0.1, ny * 1.5, 1) - 0.5;
-            const n2 = fbm(nx * 1.8, ny * 2.5 + t * 0.08, 2) - 0.5;
-            dx = n1 * heightFactor * 1.8;
-            dy = n2 * heightFactor * 1.0;
+            const heightFactor = Math.max(0, 0.6 - ny * 0.8);
+            const n1 = fbm(nx * 2 + t * 0.06, ny * 1.2, 1) - 0.5;
+            const n2 = fbm(nx * 1.5, ny * 2 + t * 0.05, 2) - 0.5;
+            dx = n1 * heightFactor * 1.2;
+            dy = n2 * heightFactor * 0.6;
           } else if (currentType === 'city') {
-            // Very subtle for buildings
-            const n1 = fbm(nx * 3 + t * 0.05, ny * 2, 5) - 0.5;
-            dx = n1 * 0.8;
-          } else if (currentType === 'everyday') {
-            // Almost still
-            const n1 = fbm(nx * 4 + t * 0.03, ny * 3, 6) - 0.5;
+            const n1 = fbm(nx * 2.5 + t * 0.03, ny * 1.5, 5) - 0.5;
             dx = n1 * 0.4;
+          } else if (currentType === 'everyday') {
+            const n1 = fbm(nx * 3 + t * 0.02, ny * 2, 6) - 0.5;
+            dx = n1 * 0.2;
           }
 
           const sx = Math.max(0, Math.min(w - 1, Math.floor(x + dx)));
@@ -110,7 +108,7 @@
       }
       document.getElementById('art').innerHTML = html;
 
-      t += 0.01;
+      t += 0.006;
       animId = requestAnimationFrame(animateAndConvert);
     }
 
