@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>isakjonsson.se – ASCII Landscape</title>
+  <style>
+    body {
+      margin: 0;
+      background: #0a0a0a;
+      color: #e8e8e8;
+      font-family: 'Courier New', monospace;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+    }
+    #ascii {
+      white-space: pre;
+      font-size: 14px;
+      line-height: 1.1;
+      letter-spacing: 1px;
+      image-rendering: pixelated;
+    }
+    button {
+      margin-top: 20px;
+      background: #222;
+      color: #eee;
+      border: 1px solid #444;
+      padding: 8px 16px;
+      font-family: inherit;
+      cursor: pointer;
+    }
+    button:hover { background: #333; }
+  </style>
+</head>
+<body>
+  <div id="ascii">Laddar...</div>
+  <button onclick="regenerate()">Ny animation</button>
+
+  <script>
+    const CACHE_KEY = 'ascii-landscape';
+
+    function getTodayKey() {
+      const d = new Date();
+      return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
+    }
+
+    function loadCached() {
+      try {
+        const raw = localStorage.getItem(CACHE_KEY);
+        if (!raw) return null;
+        const data = JSON.parse(raw);
+        if (data.date === getTodayKey()) return data.frames;
+      } catch {}
+      return null;
+    }
+
+    function saveCache(frames) {
+      localStorage.setItem(CACHE_KEY, JSON.stringify({
+        date: getTodayKey(),
+        frames
+      }));
+    }
+
+    function mulberry32(a) {
+      return function() {
+        let t = a += 0x6D2B79F5;
+        t = Math.imul(t ^ t >>> 15, t | 1);
+        t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+        return ((t ^ t >>> 14) >>> 0) / 4294967296;
+      }
+    }
+
+    function hashString(str) {
+      let hash = 0;
+      for (let i = 0; i < str.length; i++) {
+        hash = ((hash << 5) - hash) + str.charCodeAt(i);
+        hash |= 0;
+      }
+      return Math.abs(hash);
+    }
+
+    function getSeason() {
+      const month = new Date().getMonth();
+      if (month >= 2 && month <= 4) return 'spring';
+      if (month >= 5 && month <= 7) return 'summer';
+      if (month >= 8 && month <= 10) return 'autumn';
+      return 'winter';
+    }
+
+    function generateLandscape(seed) {
+      const rng = mulberry32(seed);
+      const width = 32;
+      const height = 16;
+      const frames = [];
+      const season = getSeason();
+
+      const chars = [' ', '.', ':', '*', '#', '@'];
+
+      for (let f = 0; f < 8; f++) {
+        let grid = [];
+        for (let y = 0; y < height; y++) {
+          let row = '';
+          for (let x = 0; x < width; x++) {
+            // Simple terrain + sky
+            const horizon = 6 + Math.floor(rng() * 3);
+            let c = ' ';
+            if (y < horizon) {
+              // sky
+              if (rng() < 0.05) c = '.';
+              else if (season === 'winter' && rng() < 0.1) c = '*';
+            } else if (y === horizon) {
+              c = '-';
+            } else {
+              // ground
+              const density = (y - horizon) / (height - horizon);
+              if (density < 0.3) c = '.';
+              else if (density < 0.6) c = ':';
+              else c = '#';
+
+              // unique detail based on seed
+              if (Math.abs(x - Math.floor(rng() * width)) < 2 && y > horizon + 2) {
+                c = '@';
+              }
+            }
+            row += c;
+          }
+          grid.push(row);
+        }
+        frames.push(grid.join('\n'));
+      }
+      return frames;
+    }
+
+    let currentFrames = [];
+    let frameIndex = 0;
+    let interval;
+
+    function renderFrame() {
+      if (currentFrames.length === 0) return;
+      document.getElementById('ascii').textContent = currentFrames[frameIndex];
+      frameIndex = (frameIndex + 1) % currentFrames.length;
+    }
+
+    function startAnimation(frames) {
+      currentFrames = frames;
+      frameIndex = 0;
+      clearInterval(interval);
+      renderFrame();
+      interval = setInterval(renderFrame, 180);
+    }
+
+    function generateAndShow(forceNew = false) {
+      let frames = forceNew ? null : loadCached();
+      if (!frames) {
+        // For demo we use a fixed location; replace with real geolocation later
+        const lat = 59.33 + Math.random() * 0.1;
+        const lon = 18.06 + Math.random() * 0.1;
+        const seed = hashString(`${lat}_${lon}_${Date.now()}`);
+        frames = generateLandscape(seed);
+        saveCache(frames);
+      }
+      startAnimation(frames);
+    }
+
+    function regenerate() {
+      localStorage.removeItem(CACHE_KEY);
+      generateAndShow(true);
+    }
+
+    // Start
+    generateAndShow();
+  </script>
+</body>
+</html>
