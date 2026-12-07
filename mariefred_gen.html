@@ -15,7 +15,6 @@
   <div id="info"></div>
   <canvas id="src" width="320" height="180" style="display:none"></canvas>
   <script>
-    const imgSrc = "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=800&q=80";
     let t = 0, animId, sourceImg, lastUpdate = 0;
     const fps = 3, frameInterval = 1000 / fps;
     const chars = " ·.:-=+*#%@█▓▒░";
@@ -68,11 +67,15 @@
       t += 0.012;
       animId = requestAnimationFrame(animate);
     }
-    const img = new Image();
-    img.crossOrigin = "anonymous";
-    img.onload = () => { sourceImg = img; animId = requestAnimationFrame(animate); };
-    img.onerror = () => { document.getElementById("art").textContent = "Kunde inte ladda bild"; };
-    img.src = imgSrc;
+    fetch("https://raw.githubusercontent.com/isakjonsson-ship-it/isakjonsson.se/main/mariefred.b64")
+      .then(r => r.text())
+      .then(b64 => {
+        const img = new Image();
+        img.onload = () => { sourceImg = img; animId = requestAnimationFrame(animate); };
+        img.onerror = () => { document.getElementById("art").textContent = "Kunde inte ladda bild"; };
+        img.src = "data:image/jpeg;base64," + b64.trim();
+      })
+      .catch(() => { document.getElementById("art").textContent = "Kunde inte hämta bild"; });
   </script>
 </body>
 </html>
