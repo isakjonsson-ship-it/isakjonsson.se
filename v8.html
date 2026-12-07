@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>isakjonsson.se – v8</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #050508;
+      color: #e0e0e0;
+      font-family: 'Courier New', Consolas, monospace;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 20px;
+      background-image: radial-gradient(ellipse at 50% 0%, #1a1a2e 0%, #050508 70%);
+    }
+    #container {
+      position: relative;
+      padding: 16px;
+      border: 1px solid #222;
+      background: #0a0a10;
+      box-shadow: 0 0 40px rgba(0, 255, 200, 0.05);
+    }
+    #ascii {
+      white-space: pre;
+      font-size: 13px;
+      line-height: 1.05;
+      letter-spacing: 0.4px;
+      text-shadow: 0 0 6px currentColor;
+    }
+    #info {
+      margin-top: 16px;
+      text-align: center;
+      font-size: 12px;
+      color: #666;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+    #info strong { color: #00ffcc; font-weight: normal; }
+    button {
+      margin-top: 14px;
+      background: transparent;
+      color: #00ffcc;
+      border: 1px solid #00ffcc;
+      padding: 8px 20px;
+      font-family: inherit;
+      font-size: 12px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+    button:hover { background: #00ffcc; color: #000; }
+    .scanline {
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: repeating-linear-gradient(to bottom, transparent 0px, transparent 2px, rgba(0,0,0,0.12) 2px, rgba(0,0,0,0.12) 4px);
+      pointer-events: none;
+      opacity: 0.35;
+    }
+  </style>
+</head>
+<body>
+  <div id="container">
+    <div class="scanline"></div>
+    <div id="ascii">Laddar...</div>
+  </div>
+  <div id="info"></div>
+  <button onclick="regenerate()">Ny</button>
+
+  <script>
+    function mulberry32(a) {
+      return function() {
+        let t = a += 0x6D2B79F5;
+        t = Math.imul(t ^ t >>> 15, t | 1);
+        t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+        return ((t ^ t >>> 14) >>> 0) / 4294967296;
+      }
+    }
+    function hashString(str) {
+      let hash = 0;
+      for (let i = 0; i < str.length; i++) {
+        hash = ((hash << 5) - hash) + str.charCodeAt(i);
+        hash |= 0;
+      }
+      return Math.abs(hash);
+    }
+    function getSeason() {
+      const m = new Date().getMonth();
+      if (m >= 2 && m <= 4) return 'vår';
+      if (m >= 5 && m <= 7) return 'sommar';
+      if (m >= 8 && m <= 10) return 'höst';
+      return 'vinter';
+    }
+    function getColors(season) {
+      if (season === 'vinter') return { sky: '#0a1520', ground: '#b0c0d0', tree: '#00ccff', detail: '#ffffff', water: '#0088cc', accent: '#00ffff' };
+      if (season === 'vår')   return { sky: '#0a1820', ground: '#70b070', tree: '#00ff88', detail: '#a0ffa0', water: '#00aacc', accent: '#ffffff' };
+      if (season === 'sommar') return { sky: '#001830', ground: '#50a050', tree: '#00ff60', detail: '#ffff80', water: '#00a0ff', accent: '#ffff00' };
+      return { sky: '#20100a', ground: '#b07030', tree: '#ff6600', detail: '#ffaa40', water: '#4080a0', accent: '#ff4400' };
+    }
+    function set(grid, x, y, c, col) {
+      if (y >= 0 && y < grid.length && x >= 0 && x < grid[0].length) {
+        grid[y][x] = { c, col };
+      }
+    }
+    function drawTree(grid, x, baseY, colors, tall = false) {
+      const trunk = tall ? 5 : 3;
+      const canopy = tall ? 6 : 4;
+      // Stam
+      for (let i = 0; i < trunk; i++) {
+        set(grid, x, baseY - i, '|', colors.tree);
+      }
+      // Krona – tydligare triangel
+      for (let i = 0; i < canopy; i++) {
+        const y = baseY - trunk - i;
+        const w = Math.max(1, canopy - i);
+        for (let dx = -w; dx <= w; dx++) {
+          let ch = '▓';
+          if (Math.abs(dx) === w) ch = dx < 0 ? '/' : '\\';
+          else if (i === 0 && Math.abs(dx) < w) ch = '^';
+          set(grid, x + dx, y, ch, colors.tree);
+        }
+      }
+    }
+    function generate(seed) {
+      const rng = mulberry32(seed);
+      const W = 46;
+      const H = 24;
+      const grid = Array.from({ length: H }, () => Array(W).fill({ c: ' ', col: '#111' }));
+      const season = getSeason();
+      const colors = getColors(season);
+      const place = rng() < 0.35 ? 'kust' : rng() < 0.7 ? 'skog' : 'berg';
+      const detail = place === 'kust' ? 'fyr' : place === 'skog' ? 'högt träd' : 'fjälltopp';
+      const horizon = 13;
+
+      // Himmel
+      for (let y = 0; y < horizon; y++) {
+        for (let x = 0; x < W; x++) {
+          grid[y][x] = { c: ' ', col: colors.sky };
+          if (rng() < 0.035) grid[y][x] = { c: '·', col: colors.accent };
+        }
+      }
+
+      // Mark
+      for (let y = horizon; y < H; y++) {
+        for (let x = 0; x < W; x++) {
+          let c = y === horizon ? '_' : (y > horizon + 4 ? '▓' : '░');
+          let col = colors.ground;
+          if (place === 'kust' && y > horizon) {
+            c = (Math.floor(x * 0.4 + y) % 2 === 0) ? '~' : '░';
+            col = colors.water;
+          }
+          grid[y][x] = { c, col };
+        }
+      }
+
+      const cx = 12 + Math.floor(rng() * (W - 24));
+
+      if (place === 'kust') {
+        // Tydligare fyr
+        for (let y = horizon - 8; y <= horizon; y++) {
+          set(grid, cx, y, '|', colors.detail);
+          set(grid, cx - 1, y, '█', colors.detail);
+          set(grid, cx + 1, y, '█', colors.detail);
+        }
+        set(grid, cx, horizon - 7, '*', colors.accent);
+        set(grid, cx - 1, horizon - 1, '-', colors.detail);
+        set(grid, cx + 1, horizon - 1, '-', colors.detail);
+      } else if (place === 'skog') {
+        drawTree(grid, cx, horizon, colors, true);
+        for (let i = 0; i < 5; i++) {
+          const tx = 4 + Math.floor(rng() * (W - 8));
+          if (Math.abs(tx - cx) > 6) drawTree(grid, tx, horizon, colors, false);
+        }
+      } else {
+        // Tydligare berg
+        for (let y = horizon - 10; y <= horizon; y++) {
+          const w = Math.floor((horizon - y) * 1.6);
+          for (let dx = -w; dx <= w; dx++) {
+            let ch = '█';
+            if (Math.abs(dx) === w) ch = dx < 0 ? '/' : '\\';
+            else if (y < horizon - 7 && Math.abs(dx) < 2) ch = '^';
+            set(grid, cx + dx, y, ch, colors.detail);
+          }
+        }
+      }
+
+      return { grid, season, place, detail, colors, horizon, W, H };
+    }
+    function render(grid) {
+      return grid.map(row => row.map(cell => `<span style="color:${cell.col}">${cell.c}</span>`).join('')).join('\n');
+    }
+    function makeFrames(base, n = 14) {
+      const frames = [];
+      const { grid, colors, season, horizon, W } = base;
+      const parts = [];
+      for (let i = 0; i < 12; i++) {
+        parts.push({ x: Math.floor(Math.random() * W), y: Math.random() * (horizon - 1), s: 0.04 + Math.random() * 0.06 });
+      }
+      for (let f = 0; f < n; f++) {
+        const g = grid.map(row => row.map(c => ({ ...c })));
+        parts.forEach(p => {
+          if (season === 'vinter' || season === 'höst') {
+            p.y += p.s;
+            if (p.y > horizon) p.y = Math.random() * 1;
+            const iy = Math.floor(p.y);
+            if (iy >= 0 && iy < horizon) g[iy][Math.floor(p.x)] = { c: '·', col: colors.accent };
+          }
+        });
+        frames.push(render(g));
+      }
+      return frames;
+    }
+    let frames = [];
+    let idx = 0;
+    let timer;
+    function tick() {
+      if (!frames.length) return;
+      document.getElementById('ascii').innerHTML = frames[idx];
+      idx = (idx + 1) % frames.length;
+    }
+    function show(meta) {
+      document.getElementById('info').innerHTML = `
+        <strong>${meta.place}</strong> · ${meta.detail}<br>
+        ${meta.season} · seed ${meta.seed}
+      `;
+    }
+    function start(data) {
+      frames = data.frames;
+      idx = 0;
+      clearInterval(timer);
+      tick();
+      timer = setInterval(tick, 550);
+      show(data.meta);
+    }
+    function generateAndShow() {
+      const seed = hashString(`${Date.now()}_${Math.random()}`);
+      const base = generate(seed);
+      const frames = makeFrames(base);
+      start({ frames, meta: { ...base, seed } });
+    }
+    function regenerate() { generateAndShow(); }
+    generateAndShow();
+  </script>
+</body>
+</html>
