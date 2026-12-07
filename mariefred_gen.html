@@ -23,6 +23,24 @@
     const srcCtx = srcCanvas.getContext("2d");
     function noise(x,y,s) { const n = Math.sin(x*12.9898 + y*78.233 + s*0.01)*43758.5453; return n - Math.floor(n); }
     function fbm(x,y,s) { return noise(x,y,s)*0.5 + noise(x*2.1,y*2.1,s+10)*0.3 + noise(x*4.3,y*4.3,s+20)*0.2; }
+    function boostColor(r, g, b) {
+      // Winter tint: cooler blues, slight warm on lights
+      const lum = 0.299*r + 0.587*g + 0.114*b;
+      if (lum > 180) {
+        r = Math.min(255, r * 1.1);
+        g = Math.min(255, g * 1.05);
+        b = Math.min(255, b * 1.15);
+      } else if (lum > 80) {
+        r = Math.min(255, r * 0.9);
+        g = Math.min(255, g * 0.95);
+        b = Math.min(255, b * 1.2);
+      } else {
+        r = Math.min(255, r * 0.7);
+        g = Math.min(255, g * 0.8);
+        b = Math.min(255, b * 1.1);
+      }
+      return [Math.floor(r), Math.floor(g), Math.floor(b)];
+    }
     function animate(timestamp) {
       if (!sourceImg) return;
       if (timestamp - lastUpdate < frameInterval) { animId = requestAnimationFrame(animate); return; }
@@ -56,7 +74,8 @@
       for (let y=0; y<asciiH; y++) {
         for (let x=0; x<asciiW; x++) {
           const i=(y*asciiW+x)*4;
-          const r=aData[i], g=aData[i+1], b=aData[i+2];
+          let r=aData[i], g=aData[i+1], b=aData[i+2];
+          [r, g, b] = boostColor(r, g, b);
           const lum = 0.299*r + 0.587*g + 0.114*b;
           const ci = Math.min(chars.length-1, Math.floor(lum/255*(chars.length-1)));
           html += `<span style="color:#${r.toString(16).padStart(2,"0")}${g.toString(16).padStart(2,"0")}${b.toString(16).padStart(2,"0")}">${chars[ci]}</span>`;
