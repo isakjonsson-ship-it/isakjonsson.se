@@ -22,15 +22,15 @@
   <canvas id="src" width="320" height="180" style="display:none"></canvas>
   <script>
     const scenes = [
-      { src: 'https://images.unsplash.com/photo-1565945985116-8b3eab6d6810?w=800&q=80', place: 'berg', detail: 'torres del paine', season: 'vinter', type: 'landscape' },
-      { src: 'https://images.unsplash.com/photo-1741682740053-b51564b31e89?w=800&q=80', place: 'stad', detail: 'skyline', season: 'dag', type: 'city' },
-      { src: 'https://images.unsplash.com/photo-1641790048724-1a32e227ad00?w=800&q=80', place: 'vardag', detail: 'kaffe', season: 'inne', type: 'everyday' },
-      { src: 'https://images.unsplash.com/photo-1764229704532-08eab9910193?w=800&q=80', place: 'berg', detail: 'snötoppar', season: 'vinter', type: 'landscape' }
+      { src: 'https://images.pexels.com/photos/36619061/pexels-photo-36619061.jpeg?auto=compress&cs=tinysrgb&w=800', place: 'skog', detail: 'tallskog', season: 'vinter', type: 'forest' },
+      { src: 'https://images.unsplash.com/photo-1725659751590-1fd1d5ac2e49?w=800&q=80', place: 'kust', detail: 'fyr', season: 'vinter', type: 'coast' },
+      { src: 'https://images.pexels.com/photos/30714639/pexels-photo-30714639.jpeg?auto=compress&cs=tinysrgb&w=800', place: 'skog', detail: 'snötäckta tallar', season: 'vinter', type: 'forest' },
+      { src: 'https://images.unsplash.com/photo-1751726269560-0b172ab7d879?w=800&q=80', place: 'kust', detail: 'gul fyr', season: 'vinter', type: 'coast' }
     ];
     let idx = 0;
     let t = 0;
     let animId = null;
-    let currentType = 'landscape';
+    let currentType = 'forest';
     let sourceImg = null;
     const chars = ' ·.:-=+*#%@█▓▒░';
     const srcCanvas = document.getElementById('src');
@@ -59,18 +59,20 @@
           let dx = 0, dy = 0;
           const nx = x / w, ny = y / h;
 
-          if (currentType === 'landscape') {
-            const heightFactor = Math.max(0, 0.5 - ny * 0.7);
-            const n1 = fbm(nx * 2 + t * 0.08, ny * 1.5, 1) - 0.5;
-            const n2 = fbm(nx * 1.5, ny * 2 + t * 0.06, 2) - 0.5;
-            dx = n1 * heightFactor * 1.2;
-            dy = n2 * heightFactor * 0.6;
-          } else if (currentType === 'city') {
-            const n1 = fbm(nx * 2.5 + t * 0.04, ny * 1.5, 5) - 0.5;
-            dx = n1 * 0.5;
-          } else if (currentType === 'everyday') {
-            const n1 = fbm(nx * 3 + t * 0.03, ny * 2, 6) - 0.5;
-            dx = n1 * 0.3;
+          if (currentType === 'forest') {
+            const heightFactor = Math.max(0, 1 - ny * 1.2);
+            const n1 = fbm(nx * 3 + t * 0.15, ny * 2, 1) - 0.5;
+            const n2 = fbm(nx * 2, ny * 3 + t * 0.12, 2) - 0.5;
+            dx = n1 * heightFactor * 2.5;
+            dy = n2 * heightFactor * 1.5;
+          } else if (currentType === 'coast') {
+            if (ny > 0.45) {
+              const depth = (ny - 0.45) / 0.55;
+              const n1 = fbm(nx * 4 + t * 0.25, ny * 1.5, 3) - 0.5;
+              const n2 = fbm(nx * 2 + t * 0.2, ny * 2, 4) - 0.5;
+              dx = n1 * depth * 3;
+              dy = n2 * depth * 2;
+            }
           }
 
           const sx = Math.max(0, Math.min(w - 1, Math.floor(x + dx)));
@@ -108,7 +110,7 @@
       }
       document.getElementById('art').innerHTML = html;
 
-      t += 0.008;
+      t += 0.012;
       animId = requestAnimationFrame(animateAndConvert);
     }
 
