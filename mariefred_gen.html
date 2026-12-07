@@ -15,7 +15,7 @@
   <div id="info"></div>
   <canvas id="src" width="320" height="180" style="display:none"></canvas>
   <script>
-    const imgSrc = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAoHBwgHBgoICAgLCgoLDhgQDg0NDh0VFhEYIx8lJCIfIiEmKzcvJik0KSEiMEExNDk7Pj4+JS5ESUM8SDc9Pjv/2wBDAQoLCw4NDhwQEBw7KCIoOzs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozv/wAARCAFoAoADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwCv4Y8YC7D2s10IJ5gTIxG8N6sucDHqOccYrY01Jrlbq9WSKK4ikSKSV3LlFVeffB3Zz9c1x+reDhPFJfaMQZYQDPanaF+boYuemex/PtVXwdrVtAX025tBJcSSfuC4GVckBkYt2OPwP1qk7bk2O2j1FJfsV3BJtWWQZVJPlEgPOVHrh/0781YEkD6ulsUiRYXaeOdSUEgY4VOOh3biD9OxIrH1l2tLQwyFbN4iLhlwdhcFmxx39GX0APWs9bhtVtbKzlhNtPOFgXEgBMJG5nJ7AcYxnnAPTl3A6LRAbnT7hIJd9yJZZYix3PiMhVBA4A4HI+8MVuXc9y6LFcxOizD960ShlQY5ZDnOcHlcE9+1Y7TS2sU0QY2bWh/dJCmFuIcAn5hkA4yOMYz6dL2mX9vd6Va2j+YIXKKjTncJBjdgHpnnHP60wOP+JE8B8P6WIkUeYxLsnO7aME57nOfzrztDuJZ+nUDuD0H867X4kRwWF1HbW87tEZpZTE4ztYhcn+f5Vwu/BA3byAO/f+tZPcaHg5dmfgj7p6c16R4OjjvfCvkWnmG5juDLKka72JBBQ4yMZGR+HBrzYhVGB64Oe1bqWt3oElreyfPBKisrruUA4yV3dQw9R9RQtBs6zUVv5dIkgubWdTCh23Gd671wynA5U4BBzkflXDalOHmZ4I4v3oVmCjjOMkdfXPFekaPqN5dRXGoWZvNU0yIqzIzbZ1JHzIDjEmM+xOe9eca1bQQX8kcLSeWLhlRXTB2jOMjsR3FEhI2PBME9zqbEQQyEQhSsm4ABiACCCMHtnI6+9Wr+RdHu5IJpDKsMAe1ljyCScLsIPQBQwI9qoeGdV/sr7XviTE0e1JJGYKrId2OOuRxj3qnq+r/2nMJJQsSQ7gqoCTgsTyT1Izj8KL6D6mj4U0ga/wCIc3hkmhyZ7hhyzr1P58/gDXY3lxFp15Yw4ZLGaNJZURCjMg3bwG4+X5xnPPOB2rA8Nto9voT";
+    const imgSrc = "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=800&q=80";
     let t = 0, animId, sourceImg, lastUpdate = 0;
     const fps = 3, frameInterval = 1000 / fps;
     const chars = " ·.:-=+*#%@█▓▒░";
@@ -69,7 +69,9 @@
       animId = requestAnimationFrame(animate);
     }
     const img = new Image();
+    img.crossOrigin = "anonymous";
     img.onload = () => { sourceImg = img; animId = requestAnimationFrame(animate); };
+    img.onerror = () => { document.getElementById("art").textContent = "Kunde inte ladda bild"; };
     img.src = imgSrc;
   </script>
 </body>
