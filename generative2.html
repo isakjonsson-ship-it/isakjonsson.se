@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>isakjonsson.se – generative2</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #050508;
+      color: #e0e0e0;
+      font-family: 'Courier New', Consolas, monospace;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 20px;
+      background-image: radial-gradient(ellipse at 50% 0%, #1a1a2e 0%, #050508 70%);
+    }
+    #container {
+      position: relative;
+      padding: 12px;
+      border: 1px solid #222;
+      background: #0a0a10;
+      box-shadow: 0 0 40px rgba(0, 255, 200, 0.05);
+    }
+    canvas {
+      display: block;
+      max-width: 100%;
+      height: auto;
+      image-rendering: pixelated;
+    }
+    #info {
+      margin-top: 16px;
+      text-align: center;
+      font-size: 12px;
+      color: #666;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+    #info strong { color: #00ffcc; font-weight: normal; }
+    button {
+      margin-top: 14px;
+      background: transparent;
+      color: #00ffcc;
+      border: 1px solid #00ffcc;
+      padding: 8px 20px;
+      font-family: inherit;
+      font-size: 12px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+    button:hover { background: #00ffcc; color: #000; }
+  </style>
+</head>
+<body>
+  <div id="container">
+    <canvas id="c" width="480" height="270"></canvas>
+  </div>
+  <div id="info"></div>
+  <button onclick="regenerate()">Ny</button>
+
+  <script>
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    const W = 80, H = 45;
+    const cell = 6;
+
+    function noise(x, y, seed) {
+      const n = Math.sin(x * 12.9898 + y * 78.233 + seed * 0.01) * 43758.5453;
+      return n - Math.floor(n);
+    }
+    function fbm(x, y, seed, oct = 3) {
+      let v = 0, a = 0.5, f = 1;
+      for (let i = 0; i < oct; i++) {
+        v += a * noise(x * f, y * f, seed + i * 100);
+        a *= 0.5;
+        f *= 2;
+      }
+      return v;
+    }
+
+    function getSeason() {
+      const m = new Date().getMonth();
+      if (m >= 2 && m <= 4) return 'vår';
+      if (m >= 5 && m <= 7) return 'sommar';
+      if (m >= 8 && m <= 10) return 'höst';
+      return 'vinter';
+    }
+
+    function getPalette(season) {
+      if (season === 'vinter') return { sky: '#0a1525', land: '#c8d8e8', tree: '#a0b0c0', accent: '#00ccff', dark: '#1a2a40' };
+      if (season === 'vår') return { sky: '#0a1820', land: '#60a070', tree: '#40b060', accent: '#00ff88', dark: '#102020' };
+      if (season === 'sommar') return { sky: '#001830', land: '#50a050', tree: '#30c040', accent: '#ffff60', dark: '#102010' };
+      return { sky: '#20100a', land: '#b07030', tree: '#c08040', accent: '#ff6600', dark: '#301010' };
+    }
+
+    const glyphs = ' ·.:-=+*#%@█▓▒░';
+
+    function generate(seed) {
+      const season = getSeason();
+      const pal = getPalette(season);
+      const place = (seed % 3 === 0) ? 'kust' : (seed % 3 === 1) ? 'skog' : 'berg';
+      const detail = place === 'kust' ? 'fyr' : place === 'skog' ? 'högt träd' : 'fjälltopp';
+
+      const grid = Array.from({ length: H }, () => Array(W).fill(null).map(() => ({ c: ' ', col: pal.sky })));
+
+      // Terrain heightmap with clearer structure
+      for (let x = 0; x < W; x++) {
+        const nx = x / W;
+        let base = 0.55 + fbm(nx * 4, 0, seed) * 0.15;
+        if (place === 'berg') {
+          const peak = Math.exp(-Math.pow((nx - 0.5) * 3, 2)) * 0.35;
+          base -= peak;
+        }
+        if (place === 'kust') base = 0.62 + Math.sin(nx * 12 + seed * 0.1) * 0.04;
+
+        const groundY = Math.floor(base * H);
+
+        for (let y = 0; y < H; y++) {
+          if (y >= groundY) {
+            const depth = (y - groundY) / (H - groundY);
+            const brightness = 0.4 + depth * 0.5 + fbm(nx * 6, y * 0.2, seed) * 0.1;
+            const gi = Math.min(glyphs.length - 1, Math.floor(brightness * glyphs.length));
+            grid[y][x] = { c: glyphs[gi] || '░', col: brightness > 0.6 ? pal.land : pal.dark };
+          }
+        }
+      }
+
+      // Structured features
+      if (place === 'skog') {
+        // Several trees
+        for (let i = 0; i < 5; i++) {
+          const tx = Math.floor((0.15 + i * 0.15 + fbm(i, 0, seed) * 0.05) * W);
+          const th = 8 + Math.floor(fbm(i, 1, seed) * 4);
+          const groundY = Math.floor(0.55 * H);
+          // Trunk
+          for (let ty = groundY - th; ty < groundY; ty++) {
+            if (ty >= 0 && ty < H && tx >= 0 && tx < W) {
+              grid[ty][tx] = { c: '|', col: pal.dark };
+              if (tx + 1 < W) grid[ty][tx + 1] = { c: '|', col: pal.dark };
+            }
+          }
+          // Canopy (triangle-ish)
+          for (let cy = 0; cy < 5; cy++) {
+            const w = 5 - cy;
+            for (let cx = -w; cx <= w; cx++) {
+              const px = tx + cx;
+              const py = groundY - th - cy;
+              if (py >= 0 && py < H && px >= 0 && px < W) {
+                grid[py][px] = { c: '█', col: pal.tree };
+              }
+            }
+          }
+        }
+      } else if (place === 'kust') {
+        // Lighthouse
+        const lx = Math.floor(0.7 * W);
+        const groundY = Math.floor(0.62 * H);
+        for (let ly = groundY - 12; ly < groundY; ly++) {
+          if (ly >= 0 && ly < H) {
+            grid[ly][lx] = { c: '█', col: pal.accent };
+            if (lx + 1 < W) grid[ly][lx + 1] = { c: '█', col: pal.accent };
+          }
+        }
+        // Top light
+        if (groundY - 13 >= 0) {
+          grid[groundY - 13][lx] = { c: '*', col: '#ffff80' };
+          if (lx + 1 < W) grid[groundY - 13][lx + 1] = { c: '*', col: '#ffff80' };
+        }
+      } else {
+        // Mountain peaks already in heightmap; add snow caps
+        for (let x = 0; x < W; x++) {
+          for (let y = 0; y < H; y++) {
+            if (grid[y][x].c !== ' ' && y < H * 0.35 && grid[y][x].col === pal.land) {
+              grid[y][x].col = '#e8f0f8';
+            }
+          }
+        }
+      }
+
+      return { grid, season, place, detail, seed, pal };
+    }
+
+    let current = null;
+    let t = 0;
+    let animId;
+
+    function draw() {
+      if (!current) return;
+      ctx.fillStyle = '#0a0a10';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.font = `${cell}px monospace`;
+      ctx.textBaseline = 'top';
+
+      for (let y = 0; y < H; y++) {
+        for (let x = 0; x < W; x++) {
+          const d = current.grid[y][x];
+          ctx.fillStyle = d.col;
+          ctx.fillText(d.c, x * cell, y * cell);
+        }
+      }
+      t += 0.03;
+      animId = requestAnimationFrame(draw);
+    }
+
+    function show(meta) {
+      document.getElementById('info').innerHTML = `
+        <strong>${meta.place}</strong> · ${meta.detail}<br>
+        ${meta.season} · seed ${meta.seed}
+      `;
+    }
+
+    function regenerate() {
+      const seed = Math.floor(Math.random() * 1000000);
+      current = generate(seed);
+      show(current);
+      if (animId) cancelAnimationFrame(animId);
+      draw();
+    }
+
+    regenerate();
+  </script>
+</body>
+</html>
