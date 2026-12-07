@@ -60,18 +60,20 @@
           const nx = x / w, ny = y / h;
 
           if (currentType === 'forest') {
-            // Organic wind: stronger higher up, noisy direction
-            const heightFactor = Math.max(0, 1 - ny * 1.4);
-            const n = fbm(nx * 3 + t * 0.3, ny * 2, 1);
-            dx = (n - 0.5) * heightFactor * 10;
-            dy = (fbm(nx * 2, ny * 3 + t * 0.2, 2) - 0.5) * heightFactor * 4;
+            // Local wind jitter, no net direction
+            const heightFactor = Math.max(0, 1 - ny * 1.3);
+            const n1 = fbm(nx * 4 + t * 0.4, ny * 3, 1) - 0.5;
+            const n2 = fbm(nx * 3, ny * 4 + t * 0.3, 2) - 0.5;
+            dx = n1 * heightFactor * 5;
+            dy = n2 * heightFactor * 3;
           } else if (currentType === 'coast') {
-            // Organic waves: stronger lower down
-            if (ny > 0.35) {
-              const depth = (ny - 0.35) / 0.65;
-              const n = fbm(nx * 4 + t * 0.6, ny * 1.5, 3);
-              dx = (n - 0.5) * depth * 12;
-              dy = (fbm(nx * 2 + t * 0.4, ny * 2, 4) - 0.5) * depth * 6;
+            // Local wave jitter, no net direction
+            if (ny > 0.4) {
+              const depth = (ny - 0.4) / 0.6;
+              const n1 = fbm(nx * 5 + t * 0.7, ny * 2, 3) - 0.5;
+              const n2 = fbm(nx * 3 + t * 0.5, ny * 3, 4) - 0.5;
+              dx = n1 * depth * 6;
+              dy = n2 * depth * 4;
             }
           }
 
@@ -111,7 +113,7 @@
       }
       document.getElementById('art').innerHTML = html;
 
-      t += 0.03;
+      t += 0.025;
       animId = requestAnimationFrame(animateAndConvert);
     }
 
