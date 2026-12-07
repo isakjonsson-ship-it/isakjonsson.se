@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>isakjonsson.se – ASCII Landscape v3</title>
+  <style>
+    body {
+      margin: 0;
+      background: #0a0a0a;
+      color: #e8e8e8;
+      font-family: 'Courier New', Consolas, monospace;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+    #ascii {
+      white-space: pre;
+      font-size: 15px;
+      line-height: 1.05;
+      letter-spacing: 0.5px;
+      margin-bottom: 18px;
+    }
+    #info {
+      text-align: center;
+      font-size: 13px;
+      color: #aaa;
+      max-width: 540px;
+      line-height: 1.55;
+    }
+    #info strong { color: #ddd; }
+    button {
+      margin-top: 18px;
+      background: #1a1a1a;
+      color: #eee;
+      border: 1px solid #444;
+      padding: 8px 18px;
+      font-family: inherit;
+      cursor: pointer;
+    }
+    button:hover { background: #2a2a2a; }
+  </style>
+</head>
+<body>
+  <div id="ascii">Laddar...</div>
+  <div id="info"></div>
+  <button onclick="regenerate()">Ny animation</button>
+
+  <script>
+    function mulberry32(a) {
+      return function() {
+        let t = a += 0x6D2B79F5;
+        t = Math.imul(t ^ t >>> 15, t | 1);
+        t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+        return ((t ^ t >>> 14) >>> 0) / 4294967296;
+      }
+    }
+
+    function hashString(str) {
+      let hash = 0;
+      for (let i = 0; i < str.length; i++) {
+        hash = ((hash << 5) - hash) + str.charCodeAt(i);
+        hash |= 0;
+      }
+      return Math.abs(hash);
+    }
+
+    function getSeason() {
+      const month = new Date().getMonth();
+      if (month >= 2 && month <= 4) return 'vår';
+      if (month >= 5 && month <= 7) return 'sommar';
+      if (month >= 8 && month <= 10) return 'höst';
+      return 'vinter';
+    }
+
+    function getSeasonColors(season) {
+      if (season === 'vinter') return { sky: '#b8d0e8', ground: '#f0f4f8', accent: '#ffffff', detail: '#90b0d0', tree: '#a0c0e0' };
+      if (season === 'vår')   return { sky: '#c0e0f8', ground: '#d0f0c0', accent: '#a0e080', detail: '#70b060', tree: '#50a040' };
+      if (season === 'sommar') return { sky: '#80c8f8', ground: '#a0e080', accent: '#f0e870', detail: '#60b050', tree: '#40a030' };
+      return { sky: '#e0c090', ground: '#d0a070', accent: '#f08050', detail: '#b07040', tree: '#a06030' }; // höst
+    }
+
+    function generateBase(seed) {
+      const rng = mulberry32(seed);
+      const W = 40;
+      const H = 20;
+      const grid = Array.from({length: H}, () => Array(W).fill({c: ' ', col: '#111'}));
+      const season = getSeason();
+      const colors = getSeasonColors(season);
+
+      const placeType = rng() < 0.35 ? 'kust' : rng() < 0.7 ? 'skog' : 'berg';
+      const uniqueDetail = placeType === 'kust' ? 'fyr' : placeType === 'skog' ? 'högt träd' : 'fjälltopp';
+
+      const horizon = 8 + Math.floor(rng() * 3);
+
+      // Himmel
+      for (let y = 0; y < horizon; y++) {
+        for (let x = 0; x < W; x++) {
+          grid[y][x] = {c: ' ', col: colors.sky};
+          if (rng() < 0.04) grid[y][x] = {c: '·', col: colors.accent};
+        }
+      }
+
+      // Terräng
+      for (let x = 0; x < W; x++) {
+        let h = horizon + Math.floor(Math.sin(x * 0.3 + rng() * 2) * 2 + rng() * 1.5);
+        h = Math.max(horizon, Math.min(H - 2, h));
+        for (let y = h; y < H; y++) {
+          const d = (y - h) / (H - h);
+          let c = '░';
+          if (d > 0.6) c = '█';
+          else if (d > 0.35) c = '▓';
+          else if (d > 0.15) c = '▒';
+          grid[y][x] = {c, col: colors.ground};
+        }
+        // Horisontlinje
+        if (h < H) grid[h][x] = {c: '░', col: colors.ground};
+      }
+
+      // Unik detalj
+      const dx = 8 + Math.floor(rng() * (W - 16));
+      if (placeType === 'kust') {
+        // Fyr
+        for (let y = horizon - 4; y <= horizon + 1; y++) {
+          if (y >= 0 && y < H) {
+            grid[y][dx] = {c: '█', col: colors.detail};
+            if (y === horizon - 3) grid[y][dx] = {c: '■', col: colors.accent};
+          }
+        }
+      } else if (placeType === 'skog') {
+        // Träd
+        for (let y = horizon - 5; y <= horizon; y++) {
+          if (y >= 0 && y < H) {
+            const w = Math.abs(y - (horizon - 2));
+            for (let ox = -w; ox <= w; ox++) {
+              const xx = dx + ox;
+              if (xx >= 0 && xx < W) grid[y][xx] = {c: y < horizon - 1 ? '/' : '█', col: colors.tree};
+            }
+          }
+        }
+      } else {
+        // Fjäll
+        for (let y = horizon - 6; y <= horizon; y++) {
+          if (y >= 0 && y < H) {
+            const w = Math.floor((horizon - y) * 1.2);
+            for (let ox = -w; ox <= w; ox++) {
+              const xx = dx + ox;
+              if (xx >= 0 && xx < W) grid[y][xx] = {c: '█', col: colors.detail};
+            }
+          }
+        }
+      }
+
+      // Extra träd i skog
+      if (placeType === 'skog') {
+        for (let i = 0; i < 4; i++) {
+          const tx = Math.floor(rng() * W);
+          for (let y = horizon - 2; y <= horizon + 1; y++) {
+            if (y >= 0 && y < H && tx >= 0 && tx < W) {
+              grid[y][tx] = {c: y < horizon ? '▓' : '█', col: colors.tree};
+            }
+          }
+        }
+      }
+
+      return { grid, season, placeType, uniqueDetail, colors, horizon, W, H };
+    }
+
+    function renderGrid(grid) {
+      return grid.map(row => row.map(cell => `<span style="color:${cell.col}">${cell.c}</span>`).join('')).join('\n');
+    }
+
+    function animateFrames(base, framesCount = 12) {
+      const frames = [];
+      const { grid, colors, season, horizon, W, H } = base;
+      const particles = [];
+
+      // Skapa några subtila partiklar
+      for (let i = 0; i < 8; i++) {
+        particles.push({
+          x: Math.floor(Math.random() * W),
+          y: Math.floor(Math.random() * (horizon - 1)),
+          speed: 0.15 + Math.random() * 0.2
+        });
+      }
+
+      for (let f = 0; f < framesCount; f++) {
+        const g = grid.map(row => row.map(c => ({...c})));
+
+        // Flytta partiklar (snö / löv / stjärnor)
+        particles.forEach(p => {
+          if (season === 'vinter' || season === 'höst') {
+            p.y += p.speed;
+            if (p.y > horizon) p.y = 0;
+            const iy = Math.floor(p.y);
+            if (iy >= 0 && iy < horizon && g[iy][p.x]) {
+              g[iy][p.x] = {c: '·', col: colors.accent};
+            }
+          } else {
+            // Bara twinkle
+            if (Math.random() < 0.3 && g[p.y] && g[p.y][p.x]) {
+              g[p.y][p.x] = {c: '·', col: colors.accent};
+            }
+          }
+        });
+
+        frames.push(renderGrid(g));
+      }
+      return frames;
+    }
+
+    let currentFrames = [];
+    let frameIndex = 0;
+    let interval;
+
+    function renderFrame() {
+      if (!currentFrames.length) return;
+      document.getElementById('ascii').innerHTML = currentFrames[frameIndex];
+      frameIndex = (frameIndex + 1) % currentFrames.length;
+    }
+
+    function showInfo(meta) {
+      document.getElementById('info').innerHTML = `
+        <strong>Föreställer:</strong> Ett ${meta.placeType}-landskap med en ${meta.uniqueDetail}<br>
+        <strong>Säsong:</strong> ${meta.season}<br>
+        <strong>Seed:</strong> ${meta.seed}<br>
+        <strong>Grid:</strong> ${meta.W}×${meta.H}<br>
+        <strong>Tecken:</strong> █ ▓ ▒ ░ ■ · / space
+      `;
+    }
+
+    function startAnimation(data) {
+      currentFrames = data.frames;
+      frameIndex = 0;
+      clearInterval(interval);
+      renderFrame();
+      interval = setInterval(renderFrame, 480); // långsam och stillsam
+      showInfo(data.meta);
+    }
+
+    function generateAndShow() {
+      const lat = 59.33 + Math.random() * 0.3;
+      const lon = 18.06 + Math.random() * 0.3;
+      const seed = hashString(`${lat.toFixed(3)}_${lon.toFixed(3)}_${Date.now()}`);
+      const base = generateBase(seed);
+      const frames = animateFrames(base);
+      const meta = { ...base, seed, W: base.W, H: base.H };
+      startAnimation({ frames, meta });
+    }
+
+    function regenerate() {
+      generateAndShow();
+    }
+
+    generateAndShow();
+  </script>
+</body>
+</html>
