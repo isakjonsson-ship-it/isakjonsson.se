@@ -32,6 +32,9 @@
     let animId = null;
     let currentType = 'forest';
     let sourceImg = null;
+    let lastUpdate = 0;
+    const fps = 8;
+    const frameInterval = 1000 / fps;
     const chars = ' ·.:-=+*#%@█▓▒░';
     const srcCanvas = document.getElementById('src');
     const srcCtx = srcCanvas.getContext('2d');
@@ -44,8 +47,15 @@
       return noise(x, y, s) * 0.5 + noise(x * 2.1, y * 2.1, s + 10) * 0.3 + noise(x * 4.3, y * 4.3, s + 20) * 0.2;
     }
 
-    function animateAndConvert() {
+    function animateAndConvert(timestamp) {
       if (!sourceImg) return;
+
+      if (timestamp - lastUpdate < frameInterval) {
+        animId = requestAnimationFrame(animateAndConvert);
+        return;
+      }
+      lastUpdate = timestamp;
+
       const w = srcCanvas.width, h = srcCanvas.height;
       srcCtx.clearRect(0, 0, w, h);
       srcCtx.drawImage(sourceImg, 0, 0, w, h);
@@ -61,15 +71,15 @@
 
           if (currentType === 'forest') {
             const heightFactor = Math.max(0, 1 - ny * 1.1);
-            const n1 = fbm(nx * 2.5 + t * 0.04, ny * 1.8, 1) - 0.5;
-            const n2 = fbm(nx * 1.8, ny * 2.2 + t * 0.03, 2) - 0.5;
+            const n1 = fbm(nx * 2.5 + t * 0.8, ny * 1.8, 1) - 0.5;
+            const n2 = fbm(nx * 1.8, ny * 2.2 + t * 0.6, 2) - 0.5;
             dx = n1 * heightFactor * 2.2;
             dy = n2 * heightFactor * 1.2;
           } else if (currentType === 'coast') {
             if (ny > 0.45) {
               const depth = (ny - 0.45) / 0.55;
-              const n1 = fbm(nx * 3 + t * 0.06, ny * 1.3, 3) - 0.5;
-              const n2 = fbm(nx * 2 + t * 0.05, ny * 1.6, 4) - 0.5;
+              const n1 = fbm(nx * 3 + t * 1.0, ny * 1.3, 3) - 0.5;
+              const n2 = fbm(nx * 2 + t * 0.8, ny * 1.6, 4) - 0.5;
               dx = n1 * depth * 2.5;
               dy = n2 * depth * 1.4;
             }
@@ -110,7 +120,7 @@
       }
       document.getElementById('art').innerHTML = html;
 
-      t += 0.0004;
+      t += 0.04;
       animId = requestAnimationFrame(animateAndConvert);
     }
 
@@ -123,7 +133,8 @@
         sourceImg = img;
         document.getElementById('info').innerHTML = `<strong>${scene.place}</strong> · ${scene.detail}<br>${scene.season} · från bild`;
         t = 0;
-        animateAndConvert();
+        lastUpdate = 0;
+        animId = requestAnimationFrame(animateAndConvert);
       };
       img.onerror = () => { document.getElementById('art').textContent = 'Kunde inte ladda bild'; };
       img.src = scene.src;
