@@ -7,7 +7,7 @@
   <style>
     * { box-sizing: border-box; }
     body { margin: 0; background: #050508; color: #e0e0e0; font-family: 'Courier New', Consolas, monospace; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; padding: 20px; background-image: radial-gradient(ellipse at 50% 0%, #1a1a2e 0%, #050508 70%); }
-    #container { padding: 8px; border: 1px solid #222; background: #0a0a10; box-shadow: 0 0 40px rgba(0, 255, 200, 0.05); max-width: 100%; overflow: auto; }
+    #container { padding: 8px; border: 1px solid #222; background: #0a0a10; box-shadow: 0 0 40px rgba(0, 255, 200, 0.05); max-width: 100%; overflow: auto; position: relative; }
     pre { margin: 0; font-size: 8px; line-height: 8px; white-space: pre; }
     #info { margin-top: 16px; text-align: center; font-size: 12px; color: #666; letter-spacing: 1px; text-transform: uppercase; }
     #info strong { color: #00ffcc; font-weight: normal; }
@@ -27,7 +27,11 @@
       { src: 'https://images.unsplash.com/photo-1751726269560-0b172ab7d879?w=800&q=80', place: 'kust', detail: 'gul fyr', season: 'vinter' }
     ];
     let idx = 0;
+    let grid = null;
+    let t = 0;
+    let animId = null;
     const chars = ' ·.:-=+*#%@█▓▒░';
+
     function convert(img) {
       const c = document.createElement('canvas');
       const w = 90, h = 45;
@@ -35,25 +39,51 @@
       const ctx = c.getContext('2d');
       ctx.drawImage(img, 0, 0, w, h);
       const data = ctx.getImageData(0, 0, w, h).data;
-      let html = '';
+      const g = [];
       for (let y = 0; y < h; y++) {
+        const row = [];
         for (let x = 0; x < w; x++) {
           const i = (y * w + x) * 4;
           const r = data[i], g = data[i+1], b = data[i+2];
           const lum = 0.299*r + 0.587*g + 0.114*b;
           const ci = Math.min(chars.length-1, Math.floor(lum / 255 * (chars.length-1)));
-          html += `<span style="color:#${r.toString(16).padStart(2,'0')}${g.toString(16).padStart(2,'0')}${b.toString(16).padStart(2,'0')}">${chars[ci]}</span>`;
+          row.push({ c: chars[ci], col: `#${r.toString(16).padStart(2,'0')}${g.toString(16).padStart(2,'0')}${b.toString(16).padStart(2,'0')}`, lum });
+        }
+        g.push(row);
+      }
+      return g;
+    }
+
+    function render() {
+      if (!grid) return;
+      const pre = document.getElementById('art');
+      let html = '';
+      for (let y = 0; y < grid.length; y++) {
+        for (let x = 0; x < grid[y].length; x++) {
+          const cell = grid[y][x];
+          // Subtle shimmer on brighter cells
+          const shimmer = Math.sin(t * 0.8 + x * 0.3 + y * 0.2) * 0.15;
+          const bright = cell.lum > 80 && Math.random() < 0.008;
+          const ch = bright ? '·' : cell.c;
+          const col = bright ? '#ffffff' : cell.col;
+          html += `<span style="color:${col}">${ch}</span>`;
         }
         html += '\n';
       }
-      return html;
+      pre.innerHTML = html;
+      t += 0.04;
+      animId = requestAnimationFrame(render);
     }
+
     function load(scene) {
+      if (animId) cancelAnimationFrame(animId);
       const img = new Image();
       img.crossOrigin = 'anonymous';
       img.onload = () => {
-        document.getElementById('art').innerHTML = convert(img);
+        grid = convert(img);
         document.getElementById('info').innerHTML = `<strong>${scene.place}</strong> · ${scene.detail}<br>${scene.season} · från bild`;
+        t = 0;
+        render();
       };
       img.onerror = () => { document.getElementById('art').textContent = 'Kunde inte ladda bild'; };
       img.src = scene.src;
