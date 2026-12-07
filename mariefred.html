@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>isakjonsson.se – Mariefred</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #050508; color: #e0e0e0; font-family: 'Courier New', Consolas, monospace; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; padding: 20px; background-image: radial-gradient(ellipse at 50% 0%, #1a1a2e 0%, #050508 70%); }
+    #container { padding: 8px; border: 1px solid #222; background: #0a0a10; box-shadow: 0 0 40px rgba(0, 255, 200, 0.05); max-width: 100%; overflow: auto; }
+    pre { margin: 0; font-size: 8px; line-height: 8px; white-space: pre; }
+    #info { margin-top: 16px; text-align: center; font-size: 12px; color: #666; letter-spacing: 1px; text-transform: uppercase; }
+    #info strong { color: #00ffcc; font-weight: normal; }
+    button { margin-top: 14px; background: transparent; color: #00ffcc; border: 1px solid #00ffcc; padding: 8px 20px; font-family: inherit; font-size: 12px; letter-spacing: 2px; text-transform: uppercase; cursor: pointer; }
+    button:hover { background: #00ffcc; color: #000; }
+  </style>
+</head>
+<body>
+  <div id="container"><pre id="art">Laddar...</pre></div>
+  <div id="info"></div>
+  <button onclick="loadNext()">Ny</button>
+  <canvas id="src" width="320" height="180" style="display:none"></canvas>
+  <script>
+    const scenes = [
+      { src: 'https://images.pexels.com/photos/36619061/pexels-photo-36619061.jpeg?auto=compress&cs=tinysrgb&w=800', place: 'skog', detail: 'tallskog', type: 'forest' },
+      { src: 'https://images.unsplash.com/photo-1725659751590-1fd1d5ac2e49?w=800&q=80', place: 'kust', detail: 'fyr', type: 'coast' },
+      { src: 'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=800&q=80', place: 'Mariefred', detail: 'Mälaren · 0° · 15:42 · ingen snö', type: 'landscape' },
+      { src: 'https://images.unsplash.com/photo-1449824913935-59a10b8d2000?w=800&q=80', place: 'stad', detail: 'skyline', type: 'city' },
+      { src: 'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?w=800&q=80', place: 'vardag', detail: 'kaffe', type: 'everyday' }
+    ];
+    let idx = 0;
+    let t = 0;
+    let animId = null;
+    let currentType = 'forest';
+    let sourceImg = null;
+    let lastUpdate = 0;
+    const fps = 3;
+    const frameInterval = 1000 / fps;
+    const chars = ' ·.:-=+*#%@█▓▒░';
+    const srcCanvas = document.getElementById('src');
+    const srcCtx = srcCanvas.getContext('2d');
+
+    function noise(x, y, s) {
+      const n = Math.sin(x * 12.9898 + y * 78.233 + s * 0.01) * 43758.5453;
+      return n - Math.floor(n);
+    }
+    function fbm(x, y, s) {
+      return noise(x, y, s) * 0.5 + noise(x * 2.1, y * 2.1, s + 10) * 0.3 + noise(x * 4.3, y * 4.3, s + 20) * 0.2;
+    }
+
+    function animateAndConvert(timestamp) {
+      if (!sourceImg) return;
+
+      if (timestamp - lastUpdate < frameInterval) {
+        animId = requestAnimationFrame(animateAndConvert);
+        return;
+      }
+      lastUpdate = timestamp;
+
+      const w = srcCanvas.width, h = srcCanvas.height;
+      srcCtx.clearRect(0, 0, w, h);
+      srcCtx.drawImage(sourceImg, 0, 0, w, h);
+
+      const imageData = srcCtx.getImageData(0, 0, w, h);
+      const data = imageData.data;
+      const out = new Uint8ClampedArray(data);
+
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          let dx = 0, dy = 0;
+          const nx = x / w, ny = y / h;
+
+          if (currentType === 'forest' || currentType === 'landscape') {
+            const heightFactor = Math.max(0, 1 - ny * 1.2);
+            const n1 = fbm(nx * 3 + t * 0.15, ny * 2, 1) - 0.5;
+            const n2 = fbm(nx * 2, ny * 3 + t * 0.12, 2) - 0.5;
+            dx = n1 * heightFactor * 2.5;
+            dy = n2 * heightFactor * 1.5;
+          } else if (currentType === 'coast') {
+            if (ny > 0.45) {
+              const depth = (ny - 0.45) / 0.55;
+              const n1 = fbm(nx * 4 + t * 0.25, ny * 1.5, 3) - 0.5;
+              const n2 = fbm(nx * 2 + t * 0.2, ny * 2, 4) - 0.5;
+              dx = n1 * depth * 3;
+              dy = n2 * depth * 2;
+            }
+          } else if (currentType === 'city') {
+            const n1 = fbm(nx * 3 + t * 0.08, ny * 2, 5) - 0.5;
+            dx = n1 * 1.2;
+          } else if (currentType === 'everyday') {
+            const n1 = fbm(nx * 4 + t * 0.06, ny * 3, 6) - 0.5;
+            dx = n1 * 0.6;
+          }
+
+          const sx = Math.max(0, Math.min(w - 1, Math.floor(x + dx)));
+          const sy = Math.max(0, Math.min(h - 1, Math.floor(y + dy)));
+          const si = (sy * w + sx) * 4;
+          const di = (y * w + x) * 4;
+          out[di] = data[si];
+          out[di+1] = data[si+1];
+          out[di+2] = data[si+2];
+          out[di+3] = data[si+3];
+        }
+      }
+
+      imageData.data.set(out);
+      srcCtx.putImageData(imageData, 0, 0);
+
+      const asciiW = 90, asciiH = 45;
+      const asciiCanvas = document.createElement('canvas');
+      asciiCanvas.width = asciiW;
+      asciiCanvas.height = asciiH;
+      const aCtx = asciiCanvas.getContext('2d');
+      aCtx.drawImage(srcCanvas, 0, 0, asciiW, asciiH);
+      const aData = aCtx.getImageData(0, 0, asciiW, asciiH).data;
+
+      let html = '';
+      for (let y = 0; y < asciiH; y++) {
+        for (let x = 0; x < asciiW; x++) {
+          const i = (y * asciiW + x) * 4;
+          const r = aData[i], g = aData[i+1], b = aData[i+2];
+          const lum = 0.299*r + 0.587*g + 0.114*b;
+          const ci = Math.min(chars.length-1, Math.floor(lum / 255 * (chars.length-1)));
+          html += `<span style="color:#${r.toString(16).padStart(2,'0')}${g.toString(16).padStart(2,'0')}${b.toString(16).padStart(2,'0')}">${chars[ci]}</span>`;
+        }
+        html += '\n';
+      }
+      document.getElementById('art').innerHTML = html;
+
+      t += 0.012;
+      animId = requestAnimationFrame(animateAndConvert);
+    }
+
+    function load(scene) {
+      if (animId) cancelAnimationFrame(animId);
+      currentType = scene.type;
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        sourceImg = img;
+        document.getElementById('info').innerHTML = `<strong>${scene.place}</strong> · ${scene.detail}<br>3fps`;
+        t = 0;
+        lastUpdate = 0;
+        animId = requestAnimationFrame(animateAndConvert);
+      };
+      img.onerror = () => { document.getElementById('art').textContent = 'Kunde inte ladda bild'; };
+      img.src = scene.src;
+    }
+    function loadNext() { idx = (idx + 1) % scenes.length; load(scenes[idx]); }
+    load(scenes[2]); // start on Mariefred
+  </script>
+</body>
+</html>
