@@ -33,7 +33,7 @@
     let currentType = 'forest';
     let sourceImg = null;
     let lastUpdate = 0;
-    const fps = 4;
+    const fps = 3;
     const frameInterval = 1000 / fps;
     const chars = ' ·.:-=+*#%@█▓▒░';
     const srcCanvas = document.getElementById('src');
@@ -131,7 +131,7 @@
       img.crossOrigin = 'anonymous';
       img.onload = () => {
         sourceImg = img;
-        document.getElementById('info').innerHTML = `<strong>${scene.place}</strong> · ${scene.detail}<br>${scene.season} · original + 4fps`;
+        document.getElementById('info').innerHTML = `<strong>${scene.place}</strong> · ${scene.detail}<br>${scene.season} · original + 3fps`;
         t = 0;
         lastUpdate = 0;
         animId = requestAnimationFrame(animateAndConvert);
