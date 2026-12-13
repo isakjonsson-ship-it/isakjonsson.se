@@ -193,7 +193,12 @@ float sdRay(vec3 p){
 }
 
 float map(vec3 p){
-  p.y -= .05 * sin(t * .44);                                          // glide bob
+  // Same rate as the wing wave. Positive while the wings are pressed down,
+  // so the body lifts a little on the downstroke, like buoyancy.
+  float wingBeat = sin(t * 1.05);
+  p.y -= .085 * wingBeat;
+  p.y -= .03 * sin(t * .33 + 1.1);                                    // slower float
+  p.x -= .11 * sin(t * .36);                                          // gentle lateral sway
   float roll = .11 * sin(t * .25) + (m.x - .5) * .55;                 // bank + pointer
   float pitch = .04 * sin(t * .36 + .5) + (m.y - .5) * .42;
   float yaw = (m.x - .5) * .22;
