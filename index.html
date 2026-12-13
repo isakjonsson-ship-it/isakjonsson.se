@@ -1,36 +1,75 @@
 <!DOCTYPE html>
-<html lang="sv" class="is-hero-open">
+<html lang="sv">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Isak Jonsson</title>
 <meta name="description" content="Isak Jonsson. Bygg med mig.">
-<meta name="theme-color" content="#000000">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23000'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#17181a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%2317181a'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="/styles/landing.css">
 </head>
 <body>
-<a class="skip" href="#content">Till innehållet</a>
-<header class="hero" id="hero" aria-label="Manta">
+<a class="skip" href="#nav">Till menyn</a>
+<div class="viewport" id="hero">
   <div class="stage" id="stage">
     <canvas id="gl" aria-hidden="true"></canvas>
   </div>
-  <button type="button" class="cta" id="lets-go" aria-expanded="true">Let's go</button>
-  <button type="button" class="expand" id="expand" hidden aria-expanded="true">Visa mantan</button>
-</header>
-<main id="content" tabindex="-1">
-  <div class="sheet">
-    <p class="site">isakjonsson.se</p>
-    <h1>Isak Jonsson</h1>
-    <p class="lead">Bygg med mig. Långsamma experiment i bild och rörelse — stilla, med bara det liv som ytan behöver.</p>
-    <a class="experiments" href="/experiments/"><span class="line"></span>Experiment</a>
+  <nav class="dock" id="nav" aria-label="Sidor">
+    <button type="button" id="work-btn" aria-expanded="false" aria-controls="work">Work</button>
+    <button type="button" id="about-btn" aria-expanded="false" aria-controls="about">About me</button>
+  </nav>
+</div>
+
+<dialog id="work" aria-labelledby="work-title">
+  <div class="work-shell" id="work-shell">
+    <div class="work-body">
+      <div class="panel-head">
+        <h2 id="work-title">Work</h2>
+        <button type="button" class="close" data-close>Close</button>
+      </div>
+      <div class="work-cards">
+        <a href="/experiments/bayer-manta-ray/">
+          <span class="card-kicker">01 · Experiment</span>
+          <span class="card-title">Bayer Manta Ray</span>
+          <span class="card-sub">1-bit · 8×8 Bayer · raymarched</span>
+        </a>
+        <a href="/experiments/bayer-jellyfish/">
+          <span class="card-kicker">02 · Experiment</span>
+          <span class="card-title">Bayer Jellyfish</span>
+          <span class="card-sub">1-bit · 8×8 Bayer · raymarched</span>
+        </a>
+        <a href="/experiments/fading-merging-ascii-animations/">
+          <span class="card-kicker">03 · Experiment</span>
+          <span class="card-title">ASCII cities crossfade</span>
+          <span class="card-sub">Mariefred, Stockholm, Shanghai &amp; Rio</span>
+        </a>
+        <a href="/experiments/fading-merging-ascii-animations/perlin-reveal.html">
+          <span class="card-kicker">04 · Experiment</span>
+          <span class="card-title">Fractal ASCII reveal</span>
+          <span class="card-sub">Zoom 400% → 150%</span>
+        </a>
+        <a href="/experiments/">
+          <span class="card-kicker">05 · Index</span>
+          <span class="card-title">All experiments</span>
+          <span class="card-sub">Pågående försök</span>
+        </a>
+      </div>
+    </div>
   </div>
-</main>
-<noscript>
-  <style>
-    html.is-hero-open, html.is-hero-open body { overflow: auto; height: auto; }
-  </style>
-</noscript>
+</dialog>
+
+<dialog id="about" aria-labelledby="about-title">
+  <div class="panel">
+    <div class="panel-head">
+      <h2 id="about-title">About me</h2>
+      <button type="button" class="close" data-close>Close</button>
+    </div>
+    <p>Isak Jonsson. Design lead and design consultant at Netlight, Sweden.</p>
+    <p>Bygg med mig. Långsamma experiment i bild och rörelse — stilla, med bara det liv som ytan behöver.</p>
+  </div>
+</dialog>
+
 <script src="/scripts/manta.js" defer></script>
 <script src="/scripts/landing.js" defer></script>
 </body>

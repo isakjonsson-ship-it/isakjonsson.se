@@ -1,150 +1,192 @@
-/* Collapse the full-viewport manta ray into the top banner.
-   The first downward gesture (or the Let's go button) reveals the page.
-   After that, scrolling is left alone. A tap on the banner opens it again. */
+/* Full-screen landing. The page itself does not scroll.
+   Work and About me open one overlay at a time. */
 (function () {
   "use strict";
 
-  const root = document.documentElement;
   const hero = document.getElementById("hero");
   const stage = document.getElementById("stage");
   const canvas = document.getElementById("gl");
-  const cta = document.getElementById("lets-go");
-  const expand = document.getElementById("expand");
-  const skip = document.querySelector(".skip");
-  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
-
-  let collapsed = false;
-  let ignoreScroll = false;
-  let settleUntil = 0;
-  let pointerDown = false;
-  let dragged = false;
-  let startX = 0;
-  let startY = 0;
-  let touchY = null;
-  let holdGesture = false;
-
-  function settleFor() {
-    return reduced.matches ? 0 : 720;
-  }
-
-  function setCollapsed(next) {
-    if (collapsed === next) return;
-    collapsed = next;
-    hero.classList.toggle("is-collapsed", next);
-    root.classList.toggle("is-hero-open", !next);
-    cta.tabIndex = next ? -1 : 0;
-    cta.setAttribute("aria-hidden", next ? "true" : "false");
-    cta.setAttribute("aria-expanded", next ? "false" : "true");
-    expand.hidden = !next;
-    expand.setAttribute("aria-expanded", next ? "false" : "true");
-  }
-
-  function collapse() {
-    if (collapsed) return;
-    setCollapsed(true);
-    settleUntil = performance.now() + settleFor();
-  }
-
-  function expandHero() {
-    ignoreScroll = true;
-    if (window.scrollY > 0) window.scrollTo(0, 0);
-    setCollapsed(false);
-    window.setTimeout(function () { ignoreScroll = false; }, 90);
-  }
+  const workBtn = document.getElementById("work-btn");
+  const aboutBtn = document.getElementById("about-btn");
+  const work = document.getElementById("work");
+  const about = document.getElementById("about");
 
   if (canvas && stage && typeof window.mountBayerManta === "function") {
     window.mountBayerManta(stage, canvas, hero);
   }
 
-  cta.addEventListener("click", function () {
-    collapse();
-  });
+  const shell = document.getElementById("work-shell");
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const MORPH_MS = 420;
+  const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
+  let workPhase = "closed";
+  let closeTimer = 0;
+  let closeFallback = 0;
 
-  expand.addEventListener("click", function (event) {
-    event.stopPropagation();
-    if (dragged) return;
-    expandHero();
-    cta.focus({ preventScroll: true });
-  });
-
-  hero.addEventListener("pointerdown", function (event) {
-    pointerDown = true;
-    dragged = false;
-    startX = event.clientX;
-    startY = event.clientY;
-  });
-
-  hero.addEventListener("pointermove", function (event) {
-    if (!pointerDown) return;
-    if (Math.hypot(event.clientX - startX, event.clientY - startY) > 12) dragged = true;
-  });
-
-  function endPointer() { pointerDown = false; }
-  hero.addEventListener("pointerup", endPointer);
-  hero.addEventListener("pointercancel", endPointer);
-
-  hero.addEventListener("click", function (event) {
-    if (!collapsed || dragged) return;
-    if (event.target.closest("#lets-go, #expand")) return;
-    expandHero();
-  });
-
-  window.addEventListener("wheel", function (event) {
-    if (event.ctrlKey || event.metaKey) return;
-    const settling = performance.now() < settleUntil;
-    if (!collapsed && event.deltaY > 0) {
-      event.preventDefault();
-      collapse();
-      return;
-    }
-    if (settling) event.preventDefault();
-  }, { passive: false });
-
-  window.addEventListener("touchstart", function (event) {
-    if (event.touches.length === 1) {
-      touchY = event.touches[0].clientY;
-      holdGesture = false;
-    }
-  }, { passive: true });
-
-  window.addEventListener("touchmove", function (event) {
-    if (touchY == null || !event.touches.length) return;
-    const dy = touchY - event.touches[0].clientY;
-    if (!collapsed && dy > 28) {
-      event.preventDefault();
-      holdGesture = true;
-      collapse();
-      return;
-    }
-    if (holdGesture) event.preventDefault();
-  }, { passive: false });
-
-  window.addEventListener("touchend", function () {
-    touchY = null;
-    holdGesture = false;
-  });
-
-  window.addEventListener("keydown", function (event) {
-    if (event.metaKey || event.ctrlKey || event.altKey) return;
-    const down = event.key === "ArrowDown" || event.key === "PageDown" || event.key === " " || event.key === "Spacebar";
-    if (!down) return;
-    if (!collapsed) {
-      if (event.target === cta && (event.key === " " || event.key === "Spacebar")) return;
-      event.preventDefault();
-      collapse();
-      return;
-    }
-    if (performance.now() < settleUntil) event.preventDefault();
-  });
-
-  window.addEventListener("scroll", function () {
-    if (ignoreScroll || collapsed) return;
-    if (window.scrollY > 0) collapse();
-  }, { passive: true });
-
-  if (skip) {
-    skip.addEventListener("click", function () { collapse(); });
+  function safeArea() {
+    const probe = document.createElement("div");
+    probe.style.cssText = "position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)";
+    document.body.appendChild(probe);
+    const cs = getComputedStyle(probe);
+    const box = {
+      top: parseFloat(cs.paddingTop) || 0,
+      right: parseFloat(cs.paddingRight) || 0,
+      bottom: parseFloat(cs.paddingBottom) || 0,
+      left: parseFloat(cs.paddingLeft) || 0
+    };
+    probe.remove();
+    return box;
   }
 
-  if (window.scrollY > 0 || location.hash === "#content") collapse();
+  function buttonRect() {
+    const r = workBtn.getBoundingClientRect();
+    const radius = getComputedStyle(workBtn).borderRadius || "0px";
+    return { top: r.top, left: r.left, width: r.width, height: r.height, radius: radius };
+  }
+
+  function targetRect() {
+    const margin = 20;
+    const safe = safeArea();
+    return {
+      top: margin + safe.top,
+      left: margin + safe.left,
+      width: window.innerWidth - margin * 2 - safe.left - safe.right,
+      height: window.innerHeight - margin * 2 - safe.top - safe.bottom,
+      radius: "0px"
+    };
+  }
+
+  function paintShell(rect, animate) {
+    const motion = animate && !reduced.matches;
+    shell.style.transition = motion
+      ? "top " + MORPH_MS + "ms " + EASE + ", left " + MORPH_MS + "ms " + EASE + ", width " + MORPH_MS + "ms " + EASE + ", height " + MORPH_MS + "ms " + EASE + ", border-radius " + MORPH_MS + "ms " + EASE + ", background-color " + MORPH_MS + "ms ease"
+      : "none";
+    shell.style.top = rect.top + "px";
+    shell.style.left = rect.left + "px";
+    shell.style.width = rect.width + "px";
+    shell.style.height = rect.height + "px";
+    shell.style.borderRadius = rect.radius;
+  }
+
+  function openWork() {
+    if (workPhase === "opening" || workPhase === "open") return;
+    window.clearTimeout(closeTimer);
+    window.clearTimeout(closeFallback);
+    if (about.open) about.close();
+    const from = buttonRect();
+    workPhase = "opening";
+    if (!work.open) work.showModal();
+    workBtn.setAttribute("aria-expanded", "true");
+    shell.classList.remove("is-open");
+    paintShell(from, false);
+    shell.getBoundingClientRect();
+    const reveal = function () {
+      paintShell(targetRect(), true);
+      shell.classList.add("is-open");
+      workPhase = "open";
+    };
+    if (reduced.matches) reveal();
+    else requestAnimationFrame(function () { requestAnimationFrame(reveal); });
+    const closeBtn = work.querySelector("[data-close]");
+    if (closeBtn) closeBtn.focus();
+  }
+
+  function finishClose() {
+    window.clearTimeout(closeFallback);
+    workPhase = "closed";
+    shell.classList.remove("is-open");
+    shell.style.transition = "none";
+    if (work.open) work.close();
+  }
+
+  function closeWork() {
+    if (!work.open || workPhase === "closing") return;
+    workPhase = "closing";
+    shell.classList.remove("is-open");
+    const run = function () {
+      const back = buttonRect();
+      paintShell(back, true);
+      if (reduced.matches) {
+        finishClose();
+        return;
+      }
+      const onEnd = function (event) {
+        if (event.target !== shell || event.propertyName !== "height") return;
+        shell.removeEventListener("transitionend", onEnd);
+        finishClose();
+      };
+      shell.addEventListener("transitionend", onEnd);
+      closeFallback = window.setTimeout(function () {
+        shell.removeEventListener("transitionend", onEnd);
+        finishClose();
+      }, MORPH_MS + 80);
+    };
+    if (reduced.matches) run();
+    else closeTimer = window.setTimeout(run, 130);
+  }
+
+  aboutBtn.addEventListener("click", function () {
+    if (about.open) about.close();
+    else {
+      if (work.open) closeWork();
+      about.showModal();
+      aboutBtn.setAttribute("aria-expanded", "true");
+      const closeBtn = about.querySelector("[data-close]");
+      if (closeBtn) closeBtn.focus();
+    }
+  });
+
+  about.addEventListener("close", function () {
+    aboutBtn.setAttribute("aria-expanded", "false");
+    if (!work.open) aboutBtn.focus();
+  });
+
+  about.addEventListener("click", function (event) {
+    if (event.target === about) about.close();
+  });
+
+  about.querySelector("[data-close]").addEventListener("click", function () {
+    about.close();
+  });
+
+  work.addEventListener("close", function () {
+    workBtn.setAttribute("aria-expanded", "false");
+    workPhase = "closed";
+    if (!about.open) workBtn.focus();
+  });
+
+  work.addEventListener("cancel", function (event) {
+    event.preventDefault();
+    closeWork();
+  });
+
+  work.addEventListener("click", function (event) {
+    if (event.target === work) closeWork();
+  });
+
+  work.querySelector("[data-close]").addEventListener("click", function () {
+    closeWork();
+  });
+
+  workBtn.addEventListener("click", function () {
+    if (work.open) closeWork();
+    else openWork();
+  });
+
+  function blockPageScroll(event) {
+    if (event.target.closest && event.target.closest(".panel, .work-cards")) return;
+    event.preventDefault();
+  }
+
+  window.addEventListener("wheel", blockPageScroll, { passive: false });
+  window.addEventListener("touchmove", blockPageScroll, { passive: false });
+
+  window.addEventListener("keydown", function (event) {
+    if (event.target.closest && event.target.closest("dialog")) return;
+    const key = event.key;
+    if (key === "ArrowDown" || key === "ArrowUp" || key === "PageDown" || key === "PageUp" || key === " " || key === "Spacebar") {
+      if (event.target.closest && event.target.closest("button, a")) return;
+      event.preventDefault();
+    }
+  });
 })();
