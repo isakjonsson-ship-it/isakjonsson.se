@@ -48,10 +48,10 @@ vec2 edges(float x){
   float s = clamp(x / TIP, 0., 1.);
   float zf = mix(.74, -.58, pow(s, 1.32));
   float zb = mix(-.56, -1.05, pow(s, 1.5));
-  float u = (x - .26) / .16;
+  float u = (x - .28) / .155;
   float lobe = exp(-u * u);
-  zf += .1 * lobe;
-  zf -= .1 * exp(-x * x * 16.);
+  zf += .22 * lobe;
+  zf -= .12 * exp(-x * x * 16.);
   float mid = (zf + zb) * .5;
   float pinch = smoothstep(.36, 1., s);
   pinch *= pinch;
@@ -119,16 +119,16 @@ float dorsal(vec3 p){
   return sdEllipsoid(q, vec3(.03, .13, .24));
 }
 
-// Short cephalic lobes, tucked against the mouth. They barely lead the head.
+// Cephalic lobes: long enough to frame the mouth, short enough to stay fins.
 float cephalic(vec3 p){
   float d = 1e4;
   for (int i = 0; i < 2; i++){
     float sgn = i == 0 ? -1. : 1.;
-    vec3 q = p - vec3(sgn * .2, -.02, .58);
-    float z = clamp(q.z, 0., .2);
-    float f = z / .2;
-    vec3 c = vec3(sgn * (-.015 - .04 * f), -.015 - .05 * f * f, z);
-    d = min(d, length(q - c) - mix(.04, .02, f));
+    vec3 q = p - vec3(sgn * .24, -.025, .68);
+    float z = clamp(q.z, 0., .38);
+    float f = z / .38;
+    vec3 c = vec3(sgn * (-.02 - .09 * f), -.03 - .08 * f * f, z);
+    d = min(d, length(q - c) - mix(.048, .02, f));
   }
   return d;
 }
@@ -149,7 +149,7 @@ float whip(vec3 p){
 float sdRay(vec3 p){
   float d = disc(p);
   d = smin(d, dorsal(p), .1);
-  d = smin(d, cephalic(p), .07);
+  d = smin(d, cephalic(p), .09);
   d = smin(d, whip(p), .09);
   return d;
 }
