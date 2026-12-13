@@ -6,16 +6,30 @@
   var hero = document.getElementById("hero");
   var stage = document.getElementById("stage");
   var canvas = document.getElementById("gl");
+  var dock = document.getElementById("nav");
   var workBtn = document.getElementById("work-btn");
   var aboutBtn = document.getElementById("about-btn");
   var work = document.getElementById("work");
   var about = document.getElementById("about");
   var shell = document.getElementById("work-shell");
   var panel = document.getElementById("about-panel");
+  var buttonsShown = false;
 
-  if (canvas && stage && typeof window.mountBayerManta === "function") {
-    window.mountBayerManta(stage, canvas, hero);
+  function showButtons() {
+    if (buttonsShown) return;
+    buttonsShown = true;
+    document.documentElement.classList.add("buttons-ready");
+    if (dock) dock.inert = false;
   }
+
+  window.addEventListener("bayer-manta-ready", showButtons);
+  window.setTimeout(showButtons, 3000);
+
+  var mounted = null;
+  if (canvas && stage && typeof window.mountBayerManta === "function") {
+    mounted = window.mountBayerManta(stage, canvas, hero);
+  }
+  if (!mounted || mounted.ok === false) showButtons();
 
   if (document.fonts && document.fonts.load) {
     document.fonts.load("600 16px \"IBM Plex Sans\"");

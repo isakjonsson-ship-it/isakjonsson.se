@@ -359,6 +359,13 @@ void main(){
     let frame = 0;
     let raf = 0;
     let revealStart = null;
+    let introDone = false;
+
+    function signalIntro() {
+      if (introDone) return;
+      introDone = true;
+      window.dispatchEvent(new CustomEvent("bayer-manta-ready"));
+    }
     let probe;
 
     function parseColor(css, fallback) {
@@ -416,9 +423,11 @@ void main(){
       gl.uniform2f(U.m, ptr.x, ptr.y);
       gl.uniform3f(U.paper, paper[0], paper[1], paper[2]);
       gl.uniform3f(U.ink, ink[0], ink[1], ink[2]);
-      gl.uniform1f(U.reveal, revealAt(now));
+      const reveal = revealAt(now);
+      gl.uniform1f(U.reveal, reveal);
       gl.uniform2f(U.clearTo, -1, -1);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
+      if (reveal >= 1) signalIntro();
     }
 
     function tick(now) {
