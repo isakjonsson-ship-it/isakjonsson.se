@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="sv" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bayer Horse — isakjonsson.se</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%2317181a'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="horse.css">
+</head>
+<body>
+<!--
+  Bayer Horse. Original raymarched form.
+  Stride timing follows a horse's transverse gallop, the gait
+  Eadweard Muybridge recorded in The Horse in Motion (1878, public domain):
+  trailing hind, leading hind, trailing fore, leading fore, then a collected suspension.
+  The plates are a timing reference only — no imagery from them is used.
+-->
+<main class="stage" id="stage">
+  <canvas id="gl" aria-hidden="true"></canvas>
+  <p class="corner tl">isakjonsson.se</p>
+  <div class="corner bl" id="heading">
+    <h1>Bayer<br>Horse</h1>
+    <p>1-bit · 8×8 Bayer · transverse gallop</p>
+  </div>
+  <div class="pill" role="group" aria-label="Controls">
+    <button type="button" id="theme" aria-label="Växla tema">Dark</button>
+    <button type="button" id="replay">Replay</button>
+  </div>
+</main>
+<script src="horse.js"></script>
+</body>
+</html>
