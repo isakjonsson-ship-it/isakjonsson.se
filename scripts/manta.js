@@ -236,11 +236,11 @@ void main(){
   cu.x -= mix(.0, .04, smoothstep(.7, 1.3, aspect)) * (1. - strip) * (1. - portrait);
   cu.y -= mix(.0, .05, smoothstep(.7, 1.3, aspect)) * (1. - strip) * (1. - portrait);
 
-  // Same low 3/4 side view on a phone as on a desktop. Portrait only comes
-  // closer, so the horizontal glide still fills the narrow screen.
-  // The banner looks down a little so the whole planform fits the strip.
+  // Elevated 3/4, about 24° higher than the old low side view, so the
+  // dorsal surface of both wings reads. Portrait only comes closer.
+  // The banner looks down a little more so the whole planform fits the strip.
   float focal = 1.28;
-  float elev = .36;
+  float elev = .78;
   float az = -1.0;
   float dist = mix(4.95, 8.6, portrait);
   focal = mix(focal, 1.18, strip);
