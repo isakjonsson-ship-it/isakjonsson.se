@@ -1,8 +1,9 @@
 :root {
   color-scheme: dark;
-  --bg: #000000;
-  --paper: #000000;
+  --bg: #17181a;
+  --paper: #17181a;
   --ink: #efe9dc;
+  --frame: #2a2c2f;
   --line: rgba(239, 233, 220, 0.42);
 }
 
@@ -96,7 +97,7 @@ canvas {
   padding: 13px 18px;
   border: 1px solid var(--line);
   border-radius: 0;
-  background: rgba(0, 0, 0, 0.35);
+  background: rgba(23, 24, 26, 0.55);
   color: var(--ink);
   font: 500 15px/1 "Helvetica Neue", Helvetica, Arial, sans-serif;
   letter-spacing: 0.04em;
@@ -129,7 +130,7 @@ dialog {
 }
 
 dialog::backdrop {
-  background: rgba(0, 0, 0, 0.55);
+  background: rgba(23, 24, 26, 0.62);
 }
 
 .work-shell {
@@ -137,7 +138,7 @@ dialog::backdrop {
   box-sizing: border-box;
   overflow: hidden;
   border: 1px solid var(--line);
-  background: rgba(0, 0, 0, 0.35);
+  background: rgba(23, 24, 26, 0.55);
   color: var(--ink);
 }
 
@@ -159,7 +160,7 @@ dialog::backdrop {
 }
 
 .work-shell.is-open {
-  background: #000;
+  background: #17181a;
 }
 
 .work-shell.is-open .work-body {
@@ -194,7 +195,7 @@ dialog::backdrop {
 .work-cards a:hover,
 .work-cards a:focus-visible {
   background: var(--ink);
-  color: #000;
+  color: #17181a;
   border-color: var(--ink);
   outline: none;
 }
@@ -238,7 +239,7 @@ dialog::backdrop {
   transform: translateX(-50%);
   padding: 18px 18px 8px;
   border: 1px solid var(--line);
-  background: #000;
+  background: #17181a;
   touch-action: pan-y;
 }
 
