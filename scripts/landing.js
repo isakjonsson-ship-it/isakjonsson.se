@@ -1,4 +1,4 @@
-/* Collapse the full-viewport jellyfish into the top banner.
+/* Collapse the full-viewport manta ray into the top banner.
    The first downward gesture (or the Let's go button) reveals the page.
    After that, scrolling is left alone. A tap on the banner opens it again. */
 (function () {
@@ -52,15 +52,8 @@
     window.setTimeout(function () { ignoreScroll = false; }, 90);
   }
 
-  function updateCrop() {
-    const px = Math.round(window.innerHeight * 0.14 / 3) * 3;
-    hero.style.setProperty("--crop", px + "px");
-  }
-  updateCrop();
-  window.addEventListener("resize", updateCrop);
-
-  if (canvas && stage && typeof window.mountBayerJellyfish === "function") {
-    window.mountBayerJellyfish(stage, canvas, hero);
+  if (canvas && stage && typeof window.mountBayerManta === "function") {
+    window.mountBayerManta(stage, canvas, hero);
   }
 
   cta.addEventListener("click", function () {

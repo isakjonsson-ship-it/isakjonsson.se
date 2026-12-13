@@ -1,7 +1,7 @@
 :root {
   color-scheme: dark;
-  --bg: #0a0a0a;
-  --paper: #111111;
+  --bg: #000000;
+  --paper: #000000;
   --ink: #efe9dc;
   --fg: #e0e0e0;
   --muted: #8a8a8a;
@@ -74,17 +74,9 @@ html.is-hero-open body {
   top: 0;
   left: 0;
   width: 100%;
-  height: 100dvh;
+  height: 100%;
   background: var(--paper);
   color: var(--ink);
-  transition: top 680ms var(--hero-ease);
-}
-
-/* The full frame stays put while the hero is open. Once it collapses, slide
-   the same frame up (in whole 3px steps, set from JS) so the strip frames
-   the bell and the upper tentacles instead of the empty top of the scene. */
-.hero.is-collapsed .stage {
-  top: calc(-1 * var(--crop, 108px));
 }
 
 canvas {
