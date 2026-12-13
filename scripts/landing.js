@@ -1,6 +1,5 @@
 /* Full-screen landing. The page itself does not scroll.
-   Work and About me open one overlay at a time.
-   Directions 2, 3, 5 and 8 share the buttons and retune the Work morph. */
+   Work and About me each grow from their paper block. */
 (function () {
   "use strict";
 
@@ -11,78 +10,25 @@
   var aboutBtn = document.getElementById("about-btn");
   var work = document.getElementById("work");
   var about = document.getElementById("about");
-  var switcher = document.getElementById("switcher");
+  var shell = document.getElementById("work-shell");
+  var panel = document.getElementById("about-panel");
 
   if (canvas && stage && typeof window.mountBayerManta === "function") {
     window.mountBayerManta(stage, canvas, hero);
   }
 
   if (document.fonts && document.fonts.load) {
-    [
-      "500 15px Archivo",
-      "600 16px \"IBM Plex Sans\"",
-      "400 16px Silkscreen",
-      "400 48px \"Instrument Serif\"",
-      "500 12px \"IBM Plex Mono\""
-    ].forEach(function (spec) { document.fonts.load(spec); });
+    document.fonts.load("600 16px \"IBM Plex Sans\"");
   }
 
-  var shell = document.getElementById("work-shell");
-  var flight = document.getElementById("crop-flight");
-  var flightMarks = flight.querySelectorAll("span");
   var reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
-  var desktopQuery = window.matchMedia("(min-width: 800px)");
   var workPhase = "closed";
   var closeTimer = 0;
   var closeFallback = 0;
   var pendingAbout = false;
-
-  function variant() {
-    var v = document.body.dataset.variant;
-    return v === "2" || v === "3" || v === "5" || v === "8" ? v : "8";
-  }
-
-  function durationFor(v) {
-    if (v === "5") return 620;
-    if (v === "2") return 400;
-    if (v === "3") return 480;
-    return 440;
-  }
-
-  function easeFor(v) {
-    if (v === "2") return "cubic-bezier(0.2, 0, 0, 1)";
-    if (v === "3") return "cubic-bezier(0.22, 1, 0.36, 1)";
-    if (v === "5") return "cubic-bezier(0.16, 1, 0.3, 1)";
-    return "cubic-bezier(0.2, 0, 0, 1)";
-  }
-
-  function setVariant(v, fromUser) {
-    if (v !== "2" && v !== "3" && v !== "5" && v !== "8") v = "8";
-    if (fromUser && (work.open || about.open)) {
-      pendingAbout = false;
-      if (about.open) about.close();
-      if (work.open || workPhase === "opening") finishClose();
-    }
-    document.documentElement.dataset.variant = v;
-    document.body.dataset.variant = v;
-    var buttons = switcher.querySelectorAll("button");
-    for (var i = 0; i < buttons.length; i++) {
-      buttons[i].setAttribute("aria-pressed", buttons[i].getAttribute("data-v") === v ? "true" : "false");
-    }
-    if (fromUser) {
-      var url = new URL(location.href);
-      url.searchParams.set("v", v);
-      history.replaceState(null, "", url);
-    }
-  }
-
-  setVariant(variant(), false);
-
-  switcher.addEventListener("click", function (event) {
-    var btn = event.target.closest("button");
-    if (!btn) return;
-    setVariant(btn.getAttribute("data-v"), true);
-  });
+  var aboutGen = 0;
+  var aboutClosing = false;
+  var CLOSE_MS = 280;
 
   function safeArea() {
     var probe = document.createElement("div");
@@ -110,14 +56,9 @@
     };
   }
 
-  function workCellRect() {
-    var b = workBtn.getBoundingClientRect();
-    if (variant() !== "2") return { top: b.top, left: b.left, width: b.width, height: b.height };
-    var dock = document.getElementById("nav").getBoundingClientRect();
-    if (desktopQuery.matches) {
-      return { top: dock.top, left: dock.left, width: b.right - dock.left, height: dock.height };
-    }
-    return { top: dock.top, left: dock.left, width: dock.width, height: b.bottom - dock.top };
+  function buttonRect(button) {
+    var r = button.getBoundingClientRect();
+    return { top: r.top, left: r.left, width: r.width, height: r.height };
   }
 
   function targetRect() {
@@ -131,76 +72,41 @@
     };
   }
 
-  function paintShell(rect, animate) {
-    var v = variant();
-    var motion = animate && !reduced.matches && v !== "5";
-    if (!motion) shell.style.transition = "none";
-    else {
-      var ms = durationFor(v);
-      var ease = easeFor(v);
-      shell.style.transition = [
-        "top " + ms + "ms " + ease,
-        "left " + ms + "ms " + ease,
-        "width " + ms + "ms " + ease,
-        "height " + ms + "ms " + ease,
-        "background-color " + ms + "ms ease",
-        "border-color " + ms + "ms ease"
-      ].join(", ");
+  function setMotion(el, mode) {
+    el.classList.remove("is-spring", "is-ease");
+    if (reduced.matches || mode === "none") {
+      el.style.transition = "none";
+      return;
     }
+    el.style.transition = "";
+    el.classList.add(mode === "spring" ? "is-spring" : "is-ease");
+  }
+
+  function place(el, rect) {
     var box = roundRect(rect);
-    shell.style.top = box.top + "px";
-    shell.style.left = box.left + "px";
-    shell.style.width = box.width + "px";
-    shell.style.height = box.height + "px";
-    shell.style.borderRadius = "0px";
+    el.style.position = "fixed";
+    el.style.right = "auto";
+    el.style.bottom = "auto";
+    el.style.maxHeight = "none";
+    el.style.margin = "0";
+    el.style.top = box.top + "px";
+    el.style.left = box.left + "px";
+    el.style.width = box.width + "px";
+    el.style.height = box.height + "px";
   }
 
-  function buttonMarkPoints() {
-    var nodes = workBtn.querySelectorAll(".marks i");
-    var pts = [];
-    for (var i = 0; i < nodes.length; i++) {
-      var r = nodes[i].getBoundingClientRect();
-      pts.push({ left: r.left, top: r.top });
-    }
-    return pts;
-  }
-
-  function restingMarkPoints() {
-    var r = workBtn.getBoundingClientRect();
-    var arm = 8;
-    return [
-      { left: r.left, top: r.top },
-      { left: r.right - arm, top: r.top },
-      { left: r.left, top: r.bottom - arm },
-      { left: r.right - arm, top: r.bottom - arm }
-    ];
-  }
-
-  function overlayMarkPoints(rect) {
-    var box = roundRect(rect);
-    var arm = 8;
-    var gap = 5;
-    var right = box.left + box.width;
-    var bottom = box.top + box.height;
-    return [
-      { left: box.left - gap - arm, top: box.top - gap - arm },
-      { left: right + gap, top: box.top - gap - arm },
-      { left: box.left - gap - arm, top: bottom + gap },
-      { left: right + gap, top: bottom + gap }
-    ];
-  }
-
-  function placeCrops(points, animate) {
-    var ms = durationFor("5");
-    var ease = easeFor("5");
-    for (var i = 0; i < flightMarks.length; i++) {
-      var el = flightMarks[i];
-      el.style.transition = animate && !reduced.matches
-        ? "left " + ms + "ms " + ease + ", top " + ms + "ms " + ease
-        : "none";
-      el.style.left = points[i].left + "px";
-      el.style.top = points[i].top + "px";
-    }
+  function releasePanel() {
+    panel.style.transition = "";
+    panel.style.position = "";
+    panel.style.top = "";
+    panel.style.left = "";
+    panel.style.width = "";
+    panel.style.height = "";
+    panel.style.right = "";
+    panel.style.bottom = "";
+    panel.style.maxHeight = "";
+    panel.style.margin = "";
+    panel.classList.remove("is-spring", "is-ease");
   }
 
   function focusClose(dialog) {
@@ -219,10 +125,8 @@
       return;
     }
     workPhase = "closed";
-    shell.classList.remove("is-open");
+    shell.classList.remove("is-open", "is-spring", "is-ease");
     shell.style.transition = "none";
-    flight.classList.remove("is-live");
-    document.body.classList.remove("is-morphing");
     if (work.open) work.close();
     if (pendingAbout) {
       pendingAbout = false;
@@ -230,16 +134,16 @@
     }
   }
 
-  function armEnd(el, prop, ms) {
+  function armEnd(el, ms, done) {
     var onEnd = function (event) {
-      if (event.target !== el || event.propertyName !== prop) return;
+      if (event.target !== el || event.propertyName !== "height") return;
       el.removeEventListener("transitionend", onEnd);
-      finishClose();
+      done();
     };
     el.addEventListener("transitionend", onEnd);
     closeFallback = window.setTimeout(function () {
       el.removeEventListener("transitionend", onEnd);
-      finishClose();
+      done();
     }, ms);
   }
 
@@ -249,39 +153,18 @@
     window.clearTimeout(closeFallback);
     pendingAbout = false;
     if (about.open) about.close();
-    var v = variant();
     workPhase = "opening";
     workBtn.setAttribute("aria-expanded", "true");
-
-    if (v === "5") {
-      var start = buttonMarkPoints();
-      placeCrops(start, false);
-      flight.classList.add("is-live");
-      document.body.classList.add("is-morphing");
-      paintShell(targetRect(), false);
-      shell.classList.remove("is-open");
-      if (!work.open) work.showModal();
-      var revealCrops = function () {
-        if (workPhase === "closing" || workPhase === "closed") return;
-        shell.style.transition = "";
-        void shell.offsetWidth;
-        shell.classList.add("is-open");
-        placeCrops(overlayMarkPoints(targetRect()), !reduced.matches);
-        workPhase = "open";
-      };
-      if (reduced.matches) revealCrops();
-      else requestAnimationFrame(function () { requestAnimationFrame(revealCrops); });
-      focusClose(work);
-      return;
-    }
-
     shell.classList.remove("is-open");
-    paintShell(workCellRect(), false);
+    setMotion(shell, "none");
+    place(shell, buttonRect(workBtn));
     if (!work.open) work.showModal();
     void shell.offsetWidth;
     var reveal = function () {
       if (workPhase === "closing" || workPhase === "closed") return;
-      paintShell(targetRect(), true);
+      setMotion(shell, "spring");
+      void shell.offsetWidth;
+      place(shell, targetRect());
       shell.classList.add("is-open");
       workPhase = "open";
     };
@@ -294,31 +177,19 @@
     if (!work.open || workPhase === "closing") return;
     workPhase = "closing";
     workBtn.setAttribute("aria-expanded", "false");
-    var v = variant();
-    if (v === "5") {
-      shell.style.transition = "";
-      void shell.offsetWidth;
-      shell.classList.remove("is-open");
-      if (reduced.matches) {
-        finishClose();
-        return;
-      }
-      placeCrops(restingMarkPoints(), true);
-      armEnd(flightMarks[0], "left", durationFor("5") + 120);
-      return;
-    }
     shell.classList.remove("is-open");
+    setMotion(shell, "ease");
     var run = function () {
       if (workPhase !== "closing") return;
-      paintShell(workCellRect(), true);
+      place(shell, buttonRect(workBtn));
       if (reduced.matches) {
         finishClose();
         return;
       }
-      armEnd(shell, "height", durationFor(v) + 120);
+      armEnd(shell, CLOSE_MS + 120, finishClose);
     };
     if (reduced.matches) run();
-    else closeTimer = window.setTimeout(run, 140);
+    else closeTimer = window.setTimeout(run, 90);
   }
 
   function openAbout() {
@@ -328,27 +199,81 @@
       if (workPhase !== "closing") closeWork();
       return;
     }
+    var gen = ++aboutGen;
+    aboutClosing = false;
     about.showModal();
     aboutBtn.setAttribute("aria-expanded", "true");
+    var target = roundRect(panel.getBoundingClientRect());
+    panel.classList.remove("is-open");
+    setMotion(panel, "none");
+    place(panel, buttonRect(aboutBtn));
+    void panel.offsetWidth;
+    var reveal = function () {
+      if (gen !== aboutGen || !about.open) return;
+      setMotion(panel, "spring");
+      void panel.offsetWidth;
+      place(panel, target);
+      panel.classList.add("is-open");
+    };
+    if (reduced.matches) reveal();
+    else requestAnimationFrame(function () { requestAnimationFrame(reveal); });
     focusClose(about);
   }
 
+  function closeAbout() {
+    if (!about.open || aboutClosing) return;
+    aboutClosing = true;
+    aboutGen++;
+    var back = buttonRect(aboutBtn);
+    panel.classList.remove("is-open");
+    setMotion(panel, "ease");
+    void panel.offsetWidth;
+    place(panel, back);
+    var aboutTimer = 0;
+    var done = function () {
+      if (!aboutClosing) return;
+      aboutClosing = false;
+      panel.removeEventListener("transitionend", onEnd);
+      window.clearTimeout(aboutTimer);
+      releasePanel();
+      panel.classList.remove("is-open");
+      if (about.open) about.close();
+    };
+    var onEnd = function (event) {
+      if (event.target !== panel || event.propertyName !== "height") return;
+      done();
+    };
+    if (reduced.matches) {
+      done();
+      return;
+    }
+    panel.addEventListener("transitionend", onEnd);
+    aboutTimer = window.setTimeout(done, CLOSE_MS + 120);
+  }
+
   aboutBtn.addEventListener("click", function () {
-    if (about.open) about.close();
+    if (about.open) closeAbout();
     else openAbout();
   });
 
   about.addEventListener("close", function () {
     aboutBtn.setAttribute("aria-expanded", "false");
+    releasePanel();
+    panel.classList.remove("is-open");
     if (!work.open) aboutBtn.focus();
   });
 
   about.addEventListener("click", function (event) {
-    if (event.target === about) about.close();
+    if (event.target === about) closeAbout();
   });
 
   about.querySelector("[data-close]").addEventListener("click", function () {
-    about.close();
+    closeAbout();
+  });
+
+  about.addEventListener("cancel", function (event) {
+    event.preventDefault();
+    closeAbout();
   });
 
   work.addEventListener("close", function () {
@@ -376,15 +301,10 @@
   });
 
   window.addEventListener("resize", function () {
-    if (workPhase !== "open") return;
-    var rect = targetRect();
-    if (variant() === "5") {
-      paintShell(rect, false);
-      shell.style.transition = "";
-      placeCrops(overlayMarkPoints(rect), false);
-      return;
+    if (workPhase === "open") {
+      setMotion(shell, "none");
+      place(shell, targetRect());
     }
-    paintShell(rect, false);
   });
 
   function blockPageScroll(event) {
