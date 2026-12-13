@@ -47,9 +47,20 @@ body {
   text-decoration: none;
 }
 
-.skip:focus {
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:focus:not(:focus-visible),
+a:focus:not(:focus-visible),
+dialog:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.skip:focus-visible {
   transform: none;
-  outline: 2px solid var(--ink);
+  outline: 1px solid var(--ink);
   outline-offset: 2px;
 }
 
@@ -348,12 +359,18 @@ dialog:focus { outline: none; }
   font-family: "IBM Plex Sans", sans-serif;
 }
 
-.work-cards a:hover,
 .work-cards a:focus-visible {
   background: var(--field);
   color: var(--cream);
   outline: 1px solid var(--cream);
   outline-offset: -1px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .work-cards a:hover {
+    background: var(--field);
+    color: var(--cream);
+  }
 }
 
 .card-kicker {
@@ -437,9 +454,15 @@ dialog:focus { outline: none; }
 
 #work .close { color: var(--cream); }
 
+.close:focus:not(:focus-visible) {
+  outline: none;
+  background: transparent;
+}
+
 .close:focus-visible {
   outline: 1px solid currentColor;
   outline-offset: 3px;
+  background: transparent;
 }
 
 @media (min-width: 800px) {

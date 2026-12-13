@@ -123,9 +123,8 @@
     panel.classList.remove("is-spring", "is-ease");
   }
 
-  function focusClose(dialog) {
-    var closeBtn = dialog.querySelector("[data-close]");
-    if (closeBtn) closeBtn.focus();
+  function focusDialog(dialog) {
+    if (dialog && dialog.focus) dialog.focus({ preventScroll: true });
   }
 
   function finishClose() {
@@ -184,7 +183,7 @@
     };
     if (reduced.matches) reveal();
     else requestAnimationFrame(function () { requestAnimationFrame(reveal); });
-    focusClose(work);
+    focusDialog(work);
   }
 
   function closeWork() {
@@ -231,7 +230,7 @@
     };
     if (reduced.matches) reveal();
     else requestAnimationFrame(function () { requestAnimationFrame(reveal); });
-    focusClose(about);
+    focusDialog(about);
   }
 
   function closeAbout() {
@@ -274,7 +273,7 @@
     aboutBtn.setAttribute("aria-expanded", "false");
     releasePanel();
     panel.classList.remove("is-open");
-    if (!work.open) aboutBtn.focus();
+    if (!work.open) aboutBtn.focus({ preventScroll: true });
   });
 
   about.addEventListener("click", function (event) {
@@ -293,7 +292,7 @@
   work.addEventListener("close", function () {
     workBtn.setAttribute("aria-expanded", "false");
     workPhase = "closed";
-    if (!about.open && !pendingAbout) workBtn.focus();
+    if (!about.open && !pendingAbout) workBtn.focus({ preventScroll: true });
   });
 
   work.addEventListener("cancel", function (event) {
