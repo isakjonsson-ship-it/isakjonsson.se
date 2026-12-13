@@ -33,22 +33,6 @@ canvas {
   image-rendering: pixelated;
   image-rendering: crisp-edges;
 }
-video.source {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  opacity: 0;
-  pointer-events: none;
-}
-.bl a {
-  color: inherit;
-  text-decoration: none;
-}
-.bl a:hover { text-decoration: underline; }
-.bl a:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
-.bl .credit { margin-top: 6px; opacity: .55; }
 .corner { position: absolute; z-index: 2; margin: 0; font-size: 12px; letter-spacing: .04em; line-height: 1.2; }
 .tl { text-shadow: 0 0 3px var(--paper), 0 0 3px var(--paper), 0 0 6px var(--paper); top: clamp(14px, 2.4vw, 26px); left: clamp(14px, 2.4vw, 26px); }
 .bl { bottom: clamp(14px, 2.4vw, 26px); left: clamp(14px, 2.4vw, 26px); }
