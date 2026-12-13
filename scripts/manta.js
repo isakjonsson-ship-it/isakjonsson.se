@@ -6,16 +6,12 @@
 (function () {
   "use strict";
 
-  // CSS pixels per Bayer cell. Phones use a finer cell so the rim and lobes
-  // stay readable; desktops stay at the original 3px block. The backing store
-  // is capped against devicePixelRatio so a 3× phone GPU is not asked for a
-  // full-retina raymarch.
-  function pixelBlock(cssWidth) {
-    const t = Math.min(1, Math.max(0, (cssWidth - 480) / (768 - 480)));
-    const s = t * t * (3 - 2 * t);
-    const block = 1.5 + 1.5 * s;
+  // Two CSS pixels per Bayer cell on every screen. The backing store is
+  // not multiplied by devicePixelRatio (capped at 2.5), so a 3× phone is
+  // not asked for a full-retina raymarch.
+  function pixelBlock() {
     const dpr = Math.min(Math.max(window.devicePixelRatio || 1, 1), 2.5);
-    return Math.max(block, 1 / dpr);
+    return Math.max(2, 1 / dpr);
   }
   const REVEAL_MS = 1600;
   const THEME_REFRESH = 30;
@@ -389,7 +385,7 @@ void main(){
     let bw = 0;
     let bh = 0;
     function resize() {
-      const block = pixelBlock(stage.clientWidth);
+      const block = pixelBlock();
       const w = Math.max(1, Math.floor(stage.clientWidth / block));
       const h = Math.max(1, Math.floor(stage.clientHeight / block));
       if (w === bw && h === bh) return false;
