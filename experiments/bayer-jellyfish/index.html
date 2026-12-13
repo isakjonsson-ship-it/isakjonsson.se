@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="sv" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bayer Jellyfish — isakjonsson.se</title>
+<style>
+  :root {
+    color-scheme: light;
+    --paper: #f1ede4;   /* warm off-white */
+    --ink:   #16140f;   /* near-black */
+    --frame: #d9d3c4;
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --paper: #17181a;   /* deep charcoal */
+    --ink:   #efe9dc;   /* warm off-white */
+    --frame: #2a2c2f;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--frame); }
+  body {
+    min-height: 100dvh;
+    padding: clamp(8px, 1.6vw, 18px);
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  }
+  .stage {
+    position: relative;
+    height: calc(100dvh - 2 * clamp(8px, 1.6vw, 18px));
+    border-radius: 18px;
+    overflow: hidden;
+    background-color: var(--paper);  /* read by JS as "paper" */
+    color: var(--ink);               /* read by JS as "ink"   */
+    touch-action: none;
+  }
+  canvas {
+    position: absolute; inset: 0;
+    display: block;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+  }
+  .corner { position: absolute; margin: 0; font-size: 12px; letter-spacing: .04em; line-height: 1.2; }
+  .tl { text-shadow: 0 0 3px var(--paper), 0 0 3px var(--paper), 0 0 6px var(--paper); top: clamp(14px, 2.4vw, 26px); left: clamp(14px, 2.4vw, 26px); }
+  .bl { bottom: clamp(14px, 2.4vw, 26px); left: clamp(14px, 2.4vw, 26px); }
+  .bl h1 {
+    margin: 0; font-weight: 600; letter-spacing: -.03em; line-height: .92;
+    font-size: clamp(34px, 7vw, 84px);
+    font-family: ui-sans-serif, system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  }
+  .bl p { margin: 10px 0 0; font-size: 12px; letter-spacing: .04em; opacity: .75; }
+  .pill {
+    position: absolute; top: clamp(12px, 2vw, 22px); right: clamp(12px, 2vw, 22px);
+    display: flex; gap: 2px; padding: 3px;
+    border: 1px solid currentColor; border-radius: 999px;
+    background: var(--paper);
+  }
+  .pill button {
+    font: inherit; font-size: 11px; letter-spacing: .04em;
+    color: inherit; background: transparent; border: 0; border-radius: 999px;
+    padding: 5px 11px; cursor: pointer;
+  }
+  .pill button:hover { background: var(--ink); color: var(--paper); }
+  .pill button:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
+</style>
+</head>
+<body>
+<main class="stage" id="stage">
+  <canvas id="gl" aria-hidden="true"></canvas>
+  <p class="corner tl">isakjonsson.se</p>
+  <div class="corner bl" id="heading">
+    <h1>Bayer<br>Jellyfish</h1>
+    <p>1-bit · 8×8 Bayer · raymarched</p>
+  </div>
+  <div class="pill" role="group" aria-label="Controls">
+    <button type="button" id="theme" aria-label="Växla tema">Light</button>
+    <button type="button" id="replay">Replay</button>
+  </div>
+</main>
+
+<script>
+(() => {
+  "use strict";
+
+  const PIXEL = 3;          // one canvas pixel = 3x3 CSS pixels
+  const REVEAL_MS = 1600;   // radial reveal duration
+  const THEME_REFRESH = 30; // frames between theme/clear-zone re-measures
+
+  const VERT = "attribute vec2 p; void main(){ gl_Position = vec4(p, 0., 1.); }";
+
+  const FRAG = `
+precision highp float;
+uniform float t;        // time (s)
+uniform vec2  r;        // canvas size in pixels
+uniform vec2  m;        // smoothed pointer, 0..1, origin bottom-left
+uniform vec3  paper;
+uniform vec3  ink;
+uniform float reveal;   // 0..1
+uniform vec2  clearTo;  // far corner of the heading, fraction of surface from bottom-left
+
+mat2 rot(float a){ float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
+
+// Recursive 8x8 Bayer threshold matrix: b2 -> b4 -> b8
+float b2(vec2 a){ a = floor(a); return fract(a.x * .5 + a.y * a.y * .75); }
+float b4(vec2 a){ return b2(.5 * a) * .25 + b2(a); }
+float b8(vec2 a){ return b4(.5 * a) * .25 + b2(a); }
+
+// Pulsing hollow dome with a wavy rim
+float bell(vec3 p){
+  float pu = 1. + .08 * sin(t * 2.2);
+  vec3 q = p; q.xz /= pu; q.y *= pu;
+  vec3 e = q * vec3(1., 1.3, 1.);
+  float d = max((length(e) - 1.) / 1.3, -(q.y + .05));                 // upper half only
+  d = max(d, -((length(e - vec3(0., -.16, 0.)) - .84) / 1.3));          // hollow inside
+  d += .025 * sin(atan(q.z, q.x) * 12. + t * 3.) * smoothstep(.25, -.05, q.y); // frilled rim
+  return d;
+}
+
+// 8 swaying tentacles + a thicker central oral arm
+float tentacles(vec3 p){
+  float d = 1e5;
+  for (int i = 0; i < 8; i++){
+    float fi = float(i);
+    float a = fi * .785 + .3;
+    float y = clamp(-p.y, 0., 2.8);
+    vec2 o = vec2(cos(a), sin(a)) * (.62 - y * .08)
+           + vec2(sin(y * 2.3 - t * 2. + fi), cos(y * 2. - t * 1.6 + fi * 1.3)) * .13 * y;
+    d = min(d, length(p - vec3(o.x, -y, o.y)) - .05 * (1. - y / 3.1));
+  }
+  float y = clamp(-p.y, 0., 1.8);
+  d = min(d, length(p - vec3(sin(y * 3. - t * 1.5) * .12 * y, -y, cos(y * 2.5 - t * 1.3) * .1 * y))
+             - .15 * (1. - y / 2.));
+  return d;
+}
+
+float map(vec3 p){
+  p.y -= .14 * sin(t * .7);                                  // gentle bobbing
+  p.xz = rot((m.x - .5) * 1.4 + t * .15) * p.xz;             // slow spin + pointer yaw
+  p.yz = rot(.38 + (m.y - .5) * .6) * p.yz;                  // tilt toward camera + pointer pitch
+  return min(bell(p), tentacles(p));
+}
+
+void main(){
+  vec2 sp = gl_FragCoord.xy / r;
+  vec2 uv = (gl_FragCoord.xy - .5 * r) / r.y;
+
+  vec3 ro = vec3(0., -1.0, 8.2);
+  vec3 rd = normalize(vec3(uv, -1.7));
+
+  float d = 0., hit = 0.;
+  for (int i = 0; i < 80; i++){
+    float h = map(ro + rd * d);
+    if (h < .002){ hit = 1.; break; }
+    d += h * .8;
+    if (d > 13.) break;
+  }
+
+  // background haze
+  float L = .02 + .1 * (1. - sp.y) + .04 * sin(sp.x * 9. + t * .4 + sin(sp.y * 7. - t * .3) * 2.);
+
+  if (hit > .5){
+    vec3 p = ro + rd * d;
+    vec2 e = vec2(.003, 0.);
+    vec3 n = normalize(vec3(map(p + e.xyy) - map(p - e.xyy),
+                            map(p + e.yxy) - map(p - e.yxy),
+                            map(p + e.yyx) - map(p - e.yyx)));
+    float dif = max(dot(n, normalize(vec3(-.5, .8, .6))), 0.);
+    float rim = pow(1. - max(dot(n, -rd), 0.), 2.);
+    L = .12 + .6 * dif + .55 * rim;
+  }
+
+  // keep the heading corner clear
+  float clearMask = (1. - smoothstep(clearTo.x, clearTo.x + .15, sp.x))
+                  * (1. - smoothstep(clearTo.y, clearTo.y + .12, sp.y));
+  L *= 1. - clearMask;
+
+  // radial reveal from the centre
+  L *= smoothstep(0., 1., reveal * 1.8 - length(uv) * .8);
+
+  float on = step(b8(gl_FragCoord.xy) + .001, clamp(L, 0., 1.));
+  gl_FragColor = vec4(mix(paper, ink, on), 1.);
+}
+`;
+
+  const stage   = document.getElementById("stage");
+  const canvas  = document.getElementById("gl");
+  const heading = document.getElementById("heading");
+  const themeBtn  = document.getElementById("theme");
+  const replayBtn = document.getElementById("replay");
+  const root = document.documentElement;
+
+  const gl = canvas.getContext("webgl", { antialias: false });
+  if (!gl) {
+    stage.insertAdjacentHTML("beforeend", '<p class="corner" style="top:50%;left:50%;transform:translate(-50%,-50%)">WebGL stöds inte i den här webbläsaren.</p>');
+    return;
+  }
+
+  function compile(type, src){
+    const s = gl.createShader(type);
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+      console.error("Shader compile error:", gl.getShaderInfoLog(s));
+      return null;
+    }
+    return s;
+  }
+  const vs = compile(gl.VERTEX_SHADER, VERT);
+  const fs = compile(gl.FRAGMENT_SHADER, FRAG);
+  const prog = gl.createProgram();
+  if (!vs || !fs) return;
+  gl.attachShader(prog, vs);
+  gl.attachShader(prog, fs);
+  gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+    console.error("Program link error:", gl.getProgramInfoLog(prog));
+    return;
+  }
+  gl.useProgram(prog);
+
+  // one fullscreen triangle
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  const loc = gl.getAttribLocation(prog, "p");
+  gl.enableVertexAttribArray(loc);
+  gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+
+  const U = {};
+  ["t", "r", "m", "paper", "ink", "reveal", "clearTo"].forEach(n => U[n] = gl.getUniformLocation(prog, n));
+
+  const reduced = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
+
+  // state
+  const ptr = { x: .5, y: .5, tx: .5, ty: .5 };
+  let paper = [.95, .93, .89], ink = [.08, .08, .06];
+  let clearTo = [-1, -1];
+  let time = 0, last = performance.now(), frame = 0, raf = 0, revealStart = null;
+
+  // CSS color -> [r,g,b] 0..1 (via a 1x1 2D canvas, handles any CSS color syntax)
+  let probe;
+  function parseColor(css, fallback){
+    if (!probe) {
+      const c = document.createElement("canvas");
+      c.width = c.height = 1;
+      probe = c.getContext("2d", { willReadFrequently: true });
+    }
+    if (!probe) return fallback;
+    probe.clearRect(0, 0, 1, 1);
+    probe.fillStyle = "#000";
+    probe.fillStyle = css;
+    probe.fillRect(0, 0, 1, 1);
+    const d = probe.getImageData(0, 0, 1, 1).data;
+    return [d[0] / 255, d[1] / 255, d[2] / 255];
+  }
+
+  function readTheme(){
+    const cs = getComputedStyle(stage);
+    paper = parseColor(cs.backgroundColor, paper);
+    ink   = parseColor(cs.color, ink);
+  }
+
+  // far (top-right) corner of the heading, as fraction of the stage from bottom-left
+  function measureClear(){
+    const s = stage.getBoundingClientRect();
+    if (!s.width || !s.height) { clearTo = [-1, -1]; return; }
+    const h = heading.getBoundingClientRect();
+    clearTo = [(h.right - s.left + 16) / s.width, (s.bottom - h.top + 16) / s.height];
+  }
+
+  let bw = 0, bh = 0;
+  function resize(){
+    const w = Math.max(1, Math.floor(stage.clientWidth / PIXEL));
+    const h = Math.max(1, Math.floor(stage.clientHeight / PIXEL));
+    if (w === bw && h === bh) return false;
+    bw = w; bh = h;
+    canvas.width = w; canvas.height = h;
+    canvas.style.width  = (w * PIXEL) + "px";
+    canvas.style.height = (h * PIXEL) + "px";
+    gl.viewport(0, 0, w, h);
+    return true;
+  }
+
+  function revealAt(now){
+    if (reduced && reduced.matches) return 1;
+    if (revealStart === null) revealStart = now;
+    return Math.min(1, (now - revealStart) / REVEAL_MS);
+  }
+
+  function draw(now = performance.now()){
+    if (frame % THEME_REFRESH === 0) { readTheme(); measureClear(); }
+    frame++;
+    ptr.x += (ptr.tx - ptr.x) * .05;
+    ptr.y += (ptr.ty - ptr.y) * .05;
+    gl.uniform1f(U.t, time + 3);
+    gl.uniform2f(U.r, canvas.width, canvas.height);
+    gl.uniform2f(U.m, ptr.x, ptr.y);
+    gl.uniform3f(U.paper, paper[0], paper[1], paper[2]);
+    gl.uniform3f(U.ink, ink[0], ink[1], ink[2]);
+    gl.uniform1f(U.reveal, revealAt(now));
+    gl.uniform2f(U.clearTo, clearTo[0], clearTo[1]);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+
+  function tick(now){
+    time += (now - last) / 1000;
+    last = now;
+    draw(now);
+    raf = requestAnimationFrame(tick);
+  }
+  function stop(){ cancelAnimationFrame(raf); raf = 0; }
+
+  // (re)start: animated loop, or a single static frame for reduced motion / hidden tab
+  function start(){
+    stop();
+    if ((reduced && reduced.matches) || document.visibilityState === "hidden") {
+      if (reduced && reduced.matches) { frame = 0; draw(); }
+      return;
+    }
+    last = performance.now();
+    raf = requestAnimationFrame(tick);
+  }
+
+  // pointer: smooth tilt (lerped in draw)
+  stage.addEventListener("pointermove", e => {
+    const b = stage.getBoundingClientRect();
+    ptr.tx = (e.clientX - b.left) / (b.width || 1);
+    ptr.ty = 1 - (e.clientY - b.top) / (b.height || 1);
+  });
+
+  // theme toggle
+  function setTheme(name){
+    root.setAttribute("data-theme", name);
+    themeBtn.textContent = name === "dark" ? "Dark" : "Light";
+    frame = 0; readTheme();
+    if (!raf) draw();
+  }
+  themeBtn.addEventListener("click", () => {
+    setTheme(root.getAttribute("data-theme") === "dark" ? "light" : "dark");
+  });
+
+  // replay the radial reveal
+  replayBtn.addEventListener("click", () => {
+    revealStart = null;
+    if (!raf) { frame = 0; draw(); }
+  });
+
+  document.addEventListener("visibilitychange", start);
+  if (reduced && reduced.addEventListener) reduced.addEventListener("change", start);
+
+  new ResizeObserver(() => { if (resize()) { measureClear(); if (!raf) draw(); } }).observe(stage);
+
+  resize();
+  readTheme();
+  measureClear();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(measureClear);
+  start();
+})();
+</script>
+</body>
+</html>

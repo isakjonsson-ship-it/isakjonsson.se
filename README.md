@@ -6,28 +6,30 @@ Statisk sida för isakjonsson.se. Inget byggsteg krävs — filerna kan publicer
 
 ```
 /
-├── index.html                  # startsida
+├── index.html                  # startsida, maneten fyller vyn tills den fälls ihop
 ├── experiments/
 │   ├── index.html              # översikt över aktiva experiment
+│   ├── bayer-jellyfish/
+│   │   └── index.html          # fristående 1-bit WebGL-manet
 │   └── fading-merging-ascii-animations/
 │       ├── index.html          # crossfade mellan fyra städer
 │       └── perlin-reveal.html  # fraktal-reveal med zoom
 ├── archive/                    # tidigare rotfiler, flyttade med git mv
-├── styles/                     # reserverad för delad CSS
-├── scripts/                    # reserverad för delad JavaScript
+├── styles/                     # landing.css för startsidan
+├── scripts/                    # jellyfish.js och landing.js för startsidan
 ├── assets/                     # reserverad för bilder och övriga filer
 ├── README.md
 └── .gitignore
 ```
 
-`styles/`, `scripts/` och `assets/` är tomma platshållare. När sidan byggs om i React/Vite kan de bli källmappar eller `public/`-tillgångar, medan `index.html` i roten redan följer Vites konvention.
+`assets/` är en tom platshållare. `styles/` och `scripts/` håller startsidans CSS och JavaScript — inget byggsteg. När sidan byggs om i React/Vite kan de bli källmappar eller `public/`-tillgångar, medan `index.html` i roten redan följer Vites konvention.
 
 ## Aktiva experiment
 
-Allt som visas just nu ligger under `/experiments/fading-merging-ascii-animations/`:
-
-- **Crossfade** (`index.html`) — Mariefred, Stockholm, Shanghai och Rio de Janeiro tonar in i varandra.
-- **Fraktal-reveal** (`perlin-reveal.html`) — bilden zoomas från 400 % till 150 % och träder fram. Startas med knappen GO.
+- **Bayer Jellyfish** (`/experiments/bayer-jellyfish/`) — fristående 1-bit, 8×8 Bayer, raymarchad manet. Samma shader ligger bakom startsidans hero: helskärm tills "Let's go" eller en scroll nedåt, sedan ett band högst upp.
+- **ASCII** under `/experiments/fading-merging-ascii-animations/`:
+  - **Crossfade** (`index.html`) — Mariefred, Stockholm, Shanghai och Rio de Janeiro tonar in i varandra.
+  - **Fraktal-reveal** (`perlin-reveal.html`) — bilden zoomas från 400 % till 150 % och träder fram. Startas med knappen GO.
 
 Äldre HTML-, base64- och JPG-filer från rotnivån finns kvar i `archive/` så att inget går förlorat.
 
