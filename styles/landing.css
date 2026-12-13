@@ -125,10 +125,107 @@ dialog {
   border: 0;
   background: transparent;
   color: var(--ink);
+  overflow: hidden;
 }
 
 dialog::backdrop {
   background: rgba(0, 0, 0, 0.55);
+}
+
+.work-shell {
+  position: fixed;
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: rgba(0, 0, 0, 0.35);
+  color: var(--ink);
+}
+
+.work-body {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  padding: 18px 16px 16px;
+  opacity: 0;
+  transition: opacity 140ms ease;
+}
+
+.work-body h2 {
+  margin: 0;
+  font-weight: 450;
+  font-size: 22px;
+  letter-spacing: -0.03em;
+}
+
+.work-shell.is-open {
+  background: #000;
+}
+
+.work-shell.is-open .work-body {
+  opacity: 1;
+  transition-delay: 180ms;
+}
+
+.work-cards {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  padding-bottom: 4px;
+}
+
+.work-cards a {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 112px;
+  padding: 16px 16px 18px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.work-cards a:hover,
+.work-cards a:focus-visible {
+  background: var(--ink);
+  color: #000;
+  border-color: var(--ink);
+  outline: none;
+}
+
+.card-kicker {
+  font: 11px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.72;
+}
+
+.card-title {
+  font-size: 18px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.card-sub {
+  margin-top: auto;
+  font-size: 13px;
+  line-height: 1.4;
+  opacity: 0.8;
+}
+
+@media (min-width: 800px) {
+  .work-cards { grid-template-columns: 1fr 1fr; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .work-body { transition: none; }
 }
 
 .panel {
