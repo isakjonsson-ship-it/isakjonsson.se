@@ -221,20 +221,21 @@ void main(){
   vec2 uv = (gl_FragCoord.xy - .5 * r) / r.y;
   float aspect = r.x / max(r.y, 1.);
 
-  // Keep the title corner clear. Narrow screens need less shift.
+  // Keep the title corner clear. Portrait lifts the ray; landscape matches the tuned frame.
   vec2 cu = uv;
   float wide = smoothstep(.62, 1.25, aspect);
   cu.x -= mix(.0, .07, wide);
-  cu.y -= mix(-.05, .08, wide);
+  cu.y -= mix(.16, .08, wide);
 
   // Low 3/4 side-front: ~30° above the horizon, ~55° off the nose.
   // The body glides across the frame and the wing stroke reads in profile.
+  // Portrait (r.x < r.y) zooms in so the ray fills the tall screen.
   float focal = 1.32;
   float elev = .52;
   float az = -.96;
   vec3 eye = normalize(vec3(sin(az) * cos(elev), sin(elev), cos(az) * cos(elev)));
-  float fill = mix(.74, .62, smoothstep(.5, 1.25, aspect));
-  float dist = 5.8 * focal / (fill * max(aspect, .3));
+  float fill = mix(1.38, .62, smoothstep(.72, 1.18, aspect));
+  float dist = 5.8 * focal / (fill * max(aspect, .28));
   vec3 ta = vec3(.05, .02, -.75);
   vec3 ro = ta + eye * dist;
   vec3 ww = normalize(ta - ro);
