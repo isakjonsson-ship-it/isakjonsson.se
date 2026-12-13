@@ -9,18 +9,24 @@
 </head>
 <body>
 <!--
-  Bayer Horse. Original raymarched form.
-  Stride timing follows a horse's transverse gallop, the gait
-  Eadweard Muybridge recorded in The Horse in Motion (1878, public domain):
-  trailing hind, leading hind, trailing fore, leading fore, then a collected suspension.
-  The plates are a timing reference only — no imagery from them is used.
+  Bayer Horse.
+  Source clip: "A Horse Running in an Open Field"
+  https://www.pexels.com/video/a-horse-running-in-an-open-field-8624901/
+  Author: RDNE Stock project
+  License: Pexels License (https://www.pexels.com/license/) — free for commercial use, including a personal portfolio. Modification is allowed. Attribution is not required; it is given here anyway.
+  The clip was matted (U2Net), stabilized so the horse stays centered, tone-mapped, and cut to one stride that loops. The raw file is not in the repo.
 -->
 <main class="stage" id="stage">
+  <video id="vid" class="source" muted playsinline loop preload="auto" poster="poster.jpg" webkit-playsinline>
+    <source src="horse.webm" type="video/webm">
+    <source src="horse.mp4" type="video/mp4">
+  </video>
   <canvas id="gl" aria-hidden="true"></canvas>
   <p class="corner tl">isakjonsson.se</p>
   <div class="corner bl" id="heading">
     <h1>Bayer<br>Horse</h1>
-    <p>1-bit · 8×8 Bayer · transverse gallop</p>
+    <p>1-bit · 8×8 Bayer · gallop</p>
+    <p class="credit"><a href="https://www.pexels.com/video/a-horse-running-in-an-open-field-8624901/">RDNE Stock project · Pexels</a></p>
   </div>
   <div class="pill" role="group" aria-label="Controls">
     <button type="button" id="theme" aria-label="Växla tema">Dark</button>
