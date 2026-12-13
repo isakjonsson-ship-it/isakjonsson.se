@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Experiment · Isak Jonsson</title>
+<meta name="description" content="Aktiva experiment: ASCII-crossfade och fraktal-reveal.">
+<style>
+  :root {
+    --bg: #050508;
+    --fg: #e0e0e0;
+    --muted: #8a8a8a;
+    --dim: #8a8a8a;
+    --accent: #00ffcc;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    min-height: 100vh;
+    padding: 48px 24px 64px;
+  }
+  main {
+    width: min(640px, 100%);
+    margin: 0 auto;
+  }
+  h1 {
+    margin: 0;
+    font-weight: 450;
+    font-size: clamp(32px, 6vw, 44px);
+    letter-spacing: -0.03em;
+  }
+  p.intro {
+    margin: 14px 0 40px;
+    color: var(--muted);
+    font-size: 16px;
+    line-height: 1.5;
+    max-width: 34em;
+  }
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid #1c1c22;
+  }
+  li { border-bottom: 1px solid #1c1c22; }
+  li a {
+    display: block;
+    padding: 22px 0;
+    color: inherit;
+    text-decoration: none;
+  }
+  li a:hover .title,
+  li a:focus-visible .title { color: var(--accent); }
+  li a:focus-visible {
+    outline: 1px solid var(--accent);
+    outline-offset: 4px;
+  }
+  .title {
+    display: block;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 15px;
+    line-height: 1.45;
+    color: var(--fg);
+  }
+  .meta {
+    display: block;
+    margin-top: 6px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    color: var(--dim);
+    letter-spacing: 0.02em;
+  }
+  a.back {
+    display: inline-block;
+    margin-top: 34px;
+    padding: 14px 12px 14px 0;
+    color: var(--dim);
+    text-decoration: none;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 13px;
+    letter-spacing: 0.04em;
+  }
+  a.back:hover { color: var(--muted); }
+  a.back:focus-visible {
+    outline: 1px solid var(--accent);
+    outline-offset: 4px;
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Experiment</h1>
+  <p class="intro">Pågående försök. Rörelsen stannar vid ytan.</p>
+  <ul>
+    <li>
+      <a href="fading-merging-ascii-animations/">
+        <span class="title">Crossfade mellan Mariefred, Stockholm, Shanghai &amp; Rio</span>
+        <span class="meta">fading-merging-ascii-animations/</span>
+      </a>
+    </li>
+    <li>
+      <a href="fading-merging-ascii-animations/perlin-reveal.html">
+        <span class="title">Fraktal-reveal med zoom 400 % → 150 %</span>
+        <span class="meta">perlin-reveal.html</span>
+      </a>
+    </li>
+  </ul>
+  <a class="back" href="/">← isakjonsson.se</a>
+</main>
+</body>
+</html>
