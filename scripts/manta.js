@@ -1,12 +1,22 @@
 /* Dark-mode Bayer manta ray for the landing hero.
    The fragment shader is the same source as experiments/bayer-manta-ray/index.html,
-   drawn on the same 3×3 pixel grid. Lighting stays low-key — dark interior,
+   drawn on the same Bayer pixel grid. Lighting stays low-key — dark interior,
    Fresnel rim, grazing shaft — so the ray emerges from #000 through Bayer dots.
    Portrait uses the same horizontal glide, only closer; a short wide stage fits the whole ray. */
 (function () {
   "use strict";
 
-  const PIXEL = 3;
+  // CSS pixels per Bayer cell. Phones use a finer cell so the rim and lobes
+  // stay readable; desktops stay at the original 3px block. The backing store
+  // is capped against devicePixelRatio so a 3× phone GPU is not asked for a
+  // full-retina raymarch.
+  function pixelBlock(cssWidth) {
+    const t = Math.min(1, Math.max(0, (cssWidth - 480) / (768 - 480)));
+    const s = t * t * (3 - 2 * t);
+    const block = 1.5 + 1.5 * s;
+    const dpr = Math.min(Math.max(window.devicePixelRatio || 1, 1), 2.5);
+    return Math.max(block, 1 / dpr);
+  }
   const REVEAL_MS = 1600;
   const THEME_REFRESH = 30;
 
@@ -379,15 +389,16 @@ void main(){
     let bw = 0;
     let bh = 0;
     function resize() {
-      const w = Math.max(1, Math.floor(stage.clientWidth / PIXEL));
-      const h = Math.max(1, Math.floor(stage.clientHeight / PIXEL));
+      const block = pixelBlock(stage.clientWidth);
+      const w = Math.max(1, Math.floor(stage.clientWidth / block));
+      const h = Math.max(1, Math.floor(stage.clientHeight / block));
       if (w === bw && h === bh) return false;
       bw = w;
       bh = h;
       canvas.width = w;
       canvas.height = h;
-      canvas.style.width = (w * PIXEL) + "px";
-      canvas.style.height = (h * PIXEL) + "px";
+      canvas.style.width = (w * block) + "px";
+      canvas.style.height = (h * block) + "px";
       gl.viewport(0, 0, w, h);
       return true;
     }
