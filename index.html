@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="sv" class="is-hero-open">
+<html lang="sv">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -10,27 +10,44 @@
 <link rel="stylesheet" href="/styles/landing.css">
 </head>
 <body>
-<a class="skip" href="#content">Till innehållet</a>
-<header class="hero" id="hero" aria-label="Manta">
+<a class="skip" href="#nav">Till menyn</a>
+<div class="viewport" id="hero">
   <div class="stage" id="stage">
     <canvas id="gl" aria-hidden="true"></canvas>
   </div>
-  <button type="button" class="cta" id="lets-go" aria-expanded="true">Let's go</button>
-  <button type="button" class="expand" id="expand" hidden aria-expanded="true">Visa mantan</button>
-</header>
-<main id="content" tabindex="-1">
-  <div class="sheet">
-    <p class="site">isakjonsson.se</p>
-    <h1>Isak Jonsson</h1>
-    <p class="lead">Bygg med mig. Långsamma experiment i bild och rörelse — stilla, med bara det liv som ytan behöver.</p>
-    <a class="experiments" href="/experiments/"><span class="line"></span>Experiment</a>
+  <nav class="dock" id="nav" aria-label="Sidor">
+    <button type="button" id="work-btn" aria-expanded="false" aria-controls="work">Work</button>
+    <button type="button" id="about-btn" aria-expanded="false" aria-controls="about">About me</button>
+  </nav>
+</div>
+
+<dialog id="work" aria-labelledby="work-title">
+  <div class="panel">
+    <div class="panel-head">
+      <h2 id="work-title">Work</h2>
+      <button type="button" class="close" data-close>Close</button>
+    </div>
+    <ul>
+      <li><a href="/experiments/bayer-manta-ray/">Bayer Manta Ray</a></li>
+      <li><a href="/experiments/bayer-jellyfish/">Bayer Jellyfish</a></li>
+      <li><a href="/experiments/fading-merging-ascii-animations/">ASCII cities crossfade</a></li>
+      <li><a href="/experiments/fading-merging-ascii-animations/perlin-reveal.html">Fractal ASCII reveal</a></li>
+      <li><a href="/experiments/">All experiments</a></li>
+    </ul>
   </div>
-</main>
-<noscript>
-  <style>
-    html.is-hero-open, html.is-hero-open body { overflow: auto; height: auto; }
-  </style>
-</noscript>
+</dialog>
+
+<dialog id="about" aria-labelledby="about-title">
+  <div class="panel">
+    <div class="panel-head">
+      <h2 id="about-title">About me</h2>
+      <button type="button" class="close" data-close>Close</button>
+    </div>
+    <p>Isak Jonsson. Design lead and design consultant at Netlight, Sweden.</p>
+    <p>Bygg med mig. Långsamma experiment i bild och rörelse — stilla, med bara det liv som ytan behöver.</p>
+  </div>
+</dialog>
+
 <script src="/scripts/manta.js" defer></script>
 <script src="/scripts/landing.js" defer></script>
 </body>
