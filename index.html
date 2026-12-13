@@ -1,90 +1,37 @@
 <!DOCTYPE html>
-<html lang="sv">
+<html lang="sv" class="is-hero-open">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Isak Jonsson</title>
 <meta name="description" content="Isak Jonsson. Bygg med mig.">
-<style>
-  :root {
-    --bg: #050508;
-    --fg: #e0e0e0;
-    --muted: #8a8a8a;
-    --dim: #8a8a8a;
-    --accent: #00ffcc;
-  }
-  * { box-sizing: border-box; }
-  html, body { height: 100%; }
-  body {
-    margin: 0;
-    background: var(--bg);
-    color: var(--fg);
-    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 100vh;
-    padding: 40px 24px;
-  }
-  main {
-    width: min(560px, 100%);
-  }
-  p.site {
-    margin: 0 0 36px;
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: 12px;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
-    color: var(--dim);
-  }
-  h1 {
-    margin: 0;
-    font-weight: 450;
-    font-size: clamp(42px, 9vw, 68px);
-    letter-spacing: -0.035em;
-    line-height: 0.95;
-  }
-  p.lead {
-    margin: 28px 0 0;
-    max-width: 22em;
-    color: var(--muted);
-    font-size: 18px;
-    line-height: 1.5;
-    font-weight: 400;
-  }
-  a.experiments {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    margin-top: 26px;
-    padding: 14px 12px 14px 0;
-    color: var(--accent);
-    text-decoration: none;
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: 13px;
-    letter-spacing: 0.02em;
-  }
-  a.experiments span.line {
-    display: inline-block;
-    width: 28px;
-    height: 1px;
-    background: var(--accent);
-    opacity: 0.7;
-    transition: width 0.2s ease;
-  }
-  a.experiments:hover span.line { width: 40px; }
-  a.experiments:focus-visible {
-    outline: 1px solid var(--accent);
-    outline-offset: 6px;
-  }
-</style>
+<meta name="theme-color" content="#0a0a0a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23111'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/styles/landing.css">
 </head>
 <body>
-<main>
-  <p class="site">isakjonsson.se</p>
-  <h1>Isak Jonsson</h1>
-  <p class="lead">Bygg med mig. Långsamma experiment i bild och rörelse — stilla, med bara det liv som ytan behöver.</p>
-  <a class="experiments" href="/experiments/"><span class="line"></span>Experiment</a>
+<a class="skip" href="#content">Till innehållet</a>
+<header class="hero" id="hero" aria-label="Manet">
+  <div class="stage" id="stage">
+    <canvas id="gl" aria-hidden="true"></canvas>
+  </div>
+  <button type="button" class="cta" id="lets-go" aria-expanded="true">Let's go</button>
+  <button type="button" class="expand" id="expand" hidden aria-expanded="true">Visa maneten</button>
+</header>
+<main id="content" tabindex="-1">
+  <div class="sheet">
+    <p class="site">isakjonsson.se</p>
+    <h1>Isak Jonsson</h1>
+    <p class="lead">Bygg med mig. Långsamma experiment i bild och rörelse — stilla, med bara det liv som ytan behöver.</p>
+    <a class="experiments" href="/experiments/"><span class="line"></span>Experiment</a>
+  </div>
 </main>
+<noscript>
+  <style>
+    html.is-hero-open, html.is-hero-open body { overflow: auto; height: auto; }
+  </style>
+</noscript>
+<script src="/scripts/jellyfish.js" defer></script>
+<script src="/scripts/landing.js" defer></script>
 </body>
 </html>
