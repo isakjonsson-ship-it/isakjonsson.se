@@ -7,21 +7,71 @@
 <meta name="description" content="Isak Jonsson. Bygg med mig.">
 <meta name="theme-color" content="#17181a">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%2317181a'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@500;600&family=Instrument+Serif&family=Silkscreen&display=swap">
 <link rel="stylesheet" href="/styles/landing.css">
+<script>
+(function () {
+  var m = /[?&]v=(2|3|5|8)(?:&|$)/.exec(location.search);
+  document.documentElement.dataset.variant = m ? m[1] : "8";
+})();
+</script>
 </head>
 <body>
+<script>
+document.body.dataset.variant = document.documentElement.dataset.variant || "8";
+(function () {
+  var s = document.createElement("span");
+  s.textContent = "Bayer Manta Ray WW";
+  s.style.cssText = "position:absolute;left:-9999px;top:0;white-space:nowrap;font:72px/1 sans-serif";
+  document.body.appendChild(s);
+  s.style.fontFamily = '"Helvetica Neue",sans-serif';
+  var helvetica = s.getBoundingClientRect().width;
+  s.style.fontFamily = '"Liberation Sans",sans-serif';
+  var liberation = s.getBoundingClientRect().width;
+  s.remove();
+  if (Math.abs(helvetica - liberation) < 1) document.documentElement.dataset.swiss = "archivo";
+})();
+</script>
 <a class="skip" href="#nav">Till menyn</a>
 <div class="viewport" id="hero">
   <div class="stage" id="stage">
     <canvas id="gl" aria-hidden="true"></canvas>
   </div>
+  <nav class="switcher" id="switcher" aria-label="Directions">
+    <button type="button" data-v="2" aria-pressed="false" aria-label="Direction 2">2</button>
+    <button type="button" data-v="3" aria-pressed="false" aria-label="Direction 3">3</button>
+    <button type="button" data-v="5" aria-pressed="false" aria-label="Direction 5">5</button>
+    <button type="button" data-v="8" aria-pressed="true" aria-label="Direction 8">8</button>
+  </nav>
   <nav class="dock" id="nav" aria-label="Sidor">
-    <button type="button" id="work-btn" aria-expanded="false" aria-controls="work">Work</button>
-    <button type="button" id="about-btn" aria-expanded="false" aria-controls="about">About me</button>
+    <button type="button" id="work-btn" aria-expanded="false" aria-controls="work">
+      <span class="marks" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <span class="face">
+        <span class="idx" aria-hidden="true">01</span>
+        <span class="label">Work</span>
+        <span class="arrow" aria-hidden="true">↗</span>
+      </span>
+    </button>
+    <button type="button" id="about-btn" aria-expanded="false" aria-controls="about">
+      <span class="marks" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <span class="face">
+        <span class="idx" aria-hidden="true">02</span>
+        <span class="label">About me</span>
+        <span class="arrow" aria-hidden="true">↗</span>
+      </span>
+    </button>
   </nav>
 </div>
 
 <dialog id="work" aria-labelledby="work-title">
+  <div class="crop-flight" id="crop-flight" aria-hidden="true">
+    <span data-corner="tl"></span>
+    <span data-corner="tr"></span>
+    <span data-corner="bl"></span>
+    <span data-corner="br"></span>
+  </div>
   <div class="work-shell" id="work-shell">
     <div class="work-body">
       <div class="panel-head">
@@ -61,6 +111,7 @@
 
 <dialog id="about" aria-labelledby="about-title">
   <div class="panel">
+    <span class="marks" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
     <div class="panel-head">
       <h2 id="about-title">About me</h2>
       <button type="button" class="close" data-close>Close</button>
