@@ -1,9 +1,7 @@
-/* Dark-mode Bayer jellyfish for the landing hero.
-   Vertex and fragment shaders are the same source as
-   experiments/bayer-jellyfish/index.html, drawn on the same 3×3 pixel grid.
-   The canvas stays sized to the full-viewport stage (ResizeObserver).
-   The hero clips that stage, so the collapsed banner is the top of the
-   same frame — the creature does not reframe when the strip gets short. */
+/* Dark-mode Bayer manta ray for the landing hero.
+   The fragment shader is the same source as experiments/bayer-manta-ray/index.html,
+   drawn on the same 3×3 pixel grid. The stage fills the hero, so the collapsed
+   banner is a wide short frame and the shader fits the whole ray inside it. */
 (function () {
   "use strict";
 
@@ -30,68 +28,173 @@ float b2(vec2 a){ a = floor(a); return fract(a.x * .5 + a.y * a.y * .75); }
 float b4(vec2 a){ return b2(.5 * a) * .25 + b2(a); }
 float b8(vec2 a){ return b4(.5 * a) * .25 + b2(a); }
 
-// Pulsing hollow dome with a wavy rim
-float bell(vec3 p){
-  float pu = 1. + .08 * sin(t * 2.2);
-  vec3 q = p; q.xz /= pu; q.y *= pu;
-  vec3 e = q * vec3(1., 1.3, 1.);
-  float d = max((length(e) - 1.) / 1.3, -(q.y + .05));                 // upper half only
-  d = max(d, -((length(e - vec3(0., -.16, 0.)) - .84) / 1.3));          // hollow inside
-  d += .025 * sin(atan(q.z, q.x) * 12. + t * 3.) * smoothstep(.25, -.05, q.y); // frilled rim
-  return d;
+float smin(float a, float b, float k){
+  float h = max(k - abs(a - b), 0.) / k;
+  return min(a, b) - h * h * k * .25;
 }
 
-// 8 swaying tentacles + a thicker central oral arm
-float tentacles(vec3 p){
-  float d = 1e5;
-  for (int i = 0; i < 8; i++){
-    float fi = float(i);
-    float a = fi * .785 + .3;
-    float y = clamp(-p.y, 0., 2.8);
-    vec2 o = vec2(cos(a), sin(a)) * (.62 - y * .08)
-           + vec2(sin(y * 2.3 - t * 2. + fi), cos(y * 2. - t * 1.6 + fi * 1.3)) * .13 * y;
-    d = min(d, length(p - vec3(o.x, -y, o.y)) - .05 * (1. - y / 3.1));
+float sdEllipsoid(vec3 p, vec3 rad){
+  float k0 = length(p / rad);
+  float k1 = length(p / (rad * rad));
+  return k0 * (k0 - 1.) / max(k1, 1e-4);
+}
+
+// Wing planform in the xz plane. +z is the head.
+// The leading edge carries two cephalic lobes and a wide mouth notch.
+#define TIP 2.08
+vec2 edges(float x){
+  float s = clamp(x / TIP, 0., 1.);
+  float zf = mix(.72, -.62, pow(s, 1.4));
+  float zb = mix(-.48, -.98, pow(s, 1.65));
+  float u = (x - .34) / .18;
+  float lobe = exp(-u * u);
+  zf += .3 * lobe;
+  zf -= .12 * exp(-x * x * 20.);
+  float mid = (zf + zb) * .5;
+  float pinch = smoothstep(.42, 1., s);
+  pinch *= pinch;
+  float k = pinch * .88;
+  return vec2(mix(zf, mid, k), mix(zb, mid, k));
+}
+
+float planform(vec2 p){
+  float x = abs(p.x);
+  if (x > TIP){
+    vec2 e = edges(TIP);
+    return length(vec2(x - TIP, p.y - (e.x + e.y) * .5));
   }
-  float y = clamp(-p.y, 0., 1.8);
-  d = min(d, length(p - vec3(sin(y * 3. - t * 1.5) * .12 * y, -y, cos(y * 2.5 - t * 1.3) * .1 * y))
-             - .15 * (1. - y / 2.));
+  vec2 e = edges(x);
+  float dx = .025;
+  vec2 e1 = edges(x + dx);
+  float dzf = (e1.x - e.x) / dx;
+  float dzb = (e1.y - e.y) / dx;
+  float dF = (p.y - e.x) / sqrt(1. + dzf * dzf);
+  float dB = (e.y - p.y) / sqrt(1. + dzb * dzb);
+  return max(dF, dB);
+}
+
+// Wide swept disc: thick torso, paper-thin wingtips, low dorsal ridge.
+float disc(vec3 p){
+  float x = abs(p.x);
+  float d2 = planform(p.xz);
+  float depth = clamp(-d2, 0., 1.);
+  float central = exp(-1.35 * x * x);
+  float halfT = .012 + .125 * smoothstep(0., .09, depth) * (.2 + .8 * central);
+  float ridge = exp(-16. * x * x) * smoothstep(.5, -.08, p.z) * smoothstep(-.85, -.22, p.z);
+  float top = halfT + ridge * .1;
+  float bot = halfT * .78;
+  float dV = max(p.y - top, -bot - p.y);
+  vec2 w = vec2(d2, dV);
+  return min(max(w.x, w.y), 0.) + length(max(w, 0.));
+}
+
+// Small dorsal fin raked back at the tail base.
+float dorsal(vec3 p){
+  vec3 q = p - vec3(0., .09, -.46);
+  q.yz = rot(-.65) * q.yz;
+  return sdEllipsoid(q, vec3(.04, .13, .18));
+}
+
+// Whip tail, calm at the root and delayed toward the tip.
+float whip(vec3 p){
+  float z0 = -.4;
+  float z1 = -3.15;
+  float z = clamp(p.z, z1, z0);
+  float f = clamp((z0 - z) / (z0 - z1), 0., 1.);
+  float env = f * f;
+  float wy = sin(f * 4.6 - t * 1.12 - .9) * .2 * env;
+  float wx = sin(f * 2.2 - t * .7) * .1 * env - .85 * f;
+  float rad = mix(.048, .011, f);
+  return length(p - vec3(wx, wy - .02 * f, z)) - rad;
+}
+
+float sdRay(vec3 p){
+  float d = disc(p);
+  d = smin(d, dorsal(p), .05);
+  d = smin(d, whip(p), .06);
   return d;
 }
 
 float map(vec3 p){
-  p.y -= .14 * sin(t * .7);                                  // gentle bobbing
-  p.xz = rot((m.x - .5) * 1.4 + t * .15) * p.xz;             // slow spin + pointer yaw
-  p.yz = rot(.38 + (m.y - .5) * .6) * p.yz;                  // tilt toward camera + pointer pitch
-  return min(bell(p), tentacles(p));
+  // Same rate as the wing wave. Positive while the wings are pressed down,
+  // so the body lifts a little on the downstroke, like buoyancy.
+  float wingBeat = sin(t * 1.05);
+  p.y -= .085 * wingBeat;
+  p.y -= .03 * sin(t * .33 + 1.1);                                    // slower float
+  p.x -= .11 * sin(t * .36);                                          // gentle lateral sway
+  float roll = .11 * sin(t * .25) + (m.x - .5) * .55;                 // bank + pointer
+  float pitch = .04 * sin(t * .36 + .5) + (m.y - .5) * .42;
+  float yaw = (m.x - .5) * .22;
+  p.xz = rot(yaw) * p.xz;
+  p.xy = rot(roll) * p.xy;
+  p.yz = rot(pitch) * p.yz;
+
+  // Traveling wave: outward along the span, and front-to-back along the chord.
+  float u = clamp(abs(p.x) / TIP, 0., 1.);
+  float env = smoothstep(.1, .46, u);
+  float phase = u * 2.4 - p.z * .8 - t * 1.05;
+  float env2 = env * env;
+  float flap = sin(phase);
+  // Up/down stroke plus a small fore-aft sweep so the tips travel in plan view.
+  p.y -= flap * .44 * env2;
+  p.z += flap * .12 * env2;
+  p.y -= cos(phase) * clamp(-p.z, 0., .5) * .05 * env;
+  p.y += .025 * u * u;
+
+  return sdRay(p);
 }
 
 void main(){
   vec2 sp = gl_FragCoord.xy / r;
   vec2 uv = (gl_FragCoord.xy - .5 * r) / r.y;
+  float aspect = r.x / max(r.y, 1.);
 
-  vec3 ro = vec3(0., -1.0, 8.2);
-  vec3 rd = normalize(vec3(uv, -1.7));
+  // Keep the title corner clear. Portrait lifts the ray; landscape matches the tuned frame.
+  // A very wide strip (the collapsed banner) drops that bias and fits the whole ray.
+  vec2 cu = uv;
+  float wide = smoothstep(.62, 1.25, aspect);
+  float strip = smoothstep(1.85, 2.6, aspect);
+  cu.x -= mix(.0, .07, wide) * (1. - strip);
+  cu.y -= mix(.16, .08, wide) * (1. - strip);
+
+  // Low 3/4 side-front: ~30° above the horizon, ~55° off the nose.
+  // The body glides across the frame and the wing stroke reads in profile.
+  // Portrait (r.x < r.y) zooms in so the ray fills the tall screen.
+  // Wide strips fit the ray's height so the wings stay inside the banner.
+  float focal = 1.32;
+  float elev = .52;
+  float az = -.96;
+  vec3 eye = normalize(vec3(sin(az) * cos(elev), sin(elev), cos(az) * cos(elev)));
+  float fill = mix(1.38, .62, smoothstep(.72, 1.18, aspect));
+  float span = mix(5.8, 3.5 * fill * max(aspect, 1.), strip);
+  float dist = span * focal / (fill * max(aspect, .28));
+  vec3 ta = vec3(.05, .02, -.75);
+  vec3 ro = ta + eye * dist;
+  vec3 ww = normalize(ta - ro);
+  vec3 uu = normalize(cross(ww, vec3(0., 1., 0.)));
+  vec3 vv = cross(uu, ww);
+  vec3 rd = normalize(ww * focal + uu * cu.x + vv * cu.y);
 
   float d = 0., hit = 0.;
-  for (int i = 0; i < 80; i++){
+  for (int i = 0; i < 110; i++){
     float h = map(ro + rd * d);
     if (h < .002){ hit = 1.; break; }
-    d += h * .8;
-    if (d > 13.) break;
+    d += max(h, .001) * .55;
+    if (d > dist + 9.) break;
   }
 
-  // background haze
-  float L = .02 + .1 * (1. - sp.y) + .04 * sin(sp.x * 9. + t * .4 + sin(sp.y * 7. - t * .3) * 2.);
+  // underwater haze
+  float L = .016 + .06 * (1. - sp.y) + .03 * sin(sp.x * 8. + t * .33 + sin(sp.y * 6. - t * .24) * 1.6);
 
   if (hit > .5){
     vec3 p = ro + rd * d;
-    vec2 e = vec2(.003, 0.);
+    vec2 e = vec2(.005, 0.);
     vec3 n = normalize(vec3(map(p + e.xyy) - map(p - e.xyy),
                             map(p + e.yxy) - map(p - e.yxy),
                             map(p + e.yyx) - map(p - e.yyx)));
-    float dif = max(dot(n, normalize(vec3(-.5, .8, .6))), 0.);
-    float rim = pow(1. - max(dot(n, -rd), 0.), 2.);
-    L = .12 + .6 * dif + .55 * rim;
+    float dif = max(dot(n, normalize(vec3(-.62, .68, .28))), 0.);
+    float rim = pow(1. - max(dot(n, -rd), 0.), 1.15);
+    L = .06 + .5 * dif + .92 * rim;
   }
 
   // keep the heading corner clear
@@ -107,7 +210,7 @@ void main(){
 }
 `;
 
-  function mountBayerJellyfish(stage, canvas, pointerTarget) {
+  function mountBayerManta(stage, canvas, pointerTarget) {
     const listen = pointerTarget || stage;
     const gl = canvas.getContext("webgl", { antialias: false });
     if (!gl) {
@@ -155,7 +258,7 @@ void main(){
 
     const reduced = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
     const ptr = { x: 0.5, y: 0.5, tx: 0.5, ty: 0.5 };
-    let paper = [0.067, 0.067, 0.067];
+    let paper = [0, 0, 0];
     let ink = [0.937, 0.914, 0.863];
     let time = 0;
     let last = performance.now();
@@ -213,7 +316,7 @@ void main(){
       frame++;
       ptr.x += (ptr.tx - ptr.x) * 0.05;
       ptr.y += (ptr.ty - ptr.y) * 0.05;
-      gl.uniform1f(U.t, time + 3);
+      gl.uniform1f(U.t, time + 1.35);
       gl.uniform2f(U.r, canvas.width, canvas.height);
       gl.uniform2f(U.m, ptr.x, ptr.y);
       gl.uniform3f(U.paper, paper[0], paper[1], paper[2]);
@@ -267,5 +370,5 @@ void main(){
     return { ok: true };
   }
 
-  window.mountBayerJellyfish = mountBayerJellyfish;
+  window.mountBayerManta = mountBayerManta;
 })();
