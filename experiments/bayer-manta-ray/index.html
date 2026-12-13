@@ -221,22 +221,21 @@ void main(){
   vec2 uv = (gl_FragCoord.xy - .5 * r) / r.y;
   float aspect = r.x / max(r.y, 1.);
 
-  // Lift the ray off the bottom-left title. Narrow screens need less shift.
+  // Keep the title corner clear. Narrow screens need less shift.
   vec2 cu = uv;
   float wide = smoothstep(.62, 1.25, aspect);
-  cu.x -= mix(.01, .04, wide);
-  cu.y -= mix(.02, .05, wide);
+  cu.x -= mix(.0, .07, wide);
+  cu.y -= mix(-.05, .08, wide);
 
-  // Elevated 3/4 front view. Distance tracks aspect so the wingspan keeps a margin.
-  // High 3/4: steep enough that both wings read, low enough to see the face and the tail.
-  // ~67° above the horizon, ~8° off the nose: front-above, slightly 3/4.
-  float focal = 1.28;
-  float elev = 1.17;
-  float az = .14;
+  // Low 3/4 side-front: ~30° above the horizon, ~55° off the nose.
+  // The body glides across the frame and the wing stroke reads in profile.
+  float focal = 1.32;
+  float elev = .52;
+  float az = -.96;
   vec3 eye = normalize(vec3(sin(az) * cos(elev), sin(elev), cos(az) * cos(elev)));
-  float fill = mix(.86, .58, smoothstep(.5, 1.25, aspect));
-  float dist = 4.5 * focal / (fill * max(aspect, .3));
-  vec3 ta = vec3(0., 0., -.28);
+  float fill = mix(.74, .62, smoothstep(.5, 1.25, aspect));
+  float dist = 5.8 * focal / (fill * max(aspect, .3));
+  vec3 ta = vec3(.05, .02, -.75);
   vec3 ro = ta + eye * dist;
   vec3 ww = normalize(ta - ro);
   vec3 uu = normalize(cross(ww, vec3(0., 1., 0.)));
@@ -260,9 +259,9 @@ void main(){
     vec3 n = normalize(vec3(map(p + e.xyy) - map(p - e.xyy),
                             map(p + e.yxy) - map(p - e.yxy),
                             map(p + e.yyx) - map(p - e.yyx)));
-    float dif = max(dot(n, normalize(vec3(-.4, .86, .2))), 0.);
-    float rim = pow(1. - max(dot(n, -rd), 0.), 1.3);
-    L = .09 + .62 * dif + .8 * rim;
+    float dif = max(dot(n, normalize(vec3(-.62, .68, .28))), 0.);
+    float rim = pow(1. - max(dot(n, -rd), 0.), 1.15);
+    L = .06 + .5 * dif + .92 * rim;
   }
 
   // keep the heading corner clear
