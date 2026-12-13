@@ -1,9 +1,60 @@
 # isakjonsson.se
 
-Experimentell portfoliosida med unik säsongsbaserad ASCII-landskapsanimation.
+Statisk sida för isakjonsson.se. Inget byggsteg krävs — filerna kan publiceras som de är på Vercel. Strukturen lämnar plats för React och Vite senare, utan att de aktiva experimenten behöver flyttas.
 
-- Unik per sidladdning (seedad på plats + datum + timestamp)
-- Cacheas per besökare och dag i localStorage
-- Klassisk ASCII-grid med sammanhållen stil
+## Mappstruktur
 
-Öppna `index.html` i webbläsaren för att testa.
+```
+/
+├── index.html                  # startsida
+├── experiments/
+│   ├── index.html              # översikt över aktiva experiment
+│   └── fading-merging-ascii-animations/
+│       ├── index.html          # crossfade mellan fyra städer
+│       └── perlin-reveal.html  # fraktal-reveal med zoom
+├── archive/                    # tidigare rotfiler, flyttade med git mv
+├── styles/                     # reserverad för delad CSS
+├── scripts/                    # reserverad för delad JavaScript
+├── assets/                     # reserverad för bilder och övriga filer
+├── README.md
+└── .gitignore
+```
+
+`styles/`, `scripts/` och `assets/` är tomma platshållare. När sidan byggs om i React/Vite kan de bli källmappar eller `public/`-tillgångar, medan `index.html` i roten redan följer Vites konvention.
+
+## Aktiva experiment
+
+Allt som visas just nu ligger under `/experiments/fading-merging-ascii-animations/`:
+
+- **Crossfade** (`index.html`) — Mariefred, Stockholm, Shanghai och Rio de Janeiro tonar in i varandra.
+- **Fraktal-reveal** (`perlin-reveal.html`) — bilden zoomas från 400 % till 150 % och träder fram. Startas med knappen GO.
+
+Äldre HTML-, base64- och JPG-filer från rotnivån finns kvar i `archive/` så att inget går förlorat.
+
+### Animeringsregler
+
+Rörelsen får bara vara subtilt ytbrus, som vatten, löv och moln.
+
+- Ingen kamerarörelse.
+- Ingen förflyttning av objekt.
+- Inga väderomslag.
+
+## Förhandsvisning lokalt
+
+Från repots rot:
+
+```bash
+python3 -m http.server
+```
+
+eller
+
+```bash
+npx serve .
+```
+
+Öppna sedan `http://localhost:8000/`. Länkarna mellan startsidan, `/experiments/`, crossfaden och fraktal-revealen är rotrelativa och fungerar när katalogen serveras statiskt.
+
+## Publicering
+
+Repot är redo för statisk publicering på Vercel utan byggsteg. Det finns inget `package.json` och inget byggkommando — projektroten är det som ska serveras. När React/Vite läggs till senare kan Vercel identifiera ramverket utifrån det nya projektet, och experimenten kan ligga kvar som statiska sidor under `/experiments/`.
