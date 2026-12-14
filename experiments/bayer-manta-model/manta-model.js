@@ -1,7 +1,8 @@
 /* Skinned Sketchfab manta, lit and dithered like experiments/bayer-manta-ray.
    The beauty pass is luminance only. A fullscreen pass thresholds it with the
    same 8x8 Bayer matrix, one cell per framebuffer pixel, two CSS pixels per cell.
-   Camera is fixed. Only the clip moves. */
+   The source clip is a feeding take, so the mouth and cephalic lobes are held
+   rolled shut and the wings play a calm procedural stroke. Camera is fixed. */
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
@@ -9,26 +10,30 @@ const CLIP_NAME = "manta_ray_armature|ArmatureAction";
 const PAPER = new THREE.Vector3(0x17 / 255, 0x18 / 255, 0x1a / 255);
 const INK = new THREE.Vector3(0xef / 255, 0xe9 / 255, 0xdc / 255);
 
-/* Sketchfab wrapped the armature in a 0.01 unit node and a scale-100 node.
-   Those cancel for the mesh, but the shape-key deltas were left in the
-   scale-100 space. 0.01 puts them back next to the vertices. */
-const MORPH_SCALE = 0.01;
-
 /* Same key as the raymarcher: above, behind, a little to one side.
-   +Z is the head, +Y is up. Elevation is a little steeper than the
-   raymarcher's 0.78 so the dorsal surface still reads when a wing drops. */
+   +Z is the head, +Y is up. */
 const KEY = new THREE.Vector3(-0.24, 0.5, -0.82).normalize();
 const AZIMUTH = -0.95;
-const ELEVATION = 0.86;
-const FOV = 38;
-/* The posed bounds are a loose box around a flat animal. Pull in so the
-   ray fills the frame the way the raymarcher does, without clipping the
-   union of the flap. */
+const ELEVATION = 0.82;
+const FOV = 34;
+/* Fit is already the glide's own bounds. Stay just inside that box so the
+   head and body fill the frame and a wing tip does not leave it. */
 function distScale(aspect) {
-  return aspect < 1 ? 0.64 : 0.84;
+  return aspect < 1 ? 0.6 : 0.68;
 }
-/* Wings nearest level, partway into the feed. Used for reduced motion. */
-const STILL_POSE = 6;
+
+/* Same rate as the raymarcher (period ~9.8 s). Local X lifts both wings
+   together. Amplitude stays well short of a vertical wing: the whole wing
+   rises and falls about 30 degrees, stronger toward the tip. */
+const RATE = 0.64;
+const CYCLE = (Math.PI * 2) / RATE;
+const STROKE = 0.46;
+const JAW_CLOSE = -0.62;
+const SPAN_LAG = 1.15;
+const CHORD_LAG = 0.72;
+const FLAP_AXIS = new THREE.Vector3(1, 0, 0);
+/* Root passing through a slight downsweep, tips still catching up. */
+const STILL_UNIT = 0.62;
 
 const VERT = `
 #include <common>
@@ -119,57 +124,77 @@ function poseQuery() {
   return Math.min(1, Math.max(0, n));
 }
 
-/* Shape-key deltas are applied on the CPU. The glTF stores them for a
-   sampler2DArray path that this page does not use, so the skinned shader
-   only sees the baked position and normal of the current frame. */
-function scaleMorphPositions(geometry) {
-  const attrs = geometry.morphAttributes.position || [];
-  for (let k = 0; k < attrs.length; k++) {
-    const arr = attrs[k].array;
-    for (let i = 0; i < arr.length; i++) arr[i] *= MORPH_SCALE;
+function boneChain(bones, prefix) {
+  const root = bones.find((b) => b.name.startsWith(prefix) && !(b.parent && b.parent.name && b.parent.name.startsWith(prefix)));
+  const out = [];
+  let bone = root;
+  while (bone && bone.name.startsWith(prefix)) {
+    if (!bone.name.includes("_end")) out.push(bone);
+    bone = bone.children.find((c) => c.name && c.name.startsWith(prefix));
   }
+  return out;
 }
 
-function takeMorphs(geometry) {
-  const srcPos = geometry.morphAttributes.position || [];
-  const srcNrm = geometry.morphAttributes.normal || [];
-  const positions = srcPos.map((attr) => Float32Array.from(attr.array));
-  const normals = srcNrm.map((attr) => Float32Array.from(attr.array));
-  const basePos = Float32Array.from(geometry.attributes.position.array);
-  const baseNrm = Float32Array.from(geometry.attributes.normal.array);
-  geometry.morphAttributes = {};
-  geometry.morphTargetsRelative = false;
-  geometry.attributes.position.setUsage(THREE.DynamicDrawUsage);
-  geometry.attributes.normal.setUsage(THREE.DynamicDrawUsage);
-  return { positions, normals, basePos, baseNrm };
-}
+/* The clip never holds a closed mouth and rolled lobes through a wing beat,
+   so the feed is parked and the wings are driven here. Cephalic quaternions
+   are the curled-in pose from the start of the clip. Jaw and shape keys stay
+   on the bind pose, which is the closed mouth. */
+function buildGlide(mesh, gltf) {
+  const bones = mesh.skeleton.bones;
+  const bind = new Map(bones.map((b) => [b, b.quaternion.clone()]));
+  const mixer = new THREE.AnimationMixer(gltf.scene);
+  const clip = THREE.AnimationClip.findByName(gltf.animations, CLIP_NAME) || gltf.animations[0];
+  const action = mixer.clipAction(clip);
+  action.play();
+  mixer.setTime(0);
+  const rolled = [];
+  for (let i = 0; i < bones.length; i++) {
+    if (bones[i].name.startsWith("cephalic")) rolled.push([bones[i], bones[i].quaternion.clone()]);
+  }
+  for (let i = 0; i < bones.length; i++) bones[i].quaternion.copy(bind.get(bones[i]));
+  for (let i = 0; i < rolled.length; i++) rolled[i][0].quaternion.copy(rolled[i][1]);
+  const jaw = bones.find((b) => b.name === "jaw001_070");
+  if (jaw) {
+    const shut = new THREE.Quaternion().setFromAxisAngle(FLAP_AXIS, JAW_CLOSE);
+    jaw.quaternion.copy(bind.get(jaw)).multiply(shut);
+  }
+  if (mesh.morphTargetInfluences) {
+    for (let i = 0; i < mesh.morphTargetInfluences.length; i++) mesh.morphTargetInfluences[i] = 0;
+  }
+  mesh.geometry.morphAttributes = {};
 
-function applyMorphs(mesh, morph) {
-  const pos = mesh.geometry.attributes.position.array;
-  const nrm = mesh.geometry.attributes.normal.array;
-  pos.set(morph.basePos);
-  nrm.set(morph.baseNrm);
-  const weights = mesh.morphTargetInfluences;
-  if (weights) {
-    for (let k = 0; k < morph.positions.length; k++) {
-      const w = weights[k];
-      if (!w) continue;
-      const mp = morph.positions[k];
-      const mn = morph.normals[k];
-      for (let i = 0; i < pos.length; i++) pos[i] += mp[i] * w;
-      if (mn) for (let i = 0; i < nrm.length; i++) nrm[i] += mn[i] * w;
+  const wings = [
+    { bones: boneChain(bones, "pectoralL"), chord: 0 },
+    { bones: boneChain(bones, "pectoralR"), chord: 0 },
+    { bones: boneChain(bones, "pectoral_bottomL"), chord: 1 },
+    { bones: boneChain(bones, "pectoral_bottomR"), chord: 1 },
+  ];
+  const flap = new THREE.Quaternion();
+
+  function pose(time) {
+    for (let w = 0; w < wings.length; w++) {
+      const chain = wings[w].bones;
+      const chord = wings[w].chord;
+      const last = Math.max(chain.length - 1, 1);
+      for (let i = 0; i < chain.length; i++) {
+        const u = i / last;
+        const phase = time * RATE - u * SPAN_LAG - chord * CHORD_LAG;
+        const ang = Math.sin(phase) * STROKE * u * u;
+        flap.setFromAxisAngle(FLAP_AXIS, ang);
+        chain[i].quaternion.copy(bind.get(chain[i])).multiply(flap);
+      }
     }
   }
-  mesh.geometry.attributes.position.needsUpdate = true;
-  mesh.geometry.attributes.normal.needsUpdate = true;
+
+  return { pose };
 }
 
-function unionBounds(root, mesh, mixer, times) {
+function unionBounds(root, mesh, pose) {
   const box = new THREE.Box3();
   const v = new THREE.Vector3();
   const pos = mesh.geometry.getAttribute("position");
-  for (let s = 0; s < times.length; s++) {
-    mixer.setTime(times[s]);
+  for (let s = 0; s < 8; s++) {
+    pose((s / 8) * CYCLE);
     root.updateMatrixWorld(true);
     for (let i = 0; i < pos.count; i++) {
       mesh.getVertexPosition(i, v);
@@ -316,7 +341,6 @@ async function main() {
     return;
   }
 
-  scaleMorphPositions(mesh.geometry);
   const previous = mesh.material;
   mesh.material = shade;
   mesh.frustumCulled = false;
@@ -329,34 +353,23 @@ async function main() {
   }
   scene.add(gltf.scene);
 
-  const clip = THREE.AnimationClip.findByName(gltf.animations, CLIP_NAME) || gltf.animations[0];
-  const mixer = new THREE.AnimationMixer(gltf.scene);
-  const action = mixer.clipAction(clip);
-  action.setLoop(THREE.LoopRepeat, Infinity);
-  action.play();
-
-  const samples = [];
-  for (let i = 0; i < 8; i++) samples.push((clip.duration * i) / 8);
-  const bounds = unionBounds(gltf.scene, mesh, mixer, samples);
-  const morph = takeMorphs(mesh.geometry);
+  const glide = buildGlide(mesh, gltf);
+  const bounds = unionBounds(gltf.scene, mesh, glide.pose);
 
   const reduced = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
   const queryPose = poseQuery();
-  const holdStill = queryPose !== null || (reduced && reduced.matches);
-  const stillTime = queryPose !== null ? queryPose * clip.duration : STILL_POSE;
+  const reducedOn = !!(reduced && reduced.matches);
+  const holdStill = queryPose !== null || reducedOn;
+  let wingTime = 0;
+  if (queryPose !== null) wingTime = queryPose * CYCLE;
+  else if (reducedOn) wingTime = STILL_UNIT * CYCLE;
 
-  function seek(time) {
-    action.paused = false;
-    mixer.setTime(time);
-    action.paused = true;
-    applyMorphs(mesh, morph);
+  function seek(unit) {
+    wingTime = Math.min(1, Math.max(0, unit)) * CYCLE;
+    glide.pose(wingTime);
   }
 
-  if (holdStill) seek(stillTime);
-  else {
-    action.paused = false;
-    mixer.setTime(0);
-  }
+  glide.pose(wingTime);
 
   let clearTo = new THREE.Vector2(-1, -1);
   function measureClear() {
@@ -397,7 +410,7 @@ async function main() {
   }
 
   function render() {
-    applyMorphs(mesh, morph);
+    glide.pose(wingTime);
     postUniforms.uClear.value.copy(clearTo);
     renderer.setRenderTarget(beauty);
     renderer.clear();
@@ -415,7 +428,7 @@ async function main() {
   function tick(now) {
     const dt = lastTick ? Math.min(0.05, (now - lastTick) / 1000) : 0;
     lastTick = now;
-    mixer.update(dt);
+    wingTime += dt;
     render();
     raf = requestAnimationFrame(tick);
   }
@@ -430,8 +443,7 @@ async function main() {
   }
 
   window.__mantaSeek = (unit) => {
-    const u = Math.min(1, Math.max(0, unit));
-    seek(u * clip.duration);
+    seek(unit);
     measureClear();
     resize();
     render();
