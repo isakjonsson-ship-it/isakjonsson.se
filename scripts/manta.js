@@ -1,8 +1,10 @@
 /* Dark-mode Bayer manta ray for the landing hero.
-   The fragment shader is the same source as experiments/bayer-manta-ray/index.html,
-   drawn on the same Bayer pixel grid. Lighting stays low-key — dark interior,
-   Fresnel rim, grazing shaft — so the ray emerges from #000 through Bayer dots.
-   Portrait uses the same horizontal glide, only closer; a short wide stage fits the whole ray. */
+   The raymarch matches experiments/bayer-manta-ray/index.html. Lighting stays
+   low-key — dark interior, Fresnel rim, grazing shaft — so the ray emerges
+   from #000 through Bayer dots. Portrait uses the same horizontal glide, only
+   closer; a short wide stage fits the whole ray.
+   The landing adds one block, glowReveal(), driven by the existing reveal
+   uniform. It does not change the ray, the light, or the camera. */
 (function () {
   "use strict";
 
@@ -217,6 +219,62 @@ float map(vec3 p){
   return sdRay(p);
 }
 
+// One-shot landing reveal. Kept in this function so a rebase of the raymarch
+// only has to keep the glowReveal(L) call at the end of main.
+// reveal >= 1 returns the resting monochrome frame, unchanged.
+vec3 ramp(float h){
+  return clamp(abs(mod(h * 6. + vec3(0., 4., 2.), 6.) - 3.) - 1., 0., 1.);
+}
+
+vec3 glowReveal(float L){
+  vec2 sp = gl_FragCoord.xy / r;
+  float lit = clamp(L, 0., 1.);
+  float on0 = step(b8(gl_FragCoord.xy) + .001, lit);
+  if (reveal >= 1.) return mix(paper, ink, on0);
+
+  // A bowed front climbs the frame. The crest leads, so the bright edge is an arc.
+  float bow = sin(sp.x * 3.14159) * .11;
+  float yv = sp.y - bow;
+  // Steady climb, so the arc is still on the ray through the middle of the intro.
+  float travel = clamp(reveal / .84, 0., 1.);
+  float front = mix(-.30, 1.46, travel);
+  float side = front - yv;
+
+  // Narrow crest, softer bloom. Peak stays under 1 so the Bayer cells still read.
+  float edge = exp(-side * side * 170.);
+  float bloom = exp(-side * side * 32.);
+  float wake = smoothstep(-.01, .04, side) * exp(-max(side, 0.) * 6.0);
+  float tint = 1. - smoothstep(.62, .90, reveal);
+  float cover = smoothstep(-.04, .22, side);
+  cover = mix(cover, 1., smoothstep(.68, .88, reveal));
+
+  float presence = mix(.70, 1., pow(max(sin(sp.x * 3.14159), 0.), .35));
+  float glowL = (edge * .34 + bloom * .30 + wake * .05) * tint * presence;
+  float tone = clamp(lit * cover + glowL, 0., 1.);
+
+  // Violet, magenta, pink, orange, red, with a little teal at the far left.
+  float along = clamp(sp.x, 0., 1.);
+  vec3 rgb = ramp(mix(.72, 1.04, along));
+  rgb = mix(vec3(.15, .70, .68), rgb, smoothstep(0., .12, along));
+  rgb = mix(rgb, vec3(1.), .16 * edge);
+
+  float colorAmt = smoothstep(.04, .48, glowL);
+  vec3 pigment = mix(ink, rgb, colorAmt);
+
+  // A one-cell shear on the hairline crest. Wider than that, Bayer
+  // neighbours invert and the band stops reading as one colour.
+  float fringe = smoothstep(.97, 1., edge) * tint;
+  float shift = fringe * 1.05;
+  float onG = step(b8(gl_FragCoord.xy) + .001, tone);
+  float onR = step(b8(gl_FragCoord.xy + vec2(shift, 0.)) + .001, tone);
+  float onB = step(b8(gl_FragCoord.xy + vec2(-shift, fringe * 1.5)) + .001, tone);
+  return vec3(
+    mix(paper.r, pigment.r, onR),
+    mix(paper.g, pigment.g, onG),
+    mix(paper.b, pigment.b, onB)
+  );
+}
+
 void main(){
   vec2 sp = gl_FragCoord.xy / r;
   vec2 uv = (gl_FragCoord.xy - .5 * r) / r.y;
@@ -296,11 +354,7 @@ void main(){
                   * (1. - smoothstep(clearTo.y, clearTo.y + .12, sp.y));
   L *= 1. - clearMask;
 
-  // radial reveal from the centre
-  L *= smoothstep(0., 1., reveal * 1.8 - length(uv) * .8);
-
-  float on = step(b8(gl_FragCoord.xy) + .001, clamp(L, 0., 1.));
-  gl_FragColor = vec4(mix(paper, ink, on), 1.);
+  gl_FragColor = vec4(glowReveal(L), 1.);
 }
 `;
 
@@ -360,6 +414,8 @@ void main(){
     let raf = 0;
     let revealStart = null;
     let introDone = false;
+    let plainFadeStarted = false;
+    const FADE_MS = 280;
 
     function signalIntro() {
       if (introDone) return;
@@ -406,10 +462,32 @@ void main(){
       return true;
     }
 
+    function prefersReduced() {
+      return !!(reduced && reduced.matches);
+    }
+
     function revealAt(now) {
-      if (reduced && reduced.matches) return 1;
+      // Reduced motion skips the sweep. Pin reveal so a later change of the
+      // preference cannot replay it; the intro runs once per page load.
+      if (prefersReduced()) {
+        if (revealStart === null) revealStart = now - REVEAL_MS;
+        return 1;
+      }
       if (revealStart === null) revealStart = now;
       return Math.min(1, (now - revealStart) / REVEAL_MS);
+    }
+
+    function plainFade() {
+      const t0 = performance.now();
+      function step(now) {
+        const u = Math.min(1, (now - t0) / FADE_MS);
+        const k = u * u * (3 - 2 * u);
+        canvas.style.opacity = String(k);
+        if (u < 1) requestAnimationFrame(step);
+        else signalIntro();
+      }
+      canvas.style.opacity = "0";
+      requestAnimationFrame(step);
     }
 
     function draw(now) {
@@ -427,7 +505,7 @@ void main(){
       gl.uniform1f(U.reveal, reveal);
       gl.uniform2f(U.clearTo, -1, -1);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
-      if (reveal >= 1) signalIntro();
+      if (reveal >= 1 && !prefersReduced()) signalIntro();
     }
 
     function tick(now) {
@@ -444,13 +522,28 @@ void main(){
 
     function start() {
       stop();
-      if ((reduced && reduced.matches) || document.visibilityState === "hidden") {
-        if (reduced && reduced.matches) {
+      if (document.visibilityState === "hidden") {
+        if (prefersReduced()) {
           frame = 0;
           draw();
         }
         return;
       }
+      if (prefersReduced()) {
+        frame = 0;
+        if (!plainFadeStarted && !introDone) {
+          plainFadeStarted = true;
+          canvas.style.opacity = "0";
+          draw();
+          plainFade();
+        } else {
+          canvas.style.opacity = "1";
+          draw();
+          signalIntro();
+        }
+        return;
+      }
+      canvas.style.opacity = "1";
       last = performance.now();
       raf = requestAnimationFrame(tick);
     }
