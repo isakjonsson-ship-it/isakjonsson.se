@@ -1,8 +1,10 @@
 /* Dark-mode Bayer manta ray for the landing hero.
-   The fragment shader is the same source as experiments/bayer-manta-ray/index.html,
-   drawn on the same Bayer pixel grid. Lighting stays low-key — dark interior,
-   Fresnel rim, grazing shaft — so the ray emerges from #000 through Bayer dots.
-   Portrait uses the same horizontal glide, only closer; a short wide stage fits the whole ray. */
+   The raymarch matches experiments/bayer-manta-ray/index.html. Lighting stays
+   low-key — dark interior, Fresnel rim, grazing shaft — so the ray emerges
+   from #000 through Bayer dots. Portrait uses the same horizontal glide, only
+   closer; a short wide stage fits the whole ray.
+   The landing adds one block, glowReveal(), driven by the existing reveal
+   uniform. It does not change the ray, the light, or the camera. */
 (function () {
   "use strict";
 
@@ -217,6 +219,57 @@ float map(vec3 p){
   return sdRay(p);
 }
 
+// One-shot landing reveal. Kept in this function so a rebase of the raymarch
+// only has to keep the glowReveal(L) call at the end of main.
+// reveal >= 1 returns the resting monochrome frame, unchanged.
+// Six flat colours, pulled toward the ink so the build stays quiet.
+vec3 pal(float i){
+  vec3 c = vec3(.36, .60, .56);
+  c = mix(c, vec3(.50, .38, .72), step(.5, i));
+  c = mix(c, vec3(.72, .36, .58), step(1.5, i));
+  c = mix(c, vec3(.78, .48, .54), step(2.5, i));
+  c = mix(c, vec3(.74, .34, .36), step(3.5, i));
+  c = mix(c, vec3(.78, .52, .34), step(4.5, i));
+  return c;
+}
+
+float revealMask(vec2 frag){
+  vec2 uv = (frag - .5 * r) / r.y;
+  return smoothstep(0., 1., reveal * 1.8 - length(uv) * .8);
+}
+
+vec3 glowReveal(float L){
+  float thr = b8(gl_FragCoord.xy);
+  float lit = clamp(L, 0., 1.);
+  if (reveal >= 1.) return mix(paper, ink, step(thr + .001, lit));
+
+  // The original radial build. A cell lights in colour when the mask
+  // first clears its threshold, then cools to ink as the build moves on.
+  float mask = revealMask(gl_FragCoord.xy);
+  float shown = lit * mask;
+  float on = step(thr + .001, shown);
+  float need = thr / max(lit, .02);
+  float extra = mask - need;
+  float cool = (1. - smoothstep(.48, .84, reveal)) * .42;
+  float coloured = on * step(extra, cool);
+
+  // Swatch from the cell's place in the grid. Low Bayer thresholds all sit
+  // on even coordinates, so the index is taken on a 2-cell step and still
+  // hits every colour as the first dots appear. No blend between swatches.
+  float idx = mod(floor(gl_FragCoord.x * .5) + floor(gl_FragCoord.y * .5), 6.);
+  vec3 pigment = mix(ink, pal(idx), coloured);
+
+  // One-cell shear of the mask, only on cells that are still in colour,
+  // and only where the build-up actually changes across that cell.
+  float onR = step(thr + .001, lit * revealMask(gl_FragCoord.xy + vec2(1.05, 0.)));
+  float onB = step(thr + .001, lit * revealMask(gl_FragCoord.xy + vec2(-1.05, 1.05)));
+  return vec3(
+    mix(paper.r, pigment.r, mix(on, onR, coloured)),
+    mix(paper.g, pigment.g, on),
+    mix(paper.b, pigment.b, mix(on, onB, coloured))
+  );
+}
+
 void main(){
   vec2 sp = gl_FragCoord.xy / r;
   vec2 uv = (gl_FragCoord.xy - .5 * r) / r.y;
@@ -296,11 +349,7 @@ void main(){
                   * (1. - smoothstep(clearTo.y, clearTo.y + .12, sp.y));
   L *= 1. - clearMask;
 
-  // radial reveal from the centre
-  L *= smoothstep(0., 1., reveal * 1.8 - length(uv) * .8);
-
-  float on = step(b8(gl_FragCoord.xy) + .001, clamp(L, 0., 1.));
-  gl_FragColor = vec4(mix(paper, ink, on), 1.);
+  gl_FragColor = vec4(glowReveal(L), 1.);
 }
 `;
 
@@ -360,6 +409,8 @@ void main(){
     let raf = 0;
     let revealStart = null;
     let introDone = false;
+    let plainFadeStarted = false;
+    const FADE_MS = 280;
 
     function signalIntro() {
       if (introDone) return;
@@ -406,10 +457,32 @@ void main(){
       return true;
     }
 
+    function prefersReduced() {
+      return !!(reduced && reduced.matches);
+    }
+
     function revealAt(now) {
-      if (reduced && reduced.matches) return 1;
+      // Reduced motion skips the sweep. Pin reveal so a later change of the
+      // preference cannot replay it; the intro runs once per page load.
+      if (prefersReduced()) {
+        if (revealStart === null) revealStart = now - REVEAL_MS;
+        return 1;
+      }
       if (revealStart === null) revealStart = now;
       return Math.min(1, (now - revealStart) / REVEAL_MS);
+    }
+
+    function plainFade() {
+      const t0 = performance.now();
+      function step(now) {
+        const u = Math.min(1, (now - t0) / FADE_MS);
+        const k = u * u * (3 - 2 * u);
+        canvas.style.opacity = String(k);
+        if (u < 1) requestAnimationFrame(step);
+        else signalIntro();
+      }
+      canvas.style.opacity = "0";
+      requestAnimationFrame(step);
     }
 
     function draw(now) {
@@ -427,7 +500,7 @@ void main(){
       gl.uniform1f(U.reveal, reveal);
       gl.uniform2f(U.clearTo, -1, -1);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
-      if (reveal >= 1) signalIntro();
+      if (reveal >= 1 && !prefersReduced()) signalIntro();
     }
 
     function tick(now) {
@@ -444,13 +517,28 @@ void main(){
 
     function start() {
       stop();
-      if ((reduced && reduced.matches) || document.visibilityState === "hidden") {
-        if (reduced && reduced.matches) {
+      if (document.visibilityState === "hidden") {
+        if (prefersReduced()) {
           frame = 0;
           draw();
         }
         return;
       }
+      if (prefersReduced()) {
+        frame = 0;
+        if (!plainFadeStarted && !introDone) {
+          plainFadeStarted = true;
+          canvas.style.opacity = "0";
+          draw();
+          plainFade();
+        } else {
+          canvas.style.opacity = "1";
+          draw();
+          signalIntro();
+        }
+        return;
+      }
+      canvas.style.opacity = "1";
       last = performance.now();
       raf = requestAnimationFrame(tick);
     }
