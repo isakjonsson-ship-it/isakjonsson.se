@@ -141,15 +141,6 @@ vec2 edges(float x){
   zb = mix(zb, zf - .11, blade * .7);
   float pinch = smoothstep(.88, 1., s);
   zb = mix(zb, zf, pinch);
-
-  // Open C: the notch interior is this circle, exact across the mouth.
-  // Just outside it, a short join into the sickle sits under the lobe root.
-  float Rn = .17;
-  float zc = .70;
-  float xCl = min(x, Rn - .0001);
-  float zArc = zc - sqrt(Rn * Rn - xCl * xCl);
-  float join = smoothstep(Rn, Rn * 1.45, x);
-  zf = mix(zArc, zf, join);
   return vec2(zf, zb);
 }
 
@@ -200,22 +191,19 @@ float disc(vec3 p){
   return body;
 }
 
-// Short thick paddles on the rim of the notch circle. They curl inward
-// and stop short. Inner edge stays on the circle, so the mouth is one arc.
+// Main's cephalic lobes: medium fins that taper forward and a little inward.
+// The root sits just inside this head so the same blend reads as one surface.
 float cephalic(vec3 p){
-  float x = abs(p.x);
-  vec2 c = vec2(0., .70);
-  float Ri = .17;
-  vec2 d = vec2(x, p.z) - c;
-  float a = atan(d.y, d.x);
-  float a0 = -.40;
-  float a1 = 1.02;
-  float ac = clamp(a, a0, a1);
-  float f = clamp((ac - a0) / (a1 - a0), 0., 1.);
-  float rad = mix(.092, .060, smoothstep(.05, .80, f));
-  float R = Ri + rad;
-  vec2 q = c + R * vec2(cos(ac), sin(ac));
-  return length(vec2(length(vec2(x, p.z) - q), p.y * 1.06)) - rad;
+  float d = 1e4;
+  for (int i = 0; i < 2; i++){
+    float sgn = i == 0 ? -1. : 1.;
+    vec3 q = p - vec3(sgn * .24, -.025, .56);
+    float z = clamp(q.z, 0., .38);
+    float f = z / .38;
+    vec3 c = vec3(sgn * (-.02 - .09 * f), -.03 - .08 * f * f, z);
+    d = min(d, length(q - c) - mix(.048, .02, f));
+  }
+  return d;
 }
 
 // Very thin, nearly straight, about one and a half body lengths.
@@ -231,12 +219,7 @@ float whip(vec3 p){
 
 float sdRay(vec3 p){
   float d = disc(p);
-  d = smin(d, cephalic(p), .05);
-  // Drop any bulge that crosses into the mouth, so the interior stays a circle.
-  vec2 rel = vec2(abs(p.x), p.z) - vec2(0., .70);
-  float ang = atan(rel.y, rel.x);
-  float mouth = smoothstep(-.95, -.40, ang);
-  d = mix(d, max(d, .17 - length(rel)), mouth);
+  d = smin(d, cephalic(p), .09);
   float w = whip(p);
   float along = 1. - smoothstep(-1.15, -.58, p.z);
   d = mix(smin(d, w, .06), min(d, w), along);
@@ -315,13 +298,13 @@ void main(){
   cu.x -= mix(.0, .04, smoothstep(.7, 1.3, aspect)) * (1. - strip) * (1. - portrait);
   cu.y -= mix(.0, .05, smoothstep(.7, 1.3, aspect)) * (1. - strip) * (1. - portrait);
 
-  // Elevated 3/4, about 24° higher than the old low side view, so the
-  // dorsal surface of both wings reads. Portrait only comes closer.
+  // Same elevated 3/4. A longer lens and a closer camera, portrait closer
+  // still, so the ray fills the frame. The angle does not change.
   // The banner looks down a little more so the whole planform fits the strip.
-  float focal = 1.28;
+  float focal = 1.42;
   float elev = .78;
   float az = -1.0;
-  float dist = mix(4.95, 11.6, portrait);
+  float dist = mix(3.85, 5.55, portrait);
   focal = mix(focal, 1.18, strip);
   elev = mix(elev, .92, strip);
   az = mix(az, -.5, strip);
