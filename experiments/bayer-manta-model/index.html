@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bayer Manta Model — isakjonsson.se</title>
+<meta name="description" content="Skinned manta ray, shaded and dithered with the same 1-bit 8x8 Bayer as the raymarched manta.">
+<meta name="theme-color" content="#17181a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%2317181a'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@500;600&display=swap">
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+  }
+}
+</script>
+<style>
+  :root {
+    color-scheme: dark;
+    --paper: #17181a;
+    --ink: #efe9dc;
+    --frame: #2a2c2f;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    height: 100%;
+    background: var(--frame);
+    color: var(--ink);
+  }
+  body {
+    min-height: 100dvh;
+    padding: clamp(8px, 1.6vw, 18px);
+    font-family: "IBM Plex Sans", sans-serif;
+    font-synthesis: none;
+  }
+  .stage {
+    position: relative;
+    height: calc(100dvh - 2 * clamp(8px, 1.6vw, 18px));
+    border-radius: 18px;
+    overflow: hidden;
+    background: var(--paper);
+    color: var(--ink);
+  }
+  canvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: block;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+  }
+  .corner {
+    position: absolute;
+    margin: 0;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    line-height: 1.2;
+  }
+  .tl {
+    top: clamp(14px, 2.4vw, 26px);
+    left: clamp(14px, 2.4vw, 26px);
+    text-shadow: 0 0 3px var(--paper), 0 0 3px var(--paper), 0 0 6px var(--paper);
+  }
+  .bl {
+    bottom: clamp(14px, 2.4vw, 26px);
+    left: clamp(14px, 2.4vw, 26px);
+    right: clamp(14px, 2.4vw, 26px);
+    max-width: 36em;
+  }
+  .bl h1 {
+    margin: 0;
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    line-height: 0.92;
+    font-size: clamp(34px, 7vw, 84px);
+  }
+  .tech {
+    margin: 10px 0 0;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    opacity: 0.75;
+  }
+  .credit {
+    margin: 8px 0 0;
+    max-width: 34em;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+    line-height: 1.35;
+    opacity: 0.72;
+  }
+  .credit a {
+    color: inherit;
+    text-underline-offset: 2px;
+  }
+  .credit a:hover { opacity: 1; }
+  .credit a:focus-visible {
+    outline: 1px solid var(--ink);
+    outline-offset: 2px;
+  }
+  .status {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    margin: 0;
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+  }
+  .status[hidden] { display: none; }
+</style>
+</head>
+<body>
+<main class="stage" id="stage">
+  <canvas id="gl" aria-hidden="true"></canvas>
+  <p class="corner tl">isakjonsson.se</p>
+  <div class="corner bl" id="heading">
+    <h1>Bayer<br>Manta Model</h1>
+    <p class="tech">1-bit · 8x8 Bayer · skinned</p>
+    <p class="credit">
+      <a href="https://sketchfab.com/3d-models/model-84a-manta-ray-feeding-7dfe925693d24f7395ea8166c3de042c">Model 84A</a>
+      by <a href="https://sketchfab.com/DigitalLife3D">DigitalLife3D</a>
+      · <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a>
+    </p>
+  </div>
+  <p class="status" id="status" role="status">Laddar modell</p>
+</main>
+<script type="module" src="./manta-model.js"></script>
+</body>
+</html>
