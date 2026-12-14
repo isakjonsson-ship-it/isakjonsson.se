@@ -263,6 +263,59 @@ legend {
   color: var(--muted);
 }
 
+.fold legend {
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+}
+
+.fold.is-open legend { margin-bottom: 8px; }
+
+.fold-hit {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 28px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: 600 11px/1 "IBM Plex Sans", sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-align: left;
+}
+
+.fold-hit .chevron { width: 12px; height: 12px; }
+
+.fold.is-open .fold-hit .chevron { transform: rotate(180deg); }
+
+.fold-hit:focus-visible {
+  outline: 1px solid var(--field);
+  outline-offset: 3px;
+}
+
+.reset-form {
+  display: block;
+  width: 100%;
+  min-height: 36px;
+  margin: 2px 0 6px;
+  padding: 0 10px;
+  border: 1px solid var(--field);
+  background: transparent;
+  color: var(--field);
+  font: 600 13px/1 "IBM Plex Sans", sans-serif;
+  letter-spacing: -0.011em;
+}
+
+.reset-form:focus-visible {
+  outline: 1px solid var(--field);
+  outline-offset: 3px;
+}
+
 .sublabel {
   margin: 10px 0 6px;
   font: 500 13px/1.2 "IBM Plex Sans", sans-serif;
@@ -536,6 +589,13 @@ input[type="color"]:focus-visible {
     background: var(--field);
     color: var(--cream);
     box-shadow: inset 0 0 0 1px var(--cream);
+  }
+
+  .fold-hit:hover { color: var(--field); }
+
+  .reset-form:hover {
+    background: var(--field);
+    color: var(--cream);
   }
 }
 

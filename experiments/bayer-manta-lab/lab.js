@@ -6,7 +6,14 @@
   var ORDER = [
     "cell", "bayer", "dither", "paper", "ink", "frame",
     "contrast", "gamma", "keyAz", "keyEl", "key", "floor", "rim", "rimPow",
-    "shaft", "haze", "exposure", "distance", "speed", "paused"
+    "shaft", "haze", "exposure", "distance", "speed", "paused",
+    "span", "sweep", "tip", "wing", "disc", "wave", "waveLen",
+    "lobe", "curl", "width", "length", "tail", "whip", "anhedral"
+  ];
+
+  var FORM_KEYS = [
+    "span", "sweep", "tip", "wing", "disc", "wave", "waveLen",
+    "lobe", "curl", "width", "length", "tail", "whip", "anhedral"
   ];
 
   var RANGES = {
@@ -23,7 +30,21 @@
     haze: [0, 2.5, 0.01],
     exposure: [0.3, 2.4, 0.01],
     distance: [0.62, 1.85, 0.01],
-    speed: [0, 2, 0.01]
+    speed: [0, 2, 0.01],
+    span: [0.78, 1.28, 0.01],
+    sweep: [0.55, 1.35, 0.01],
+    tip: [0.65, 1.65, 0.01],
+    wing: [0.55, 1.7, 0.01],
+    disc: [0.6, 1.65, 0.01],
+    wave: [0, 1.35, 0.01],
+    waveLen: [0.7, 1.7, 0.01],
+    lobe: [0.55, 1.55, 0.01],
+    curl: [0, 1.7, 0.01],
+    width: [0.72, 1.4, 0.01],
+    length: [0.75, 1.35, 0.01],
+    tail: [0.4, 1.4, 0.01],
+    whip: [0.55, 1.7, 0.01],
+    anhedral: [0.2, 1.55, 0.01]
   };
 
   var DEFAULTS = {
@@ -46,7 +67,21 @@
     exposure: 1,
     distance: 1,
     speed: 1,
-    paused: false
+    paused: false,
+    span: 1,
+    sweep: 1,
+    tip: 1,
+    wing: 1,
+    disc: 1,
+    wave: 1,
+    waveLen: 1,
+    lobe: 1,
+    curl: 1,
+    width: 1,
+    length: 1,
+    tail: 1,
+    whip: 1,
+    anhedral: 1
   };
 
   var PRESETS = {
@@ -298,6 +333,22 @@
     ORDER.forEach(function (k) { state[k] = DEFAULTS[k]; });
     syncControls();
     writeHash();
+  });
+
+  document.getElementById("reset-form").addEventListener("click", function () {
+    FORM_KEYS.forEach(function (k) { state[k] = DEFAULTS[k]; });
+    FORM_KEYS.forEach(setVal);
+    writeHash();
+  });
+
+  var formToggle = document.getElementById("form-toggle");
+  var formSliders = document.getElementById("form-sliders");
+  var formFold = document.getElementById("form-fold");
+  formToggle.addEventListener("click", function () {
+    var next = formToggle.getAttribute("aria-expanded") !== "true";
+    formToggle.setAttribute("aria-expanded", next ? "true" : "false");
+    formSliders.hidden = !next;
+    formFold.classList.toggle("is-open", next);
   });
 
   var copyStatus = document.getElementById("copy-status");

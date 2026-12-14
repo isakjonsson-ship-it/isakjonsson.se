@@ -45,6 +45,21 @@ uniform float uShaft;
 uniform float uHaze;
 uniform vec3  uKeyDir;
 uniform float uDist;
+uniform float uForm;     // 1 only while a form slider leaves the landing ray
+uniform float uSpan;
+uniform float uSweep;
+uniform float uTip;
+uniform float uWing;
+uniform float uDisc;
+uniform float uWave;
+uniform float uWaveLen;
+uniform float uLobe;
+uniform float uCurl;
+uniform float uWidth;
+uniform float uLength;
+uniform float uTail;
+uniform float uWhip;
+uniform float uAnhedral;
 
 mat2 rot(float a){ float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
 
@@ -68,6 +83,7 @@ float sdEllipsoid(vec3 p, vec3 rad){
 // The leading edge carries the roots of the cephalic lobes and a mouth notch.
 #define TIP 2.08
 #define RATE .64
+
 vec2 edges(float x){
   float s = clamp(x / TIP, 0., 1.);
   float zf = mix(.74, -.58, pow(s, 1.32));
@@ -92,6 +108,48 @@ float planform(vec2 p){
   vec2 e = edges(x);
   float dx = .02;
   vec2 e1 = edges(min(x + dx, TIP));
+  float dzf = (e1.x - e.x) / dx;
+  float dzb = (e1.y - e.y) / dx;
+  float dF = (p.y - e.x) / sqrt(1. + dzf * dzf);
+  float dB = (e.y - p.y) / sqrt(1. + dzb * dzb);
+  return max(dF, dB);
+}
+
+// Sculpted planform. Only called while a form slider is off the landing ray.
+float formTip(){ return TIP * clamp(uSpan, .78, 1.28); }
+
+vec2 edgesF(float x){
+  float tip = formTip();
+  float s = clamp(x / tip, 0., 1.);
+  float zf = mix(.74, -.58, pow(s, 1.32 * clamp(uTip, .65, 1.65)));
+  float zb = mix(-.56, -1.05, pow(s, 1.5));
+  float sweepT = clamp(1. - clamp(uSweep, .55, 1.35), -.45, .75);
+  zf = mix(zf, zb + .1, sweepT);
+  float midE = (zf + zb) * .5;
+  float halfC = max((zf - zb) * .5 * clamp(uLength, .75, 1.35), .05);
+  zf = midE + halfC;
+  zb = midE - halfC;
+  float u = (x - .28) / .155;
+  float lobe = exp(-u * u);
+  zf += .22 * lobe;
+  zf -= .12 * exp(-x * x * 16.);
+  float mid = (zf + zb) * .5;
+  float pinch = smoothstep(clamp(.36 * clamp(uWidth, .72, 1.4), .2, .72), 1., s);
+  pinch *= pinch;
+  float k = pinch * .92;
+  return vec2(mix(zf, mid, k), mix(zb, mid, k));
+}
+
+float planformF(vec2 p){
+  float tip = formTip();
+  float x = abs(p.x);
+  if (x > tip){
+    vec2 e = edgesF(tip);
+    return length(vec2(x - tip, p.y - (e.x + e.y) * .5));
+  }
+  vec2 e = edgesF(x);
+  float dx = .02;
+  vec2 e1 = edgesF(min(x + dx, tip));
   float dzf = (e1.x - e.x) / dx;
   float dzb = (e1.y - e.y) / dx;
   float dF = (p.y - e.x) / sqrt(1. + dzf * dzf);
@@ -143,6 +201,40 @@ float dorsal(vec3 p){
   return sdEllipsoid(q, vec3(.03, .13, .24));
 }
 
+float discF(vec3 p){
+  float tip = formTip();
+  float x = abs(p.x);
+  float d2 = planformF(p.xz);
+  float depth = clamp(-d2, 0., 1.);
+  vec2 e = edgesF(min(x, tip));
+  float chord = clamp((e.x - p.z) / max(e.x - e.y, .05), 0., 1.);
+  float xw = x / clamp(uWidth, .72, 1.4);
+  float central = exp(-.85 * xw * xw);
+  float discT = clamp(uDisc, .6, 1.65);
+  float wingT = clamp(uWing, .55, 1.7);
+  float halfT = discT * (.011 + wingT * .10 * smoothstep(0., .1, depth) * (.18 + .82 * central));
+  float arch = sin(chord * 3.1416) * (.03 + .034 * central);
+  float leDrop = exp(-chord * 8.5) * .045;
+  float midY = arch - leDrop;
+  float keel = exp(-34. * xw * xw) * smoothstep(.62, .0, p.z) * smoothstep(-1.05, -.2, p.z);
+  float leRound = exp(-chord * chord * 11.) * .03;
+  float fold = (x - .48) * 2.5;
+  float shoulder = exp(-fold * fold) * smoothstep(.12, .48, depth);
+  float top = halfT + keel * .1 + leRound - shoulder * .045;
+  float bellyArch = exp(-3. * xw * xw) * sin(chord * 3.1416);
+  float bot = halfT * .72 + bellyArch * .022;
+  float py = p.y - midY;
+  float dV = max(py - top, -py - bot);
+  vec2 w = vec2(d2, dV);
+  float body = min(max(w.x, w.y), 0.) + length(max(w, 0.));
+  float gills = exp(-2.5 * xw * xw)
+              * smoothstep(.18, -.06, p.z)
+              * smoothstep(-.82, -.28, p.z)
+              * smoothstep(.02, -.08, py);
+  body += sin((p.z + .16) * 23.) * .012 * gills;
+  return body;
+}
+
 // Cephalic lobes: long enough to frame the mouth, short enough to stay fins.
 float cephalic(vec3 p){
   float d = 1e4;
@@ -153,6 +245,25 @@ float cephalic(vec3 p){
     float f = z / .38;
     vec3 c = vec3(sgn * (-.02 - .09 * f), -.03 - .08 * f * f, z);
     d = min(d, length(q - c) - mix(.048, .02, f));
+  }
+  return d;
+}
+
+float cephalicF(vec3 p){
+  float lobe = clamp(uLobe, .55, 1.55);
+  float curl = clamp(uCurl, 0., 1.7);
+  float spread = .24 * clamp(uWidth, .72, 1.4);
+  float headZ = .68 * clamp(uLength, .75, 1.35);
+  float lobeLen = .38 * lobe;
+  float d = 1e4;
+  for (int i = 0; i < 2; i++){
+    float sgn = i == 0 ? -1. : 1.;
+    vec3 q = p - vec3(sgn * spread, -.025, headZ);
+    float z = clamp(q.z, 0., lobeLen);
+    float f = z / max(lobeLen, .08);
+    vec3 c = vec3(sgn * (-.02 - .09 * f * curl), -.03 - .08 * f * f * curl, z);
+    float rad = max(mix(.048, .02, f) * lobe, .012);
+    d = min(d, length(q - c) - rad);
   }
   return d;
 }
@@ -170,7 +281,27 @@ float whip(vec3 p){
   return length(p - vec3(wx, wy - .02 * f, z)) - rad;
 }
 
+float whipF(vec3 p){
+  float z0 = -.48;
+  float z1 = z0 + (-3.65 - z0) * clamp(uTail, .4, 1.4);
+  float thick = clamp(uWhip, .55, 1.7);
+  float z = clamp(p.z, z1, z0);
+  float f = clamp((z0 - z) / max(z0 - z1, .2), 0., 1.);
+  float env = smoothstep(.03, .24, f);
+  float wy = sin(f * 3.4 - t * RATE * .62 - 1.15) * .34 * env * f;
+  float wx = sin(f * 1.7 - t * .24 + .6) * .14 * f * f;
+  float rad = max(mix(.052, .016, pow(f, .72)) * thick, .01);
+  return length(p - vec3(wx, wy - .02 * f, z)) - rad;
+}
+
 float sdRay(vec3 p){
+  if (uForm > .5) {
+    float d = discF(p);
+    d = smin(d, dorsal(p), .1);
+    d = smin(d, cephalicF(p), .09);
+    d = smin(d, whipF(p), .09);
+    return d;
+  }
   float d = disc(p);
   d = smin(d, dorsal(p), .1);
   d = smin(d, cephalic(p), .09);
@@ -207,6 +338,31 @@ float map(vec3 p){
   p.xz = rot(yaw) * p.xz;
   p.xy = rot(roll) * p.xy;
   p.yz = rot(pitch) * p.yz;
+
+  if (uForm > .5) {
+    float tipS = formTip();
+    float u = clamp(abs(p.x) / tipS, 0., 1.);
+    p.y += .38 * clamp(uAnhedral, .2, 1.55) * u * u;
+    p.y -= u * u * clamp(p.z + .08, -.45, .65) * .26;
+    float env = smoothstep(.04, .38, u);
+    float env2 = env * env;
+    float tip = smoothstep(.52, 1., u);
+    float freq = clamp(uWaveLen, .7, 1.7);
+    float phase = u * (2.85 / freq) - p.z * (.95 / freq) - t * RATE;
+    float flap = sin(phase) * .82 + sin(phase * 2. + 1.15) * .18;
+    float amp = clamp(uWave, 0., 1.35);
+    p.y -= flap * .82 * env2 * amp;
+    p.z += flap * .18 * env2 * amp;
+    p.y -= cos(phase) * clamp(-p.z, 0., .75) * .11 * env * amp;
+    float ang = sin(phase - 1.1) * .78 * tip * tip * amp;
+    float piv = mix(.08, -.62, u);
+    float c = cos(ang), s = sin(ang);
+    float y = p.y;
+    float z = p.z - piv;
+    p.y = y * c - z * s;
+    p.z = piv + y * s + z * c;
+    return sdRay(p);
+  }
 
   float u = clamp(abs(p.x) / TIP, 0., 1.);
   p.y += .38 * u * u;                                              // resting anhedral
@@ -277,7 +433,12 @@ void main(){
   for (int i = 0; i < 128; i++){
     float h = map(ro + rd * d);
     if (h < .0015){ hit = 1.; break; }
-    d += max(h, .0008) * .45;
+    if (uForm > .5) {
+      float rel = clamp(uWave, 0., 1.35) / max(clamp(uWaveLen, .7, 1.7), .7) / max(clamp(uSpan, .78, 1.28), .78);
+      d += max(h, .0008) * (.45 / max(rel, 1.));
+    } else {
+      d += max(h, .0008) * .45;
+    }
     if (d > dist + 14.) break;
   }
 
@@ -369,6 +530,16 @@ void main(){
         || num(live.keyEl, KEY_EL) !== KEY_EL;
     }
 
+    var FORM_KEYS = ["span", "sweep", "tip", "wing", "disc", "wave", "waveLen", "lobe", "curl", "width", "length", "tail", "whip", "anhedral"];
+
+    function formTuned() {
+      if (!live) return false;
+      for (var i = 0; i < FORM_KEYS.length; i++) {
+        if (num(live[FORM_KEYS[i]], 1) !== 1) return true;
+      }
+      return false;
+    }
+
     function keyDir() {
       if (!live || (num(live.keyAz, KEY_AZ) === KEY_AZ && num(live.keyEl, KEY_EL) === KEY_EL)) return KEY0;
       const az = live.keyAz * Math.PI / 180;
@@ -425,7 +596,9 @@ void main(){
     const U = {};
     ["t", "r", "m", "paper", "ink", "reveal", "clearTo",
       "uLive", "uBayer", "uDither", "uContrast", "uGamma", "uExposure",
-      "uFloor", "uKey", "uRim", "uRimPow", "uShaft", "uHaze", "uKeyDir", "uDist"
+      "uFloor", "uKey", "uRim", "uRimPow", "uShaft", "uHaze", "uKeyDir", "uDist",
+      "uForm", "uSpan", "uSweep", "uTip", "uWing", "uDisc", "uWave", "uWaveLen",
+      "uLobe", "uCurl", "uWidth", "uLength", "uTail", "uWhip", "uAnhedral"
     ].forEach(function (name) {
       U[name] = gl.getUniformLocation(prog, name);
     });
@@ -542,6 +715,22 @@ void main(){
       gl.uniform1f(U.uHaze, live ? num(live.haze, 1) : 1);
       gl.uniform3f(U.uKeyDir, kd[0], kd[1], kd[2]);
       gl.uniform1f(U.uDist, live ? num(live.distance, 1) : 1);
+      var formed = formTuned();
+      gl.uniform1f(U.uForm, formed ? 1 : 0);
+      gl.uniform1f(U.uSpan, live ? num(live.span, 1) : 1);
+      gl.uniform1f(U.uSweep, live ? num(live.sweep, 1) : 1);
+      gl.uniform1f(U.uTip, live ? num(live.tip, 1) : 1);
+      gl.uniform1f(U.uWing, live ? num(live.wing, 1) : 1);
+      gl.uniform1f(U.uDisc, live ? num(live.disc, 1) : 1);
+      gl.uniform1f(U.uWave, live ? num(live.wave, 1) : 1);
+      gl.uniform1f(U.uWaveLen, live ? num(live.waveLen, 1) : 1);
+      gl.uniform1f(U.uLobe, live ? num(live.lobe, 1) : 1);
+      gl.uniform1f(U.uCurl, live ? num(live.curl, 1) : 1);
+      gl.uniform1f(U.uWidth, live ? num(live.width, 1) : 1);
+      gl.uniform1f(U.uLength, live ? num(live.length, 1) : 1);
+      gl.uniform1f(U.uTail, live ? num(live.tail, 1) : 1);
+      gl.uniform1f(U.uWhip, live ? num(live.whip, 1) : 1);
+      gl.uniform1f(U.uAnhedral, live ? num(live.anhedral, 1) : 1);
       const reveal = revealAt(now);
       gl.uniform1f(U.reveal, reveal);
       gl.uniform2f(U.clearTo, -1, -1);
