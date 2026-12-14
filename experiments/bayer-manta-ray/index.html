@@ -122,9 +122,9 @@ float sdEllipsoid(vec3 p, vec3 rad){
 }
 
 // Wing planform in the xz plane. +z is the head.
-// Deep swept crescents: convex leading edge, concave trailing edge,
-// sharp tip hooked slightly back. Span is about 1.8 body lengths.
-#define TIP 1.40
+// Slender sickles: convex leading edge to a fine point, deep concave
+// trailing edge. Span is about twice the body length.
+#define TIP 1.38
 #define RATE .64
 float bez(float a, float b, float c, float t){
   float u = 1. - t;
@@ -132,10 +132,14 @@ float bez(float a, float b, float c, float t){
 }
 vec2 edges(float x){
   float s = clamp(x / TIP, 0., 1.);
-  float zf = bez(.82, .62, -1.05, s);          // convex leading sweep
-  float zb = bez(-.58, .25, -1.05, s);         // deep concave trailing arc, tip hooked aft
-  float gap = .045 * (1. - smoothstep(.9, 1., s));
-  zb = min(zb, zf - gap);
+  float zf = bez(.68, .46, -1.08, s);
+  float zb = bez(-.58, .22, -1.08, s);
+  // Hold a slender blade through the outer wing, then close to one point
+  // so the tip cannot split into streaks.
+  float blade = smoothstep(.5, .9, s);
+  zb = mix(zb, zf - .11, blade * .7);
+  float pinch = smoothstep(.88, 1., s);
+  zb = mix(zb, zf, pinch);
   return vec2(zf, zb);
 }
 
@@ -165,18 +169,19 @@ float disc(vec3 p){
   float chord = clamp((e.x - p.z) / max(e.x - e.y, .05), 0., 1.);
   float central = exp(-.85 * x * x);
 
-  float halfT = .011 + .10 * smoothstep(0., .1, depth) * (.18 + .82 * central);
-  float arch = sin(chord * 3.1416) * (.03 + .034 * central);
-  float leDrop = exp(-chord * 8.5) * .045;
+  float halfT = .016 + .07 * smoothstep(0., .12, depth) * (.3 + .7 * central);
+  // The outer blade stays thick enough to read as one fin, then thins at the point.
+  halfT = max(halfT, .024);
+  halfT *= mix(1., .4, smoothstep(.93, 1., x / TIP));
+  float arch = sin(chord * 3.1416) * (.025 + .028 * central);
+  float leDrop = exp(-chord * 8.5) * .04;
   float midY = arch - leDrop;
 
-  float keel = exp(-34. * x * x) * smoothstep(.62, .0, p.z) * smoothstep(-1.05, -.2, p.z);
-  float leRound = exp(-chord * chord * 11.) * .03;
-  float fold = (x - .48) * 2.5;
-  float shoulder = exp(-fold * fold) * smoothstep(.12, .48, depth);
-  float top = halfT + keel * .1 + leRound - shoulder * .045;
+  float keel = exp(-28. * x * x) * (1. - smoothstep(.05, .55, p.z)) * smoothstep(-.9, -.15, p.z);
+  float leRound = exp(-chord * chord * 10.) * .028;
+  float top = halfT + keel * .07 + leRound;
   float bellyArch = exp(-3. * x * x) * sin(chord * 3.1416);
-  float bot = halfT * .72 + bellyArch * .022;
+  float bot = halfT * .7 + bellyArch * .018;
 
   float py = p.y - midY;
   float dV = max(py - top, -py - bot);
@@ -185,57 +190,39 @@ float disc(vec3 p){
   return body;
 }
 
-// Low dorsal fin, raked back onto the tail base.
-float dorsal(vec3 p){
-  vec3 q = p - vec3(0., .16, -.42);
-  q.yz = rot(-.75) * q.yz;
-  return sdEllipsoid(q, vec3(.03, .12, .22));
-}
-
-// Two small rounded pelvic lobes beside the tail base.
-float pelvic(vec3 p){
-  float d = 1e4;
-  for (int i = 0; i < 2; i++){
-    float sgn = i == 0 ? -1. : 1.;
-    vec3 q = p - vec3(sgn * .22, -.01, -.50);
-    d = min(d, sdEllipsoid(q, vec3(.16, .035, .14)));
-  }
-  return d;
-}
-
-// Cephalic lobes: long enough to frame the mouth, short enough to stay fins.
+// Two horns that curl forward and inward until they nearly close a ring.
 float cephalic(vec3 p){
-  float d = 1e4;
-  for (int i = 0; i < 2; i++){
-    float sgn = i == 0 ? -1. : 1.;
-    vec3 q = p - vec3(sgn * .24, -.02, .70);
-    float z = clamp(q.z, 0., .38);
-    float f = z / .38;
-    vec3 c = vec3(sgn * (-.02 - .09 * f), -.03 - .08 * f * f, z);
-    d = min(d, length(q - c) - mix(.048, .02, f));
-  }
-  return d;
+  float x = abs(p.x);
+  vec2 c = vec2(.03, .78);
+  float R = .26;
+  vec2 d = vec2(x, p.z) - c;
+  float a = atan(d.y, d.x);
+  float a0 = -1.15;
+  float a1 = 1.42;
+  float ac = clamp(a, a0, a1);
+  vec2 q = c + R * vec2(cos(ac), sin(ac));
+  float f = clamp((ac - a0) / (a1 - a0), 0., 1.);
+  float rad = mix(.058, .026, smoothstep(.15, 1., f));
+  return length(vec2(length(vec2(x, p.z) - q), (p.y + .005) * 1.15)) - rad;
 }
 
-// Thin tail, about one body length, tapering to a point. Gentle curve.
+// Very thin, nearly straight, about one and a half body lengths.
 float whip(vec3 p){
-  float z0 = -.52;
-  float z1 = -2.10;
+  float z0 = -.55;
+  float z1 = -2.55;
   float z = clamp(p.z, z1, z0);
   float f = clamp((z0 - z) / (z0 - z1), 0., 1.);
-  float env = smoothstep(.04, .22, f);
-  float wy = sin(f * 2.4 - t * RATE * .45 - .6) * .16 * env * f;
-  float wx = sin(f * 1.3 - t * .18 + .4) * .05 * f * f;
-  float rad = mix(.026, .004, pow(f, .7));
-  return length(p - vec3(wx, wy - .01 * f, z)) - rad;
+  float wy = sin(f * 1.1) * .035 * f;
+  float rad = mix(.018, .0032, pow(f, .75));
+  return length(p - vec3(0., wy, z)) - rad;
 }
 
 float sdRay(vec3 p){
   float d = disc(p);
-  d = smin(d, dorsal(p), .1);
-  d = smin(d, pelvic(p), .12);
-  d = smin(d, cephalic(p), .09);
-  d = smin(d, whip(p), .08);
+  d = smin(d, cephalic(p), .07);
+  float w = whip(p);
+  float along = 1. - smoothstep(-1.15, -.58, p.z);
+  d = mix(smin(d, w, .06), min(d, w), along);
   return d;
 }
 
@@ -270,21 +257,28 @@ float map(vec3 p){
   p.yz = rot(pitch) * p.yz;
 
   float u = clamp(abs(p.x) / TIP, 0., 1.);
-  p.y += .38 * u * u;                                              // resting anhedral
-  p.y -= u * u * clamp(p.z + .08, -.45, .65) * .26;                // washout twist
+  p.y += .22 * u * u;                                              // slight resting anhedral
+  float wash = u * u * (1. - smoothstep(.78, 1., u));
+  p.y -= wash * clamp(p.z + .08, -.45, .65) * .18;
 
   // Same vertical travel as the old stroke. The wave runs from the
-  // leading edge back along the chord; the tips lag a little.
+  // leading edge back along the chord; the tips lag a little, and the
+  // point itself moves as one piece so the tip stays a clean curve.
   float env = smoothstep(.04, .38, u);
   float env2 = env * env;
   vec2 ew = edges(min(abs(p.x), TIP));
-  float chord = clamp((ew.x - p.z) / max(ew.x - ew.y, .08), 0., 1.);
-  float phase = -t * RATE - chord * 1.15 - u * .7;
+  float chordLen = max(ew.x - ew.y, .08);
+  float chord = clamp((ew.x - p.z) / chordLen, 0., 1.);
+  // A short outer blade stays in one piece. The front-to-back wave
+  // lives where the wing is broad.
+  float broad = smoothstep(.14, .5, chordLen);
+  float phase = -t * RATE - chord * 1.05 * broad - u * .55;
   float flap = sin(phase) * .82 + sin(phase * 2. + 1.15) * .18;
+  float flex = 1. - smoothstep(.58, .9, u);
 
   p.y -= flap * .82 * env2;
-  p.z += flap * .18 * env2;
-  p.y -= cos(phase) * chord * .11 * env;                           // trailing edge follows
+  p.z += flap * .14 * env2 * flex;
+  p.y -= cos(phase) * chord * .09 * env * flex;
 
   return sdRay(p);
 }
