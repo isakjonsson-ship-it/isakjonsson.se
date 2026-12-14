@@ -122,31 +122,34 @@ float sdEllipsoid(vec3 p, vec3 rad){
 }
 
 // Wing planform in the xz plane. +z is the head.
-// Wide crescent: wings point mostly outward. The leading edge hollows
-// just outboard of the head, then runs to a point that hooks back.
-// The trailing edge is a deep concave arc into that point.
-#define TIP 1.46
+// Slender sickles, opened a little from the swept V so the planform
+// eases toward a crescent. Convex leading edge to a fine point, deep
+// concave trailing edge, narrow at the tip. Same fin length as the V.
+#define TIP 1.52
 #define RATE .64
+float bez(float a, float b, float c, float t){
+  float u = 1. - t;
+  return u * u * a + 2. * u * t * b + t * t * c;
+}
 vec2 edges(float x){
   float s = clamp(x / TIP, 0., 1.);
-  float zf = mix(.58, -.10, pow(s, 1.2));
-  float ds = (s - .15) / .10;
-  zf -= .08 * exp(-ds * ds);
-  float hook = smoothstep(.84, 1., s);
-  zf -= .20 * hook;
+  float zf = bez(.68, .48, -.88, s);
+  float zb = bez(-.58, .20, -.88, s);
+  // Hold a slender blade through the outer wing, then close to one point
+  // so the tip cannot split into streaks.
+  float blade = smoothstep(.5, .9, s);
+  zb = mix(zb, zf - .11, blade * .7);
+  float pinch = smoothstep(.88, 1., s);
+  zb = mix(zb, zf, pinch);
 
-  float zb = mix(-.57, -.04, smoothstep(0., .58, s));
-  float blade = mix(.14, .045, smoothstep(.35, .9, s));
-  zb = min(zb, zf - blade);
-  zb = mix(zb, zf, smoothstep(.88, 1., s));
-
-  // Round bite taken out of the front: the inside of the open C.
-  float Rn = .18;
-  float zc = .48;
+  // Open C: the notch interior is this circle, exact across the mouth.
+  // Just outside it, a short join into the sickle sits under the lobe root.
+  float Rn = .17;
+  float zc = .70;
   float xCl = min(x, Rn - .0001);
   float zArc = zc - sqrt(Rn * Rn - xCl * xCl);
-  float bite = 1. - smoothstep(Rn * .45, Rn * 1.05, x);
-  zf = mix(zf, min(zf, zArc), bite);
+  float join = smoothstep(Rn, Rn * 1.45, x);
+  zf = mix(zArc, zf, join);
   return vec2(zf, zb);
 }
 
@@ -197,23 +200,22 @@ float disc(vec3 p){
   return body;
 }
 
-// Short thick paddles on the rim of the notch. They curl inward and
-// stop short, so the snout stays an open C. The gap between the blunt
-// tips is about two fifths of the notch diameter.
+// Short thick paddles on the rim of the notch circle. They curl inward
+// and stop short. Inner edge stays on the circle, so the mouth is one arc.
 float cephalic(vec3 p){
   float x = abs(p.x);
-  vec2 c = vec2(0., .48);
-  float Ri = .18;
+  vec2 c = vec2(0., .70);
+  float Ri = .17;
   vec2 d = vec2(x, p.z) - c;
   float a = atan(d.y, d.x);
-  float a0 = -.15;
-  float a1 = .98;
+  float a0 = -.40;
+  float a1 = 1.02;
   float ac = clamp(a, a0, a1);
   float f = clamp((ac - a0) / (a1 - a0), 0., 1.);
-  float rad = mix(.105, .064, smoothstep(0., .75, f));
+  float rad = mix(.092, .060, smoothstep(.05, .80, f));
   float R = Ri + rad;
   vec2 q = c + R * vec2(cos(ac), sin(ac));
-  return length(vec2(length(vec2(x, p.z) - q), p.y * 1.08)) - rad;
+  return length(vec2(length(vec2(x, p.z) - q), p.y * 1.06)) - rad;
 }
 
 // Very thin, nearly straight, about one and a half body lengths.
@@ -229,7 +231,12 @@ float whip(vec3 p){
 
 float sdRay(vec3 p){
   float d = disc(p);
-  d = smin(d, cephalic(p), .09);
+  d = smin(d, cephalic(p), .05);
+  // Drop any bulge that crosses into the mouth, so the interior stays a circle.
+  vec2 rel = vec2(abs(p.x), p.z) - vec2(0., .70);
+  float ang = atan(rel.y, rel.x);
+  float mouth = smoothstep(-.95, -.40, ang);
+  d = mix(d, max(d, .17 - length(rel)), mouth);
   float w = whip(p);
   float along = 1. - smoothstep(-1.15, -.58, p.z);
   d = mix(smin(d, w, .06), min(d, w), along);
