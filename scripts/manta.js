@@ -2,7 +2,11 @@
    The fragment shader is the same source as experiments/bayer-manta-ray/index.html,
    drawn on the same Bayer pixel grid. Lighting stays low-key — dark interior,
    Fresnel rim, grazing shaft — so the ray emerges from #000 through Bayer dots.
-   Portrait uses the same horizontal glide, only closer; a short wide stage fits the whole ray. */
+   Portrait uses the same horizontal glide, only closer; a short wide stage fits the whole ray.
+
+   mountBayerManta(stage, canvas, pointerTarget, options) takes an optional
+   options.params object (the lab mutates it in place). With no params, every
+   extra uniform stays off and the landing frame is the original shader. */
 (function () {
   "use strict";
 
@@ -27,6 +31,20 @@ uniform vec3  paper;
 uniform vec3  ink;
 uniform float reveal;   // 0..1
 uniform vec2  clearTo;  // far corner of the heading, fraction of surface from bottom-left
+uniform float uLive;    // 1 only while a lab override is actually off the defaults
+uniform float uBayer;   // 2, 4, or 8
+uniform float uDither;  // 1 Bayer step, 0 smooth grey
+uniform float uContrast;
+uniform float uGamma;
+uniform float uExposure;
+uniform float uFloor;
+uniform float uKey;
+uniform float uRim;
+uniform float uRimPow;
+uniform float uShaft;
+uniform float uHaze;
+uniform vec3  uKeyDir;
+uniform float uDist;
 
 mat2 rot(float a){ float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
 
@@ -243,6 +261,7 @@ void main(){
   elev = mix(elev, .92, strip);
   az = mix(az, -.5, strip);
   dist = mix(dist, 4.15, strip);
+  if (uLive > .5 && uDist != 1.) dist *= uDist;
 
   vec3 eye = normalize(vec3(sin(az) * cos(elev), sin(elev), cos(az) * cos(elev)));
   vec3 ta = vec3(.02, .0, -.7);
@@ -264,6 +283,7 @@ void main(){
 
   // Sparse bottom haze on pure black. The top of the frame stays empty.
   float L = .016 + .07 * (1. - sp.y) + .028 * sin(sp.x * 8. + t * .3 + sin(sp.y * 6. - t * .22) * 1.6);
+  if (uLive > .5 && uHaze != 1.) L *= uHaze;
 
   if (hit > .5){
     vec3 p = ro + rd * d;
@@ -273,21 +293,26 @@ void main(){
                             map(p + e.yyx) - map(p - e.yyx)));
 
     float ndv = clamp(dot(n, -rd), 0., 1.);
-    // Tight Fresnel rim. Power stays high so only the grazing edge goes white.
-    float rim = pow(1. - ndv, 2.25);
-
-    // Above-behind key. Coefficient is deliberately small: a facing back
-    // stays a dark dither, and only wing crests and the keel climb toward mid-grey.
-    vec3 key = normalize(vec3(-.24, .5, -.82));
-    float dif = pow(clamp(dot(n, key), 0., 1.), .8);
-
     // Screen-up shaft, tight, so the rising edge of a wing catches a line of light.
     vec3 shaft = normalize(vv * .58 + ww * .72 + uu * -.1);
     float graze = pow(clamp(dot(n, shaft), 0., 1.), 2.6);
 
-    // Floor keeps the whole animal in the Bayer range. The key never
-    // contributes more than .28, so a facing back cannot go solid white.
-    L = .17 + .28 * dif + .60 * rim + .12 * graze;
+    if (uLive > .5) {
+      float rim = pow(1. - ndv, uRimPow);
+      vec3 key = normalize(uKeyDir);
+      float dif = pow(clamp(dot(n, key), 0., 1.), .8);
+      L = uFloor + uKey * dif + uRim * rim + uShaft * graze;
+    } else {
+      // Tight Fresnel rim. Power stays high so only the grazing edge goes white.
+      float rim = pow(1. - ndv, 2.25);
+      // Above-behind key. Coefficient is deliberately small: a facing back
+      // stays a dark dither, and only wing crests and the keel climb toward mid-grey.
+      vec3 key = normalize(vec3(-.24, .5, -.82));
+      float dif = pow(clamp(dot(n, key), 0., 1.), .8);
+      // Floor keeps the whole animal in the Bayer range. The key never
+      // contributes more than .28, so a facing back cannot go solid white.
+      L = .17 + .28 * dif + .60 * rim + .12 * graze;
+    }
     L = clamp(L, 0., 1.);
   }
 
@@ -299,13 +324,65 @@ void main(){
   // radial reveal from the centre
   L *= smoothstep(0., 1., reveal * 1.8 - length(uv) * .8);
 
-  float on = step(b8(gl_FragCoord.xy) + .001, clamp(L, 0., 1.));
-  gl_FragColor = vec4(mix(paper, ink, on), 1.);
+  if (uLive > .5) {
+    if (uExposure != 1.) L = clamp(L * uExposure, 0., 1.);
+    if (uGamma != 1.) L = pow(clamp(L, 0., 1.), uGamma);
+    if (uContrast != 1.) L = clamp((L - .5) * uContrast + .5, 0., 1.);
+  }
+
+  float thr = b8(gl_FragCoord.xy);
+  if (uLive > .5 && uBayer < 6.) thr = uBayer < 3. ? b2(gl_FragCoord.xy) : b4(gl_FragCoord.xy);
+  float tone = clamp(L, 0., 1.);
+  float on = step(thr + .001, tone);
+  gl_FragColor = vec4(mix(paper, ink, (uLive > .5 && uDither < .5) ? tone : on), 1.);
 }
 `;
 
-  function mountBayerManta(stage, canvas, pointerTarget) {
+  function mountBayerManta(stage, canvas, pointerTarget, options) {
     const listen = pointerTarget || stage;
+    const live = (options && options.params) || null;
+    const KEY0 = [-0.24, 0.5, -0.82];
+    const KEY_AZ = -163.7;
+    const KEY_EL = 30.3;
+
+    function num(v, fallback) {
+      return typeof v === "number" && isFinite(v) ? v : fallback;
+    }
+
+    // The landing call passes no params. The lab only flips uLive when a
+    // control actually leaves the values baked into the shader above.
+    function shaderTuned() {
+      if (!live) return false;
+      return live.bayer !== 8
+        || live.dither === false
+        || num(live.contrast, 1) !== 1
+        || num(live.gamma, 1) !== 1
+        || num(live.exposure, 1) !== 1
+        || num(live.floor, 0.17) !== 0.17
+        || num(live.key, 0.28) !== 0.28
+        || num(live.rim, 0.6) !== 0.6
+        || num(live.rimPow, 2.25) !== 2.25
+        || num(live.shaft, 0.12) !== 0.12
+        || num(live.haze, 1) !== 1
+        || num(live.distance, 1) !== 1
+        || num(live.keyAz, KEY_AZ) !== KEY_AZ
+        || num(live.keyEl, KEY_EL) !== KEY_EL;
+    }
+
+    function keyDir() {
+      if (!live || (num(live.keyAz, KEY_AZ) === KEY_AZ && num(live.keyEl, KEY_EL) === KEY_EL)) return KEY0;
+      const az = live.keyAz * Math.PI / 180;
+      const el = live.keyEl * Math.PI / 180;
+      const ce = Math.cos(el);
+      return [Math.sin(az) * ce, Math.sin(el), Math.cos(az) * ce];
+    }
+
+    function blockSize() {
+      if (live && typeof live.cell === "number" && isFinite(live.cell)) {
+        return Math.min(8, Math.max(1, live.cell));
+      }
+      return pixelBlock();
+    }
     const gl = canvas.getContext("webgl", { antialias: false });
     if (!gl) {
       const note = document.createElement("p");
@@ -346,7 +423,10 @@ void main(){
     gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
 
     const U = {};
-    ["t", "r", "m", "paper", "ink", "reveal", "clearTo"].forEach(function (name) {
+    ["t", "r", "m", "paper", "ink", "reveal", "clearTo",
+      "uLive", "uBayer", "uDither", "uContrast", "uGamma", "uExposure",
+      "uFloor", "uKey", "uRim", "uRimPow", "uShaft", "uHaze", "uKeyDir", "uDist"
+    ].forEach(function (name) {
       U[name] = gl.getUniformLocation(prog, name);
     });
 
@@ -360,6 +440,9 @@ void main(){
     let raf = 0;
     let revealStart = null;
     let introDone = false;
+    let forceReveal = false;
+    let paperCss = "";
+    let inkCss = "";
 
     function signalIntro() {
       if (introDone) return;
@@ -389,15 +472,28 @@ void main(){
       ink = parseColor(cs.color, ink);
     }
 
+    function readLiveTheme() {
+      if (live.paper && live.paper !== paperCss) {
+        paperCss = live.paper;
+        paper = parseColor(paperCss, paper);
+      }
+      if (live.ink && live.ink !== inkCss) {
+        inkCss = live.ink;
+        ink = parseColor(inkCss, ink);
+      }
+    }
+
     let bw = 0;
     let bh = 0;
+    let usedBlock = 0;
     function resize() {
-      const block = pixelBlock();
+      const block = blockSize();
       const w = Math.max(1, Math.floor(stage.clientWidth / block));
       const h = Math.max(1, Math.floor(stage.clientHeight / block));
-      if (w === bw && h === bh) return false;
+      if (w === bw && h === bh && block === usedBlock) return false;
       bw = w;
       bh = h;
+      usedBlock = block;
       canvas.width = w;
       canvas.height = h;
       canvas.style.width = (w * block) + "px";
@@ -407,14 +503,21 @@ void main(){
     }
 
     function revealAt(now) {
-      if (reduced && reduced.matches) return 1;
+      if (reduced && reduced.matches && !forceReveal) return 1;
       if (revealStart === null) revealStart = now;
-      return Math.min(1, (now - revealStart) / REVEAL_MS);
+      const v = Math.min(1, (now - revealStart) / REVEAL_MS);
+      if (v >= 1) forceReveal = false;
+      return v;
     }
 
     function draw(now) {
       if (now === undefined) now = performance.now();
-      if (frame % THEME_REFRESH === 0) readTheme();
+      if (live) {
+        resize();
+        readLiveTheme();
+      } else if (frame % THEME_REFRESH === 0) {
+        readTheme();
+      }
       frame++;
       ptr.x += (ptr.tx - ptr.x) * 0.05;
       ptr.y += (ptr.ty - ptr.y) * 0.05;
@@ -423,6 +526,22 @@ void main(){
       gl.uniform2f(U.m, ptr.x, ptr.y);
       gl.uniform3f(U.paper, paper[0], paper[1], paper[2]);
       gl.uniform3f(U.ink, ink[0], ink[1], ink[2]);
+      const tuned = shaderTuned();
+      const kd = keyDir();
+      gl.uniform1f(U.uLive, tuned ? 1 : 0);
+      gl.uniform1f(U.uBayer, live ? num(live.bayer, 8) : 8);
+      gl.uniform1f(U.uDither, live && live.dither === false ? 0 : 1);
+      gl.uniform1f(U.uContrast, live ? num(live.contrast, 1) : 1);
+      gl.uniform1f(U.uGamma, live ? num(live.gamma, 1) : 1);
+      gl.uniform1f(U.uExposure, live ? num(live.exposure, 1) : 1);
+      gl.uniform1f(U.uFloor, live ? num(live.floor, 0.17) : 0.17);
+      gl.uniform1f(U.uKey, live ? num(live.key, 0.28) : 0.28);
+      gl.uniform1f(U.uRim, live ? num(live.rim, 0.6) : 0.6);
+      gl.uniform1f(U.uRimPow, live ? num(live.rimPow, 2.25) : 2.25);
+      gl.uniform1f(U.uShaft, live ? num(live.shaft, 0.12) : 0.12);
+      gl.uniform1f(U.uHaze, live ? num(live.haze, 1) : 1);
+      gl.uniform3f(U.uKeyDir, kd[0], kd[1], kd[2]);
+      gl.uniform1f(U.uDist, live ? num(live.distance, 1) : 1);
       const reveal = revealAt(now);
       gl.uniform1f(U.reveal, reveal);
       gl.uniform2f(U.clearTo, -1, -1);
@@ -431,7 +550,9 @@ void main(){
     }
 
     function tick(now) {
-      time += (now - last) / 1000;
+      let speed = 1;
+      if (live) speed = live.paused ? 0 : num(live.speed, 1);
+      time += ((now - last) / 1000) * speed;
       last = now;
       draw(now);
       raf = requestAnimationFrame(tick);
@@ -444,11 +565,16 @@ void main(){
 
     function start() {
       stop();
-      if ((reduced && reduced.matches) || document.visibilityState === "hidden") {
+      const hidden = document.visibilityState === "hidden";
+      if (!live && ((reduced && reduced.matches) || hidden)) {
         if (reduced && reduced.matches) {
           frame = 0;
           draw();
         }
+        return;
+      }
+      if (hidden) {
+        draw();
         return;
       }
       last = performance.now();
@@ -469,9 +595,17 @@ void main(){
     }).observe(stage);
 
     resize();
-    readTheme();
+    if (live) readLiveTheme();
+    else readTheme();
     start();
-    return { ok: true };
+    return {
+      ok: true,
+      replay: function () {
+        forceReveal = true;
+        revealStart = null;
+        introDone = false;
+      }
+    };
   }
 
   window.mountBayerManta = mountBayerManta;
