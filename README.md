@@ -11,6 +11,10 @@ Statisk sida för isakjonsson.se. Inget byggsteg krävs — filerna kan publicer
 │   ├── index.html              # översikt över aktiva experiment
 │   ├── bayer-jellyfish/
 │   │   └── index.html          # fristående 1-bit WebGL-manet
+│   ├── bayer-horse/
+│   │   ├── index.html          # fristående 1-bit WebGL-häst
+│   │   ├── horse.css
+│   │   └── horse.js
 │   └── fading-merging-ascii-animations/
 │       ├── index.html          # crossfade mellan fyra städer
 │       └── perlin-reveal.html  # fraktal-reveal med zoom
@@ -27,6 +31,7 @@ Statisk sida för isakjonsson.se. Inget byggsteg krävs — filerna kan publicer
 ## Aktiva experiment
 
 - **Bayer Jellyfish** (`/experiments/bayer-jellyfish/`) — fristående 1-bit, 8×8 Bayer, raymarchad manet. Samma shader ligger bakom startsidans hero: helskärm tills "Let's go" eller en scroll nedåt, sedan ett band högst upp.
+- **Bayer Horse** (`/experiments/bayer-horse/`) — fristående 1-bit, 8×8 Bayer, raymarchad häst i en långsam transvers galopp. Kameran står stilla, lågt.
 - **ASCII** under `/experiments/fading-merging-ascii-animations/`:
   - **Crossfade** (`index.html`) — Mariefred, Stockholm, Shanghai och Rio de Janeiro tonar in i varandra.
   - **Fraktal-reveal** (`perlin-reveal.html`) — bilden zoomas från 400 % till 150 % och träder fram. Startas med knappen GO.

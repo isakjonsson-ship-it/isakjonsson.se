@@ -1,0 +1,57 @@
+:root {
+  color-scheme: light;
+  --paper: #f1ede4;   /* warm off-white */
+  --ink:   #16140f;   /* near-black */
+  --frame: #d9d3c4;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #17181a;   /* deep charcoal */
+  --ink:   #efe9dc;   /* warm off-white */
+  --frame: #2a2c2f;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--frame); }
+body {
+  min-height: 100dvh;
+  padding: clamp(8px, 1.6vw, 18px);
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+}
+.stage {
+  position: relative;
+  height: calc(100dvh - 2 * clamp(8px, 1.6vw, 18px));
+  border-radius: 18px;
+  overflow: hidden;
+  background-color: var(--paper);  /* read by JS as "paper" */
+  color: var(--ink);               /* read by JS as "ink"   */
+  touch-action: none;
+}
+canvas {
+  position: absolute; inset: 0;
+  z-index: 1;
+  display: block;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+.corner { position: absolute; z-index: 2; margin: 0; font-size: 12px; letter-spacing: .04em; line-height: 1.2; }
+.tl { text-shadow: 0 0 3px var(--paper), 0 0 3px var(--paper), 0 0 6px var(--paper); top: clamp(14px, 2.4vw, 26px); left: clamp(14px, 2.4vw, 26px); }
+.bl { bottom: clamp(14px, 2.4vw, 26px); left: clamp(14px, 2.4vw, 26px); }
+.bl h1 {
+  margin: 0; font-weight: 600; letter-spacing: -.03em; line-height: .92;
+  font-size: clamp(34px, 7vw, 84px);
+  font-family: ui-sans-serif, system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+}
+.bl p { margin: 10px 0 0; font-size: 12px; letter-spacing: .04em; opacity: .75; }
+.pill {
+  position: absolute; z-index: 2; top: clamp(12px, 2vw, 22px); right: clamp(12px, 2vw, 22px);
+  display: flex; gap: 2px; padding: 3px;
+  border: 1px solid currentColor; border-radius: 999px;
+  background: var(--paper);
+}
+.pill button {
+  font: inherit; font-size: 11px; letter-spacing: .04em;
+  color: inherit; background: transparent; border: 0; border-radius: 999px;
+  padding: 5px 11px; cursor: pointer;
+}
+.pill button:hover { background: var(--ink); color: var(--paper); }
+.pill button:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
