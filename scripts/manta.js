@@ -222,56 +222,51 @@ float map(vec3 p){
 // One-shot landing reveal. Kept in this function so a rebase of the raymarch
 // only has to keep the glowReveal(L) call at the end of main.
 // reveal >= 1 returns the resting monochrome frame, unchanged.
-vec3 ramp(float h){
-  return clamp(abs(mod(h * 6. + vec3(0., 4., 2.), 6.) - 3.) - 1., 0., 1.);
+// Six flat colours, pulled toward the ink so the build stays quiet.
+vec3 pal(float i){
+  vec3 c = vec3(.36, .60, .56);
+  c = mix(c, vec3(.50, .38, .72), step(.5, i));
+  c = mix(c, vec3(.72, .36, .58), step(1.5, i));
+  c = mix(c, vec3(.78, .48, .54), step(2.5, i));
+  c = mix(c, vec3(.74, .34, .36), step(3.5, i));
+  c = mix(c, vec3(.78, .52, .34), step(4.5, i));
+  return c;
+}
+
+float revealMask(vec2 frag){
+  vec2 uv = (frag - .5 * r) / r.y;
+  return smoothstep(0., 1., reveal * 1.8 - length(uv) * .8);
 }
 
 vec3 glowReveal(float L){
-  vec2 sp = gl_FragCoord.xy / r;
+  float thr = b8(gl_FragCoord.xy);
   float lit = clamp(L, 0., 1.);
-  float on0 = step(b8(gl_FragCoord.xy) + .001, lit);
-  if (reveal >= 1.) return mix(paper, ink, on0);
+  if (reveal >= 1.) return mix(paper, ink, step(thr + .001, lit));
 
-  // A bowed front climbs the frame. The crest leads, so the bright edge is an arc.
-  float bow = sin(sp.x * 3.14159) * .11;
-  float yv = sp.y - bow;
-  // Steady climb, so the arc is still on the ray through the middle of the intro.
-  float travel = clamp(reveal / .84, 0., 1.);
-  float front = mix(-.30, 1.46, travel);
-  float side = front - yv;
+  // The original radial build. A cell lights in colour when the mask
+  // first clears its threshold, then cools to ink as the build moves on.
+  float mask = revealMask(gl_FragCoord.xy);
+  float shown = lit * mask;
+  float on = step(thr + .001, shown);
+  float need = thr / max(lit, .02);
+  float extra = mask - need;
+  float cool = (1. - smoothstep(.48, .84, reveal)) * .42;
+  float coloured = on * step(extra, cool);
 
-  // Narrow crest, softer bloom. Peak stays under 1 so the Bayer cells still read.
-  float edge = exp(-side * side * 170.);
-  float bloom = exp(-side * side * 32.);
-  float wake = smoothstep(-.01, .04, side) * exp(-max(side, 0.) * 6.0);
-  float tint = 1. - smoothstep(.62, .90, reveal);
-  float cover = smoothstep(-.04, .22, side);
-  cover = mix(cover, 1., smoothstep(.68, .88, reveal));
+  // Swatch from the cell's place in the grid. Low Bayer thresholds all sit
+  // on even coordinates, so the index is taken on a 2-cell step and still
+  // hits every colour as the first dots appear. No blend between swatches.
+  float idx = mod(floor(gl_FragCoord.x * .5) + floor(gl_FragCoord.y * .5), 6.);
+  vec3 pigment = mix(ink, pal(idx), coloured);
 
-  float presence = mix(.70, 1., pow(max(sin(sp.x * 3.14159), 0.), .35));
-  float glowL = (edge * .34 + bloom * .30 + wake * .05) * tint * presence;
-  float tone = clamp(lit * cover + glowL, 0., 1.);
-
-  // Violet, magenta, pink, orange, red, with a little teal at the far left.
-  float along = clamp(sp.x, 0., 1.);
-  vec3 rgb = ramp(mix(.72, 1.04, along));
-  rgb = mix(vec3(.15, .70, .68), rgb, smoothstep(0., .12, along));
-  rgb = mix(rgb, vec3(1.), .16 * edge);
-
-  float colorAmt = smoothstep(.04, .48, glowL);
-  vec3 pigment = mix(ink, rgb, colorAmt);
-
-  // A one-cell shear on the hairline crest. Wider than that, Bayer
-  // neighbours invert and the band stops reading as one colour.
-  float fringe = smoothstep(.97, 1., edge) * tint;
-  float shift = fringe * 1.05;
-  float onG = step(b8(gl_FragCoord.xy) + .001, tone);
-  float onR = step(b8(gl_FragCoord.xy + vec2(shift, 0.)) + .001, tone);
-  float onB = step(b8(gl_FragCoord.xy + vec2(-shift, fringe * 1.5)) + .001, tone);
+  // One-cell shear of the mask, only on cells that are still in colour,
+  // and only where the build-up actually changes across that cell.
+  float onR = step(thr + .001, lit * revealMask(gl_FragCoord.xy + vec2(1.05, 0.)));
+  float onB = step(thr + .001, lit * revealMask(gl_FragCoord.xy + vec2(-1.05, 1.05)));
   return vec3(
-    mix(paper.r, pigment.r, onR),
-    mix(paper.g, pigment.g, onG),
-    mix(paper.b, pigment.b, onB)
+    mix(paper.r, pigment.r, mix(on, onR, coloured)),
+    mix(paper.g, pigment.g, on),
+    mix(paper.b, pigment.b, mix(on, onB, coloured))
   );
 }
 
