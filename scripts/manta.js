@@ -483,24 +483,24 @@ void main(){
   vec2 sp = gl_FragCoord.xy / r;
   vec2 uv = (gl_FragCoord.xy - .5 * r) / r.y;
   float aspect = r.x / max(r.y, 1.);
-  float portrait = 1. - smoothstep(.88, 1.08, aspect);
+  // The landing card is tall on a phone (~0.6) and nearly square on a
+  // desktop (~1.0). Stay close enough that the ray fills the card; the old
+  // full-screen portrait pull-back left it small inside the frame.
+  float portrait = 1. - smoothstep(.55, 1.15, aspect);
   float strip = smoothstep(1.65, 2.15, aspect);
 
   vec2 cu = uv;
-  // Portrait sits a little high so the body clears the experiment title.
-  // A slight lift also keeps the banner ray off the lower edge of the strip.
-  cu.y -= .16 * portrait * (1. - strip);
+  // Lift the ray and shift it right so the tail and lower wing stay inside the card.
+  cu.y -= .12 * (1. - strip);
+  cu.x -= .06 * (1. - strip);
   cu.y -= .04 * strip;
-  cu.x -= mix(.0, .04, smoothstep(.7, 1.3, aspect)) * (1. - strip) * (1. - portrait);
-  cu.y -= mix(.0, .05, smoothstep(.7, 1.3, aspect)) * (1. - strip) * (1. - portrait);
 
-  // Elevated 3/4, about 24° higher than the old low side view, so the
-  // dorsal surface of both wings reads. Portrait only comes closer.
+  // Elevated 3/4 so the dorsal surface of both wings reads.
   // The banner looks down a little more so the whole planform fits the strip.
   float focal = 1.28;
   float elev = .78;
   float az = -1.0;
-  float dist = mix(4.95, 8.6, portrait);
+  float dist = mix(5.55, 5.2, portrait);
   focal = mix(focal, 1.18, strip);
   elev = mix(elev, .92, strip);
   az = mix(az, -.5, strip);
@@ -749,17 +749,23 @@ void main(){
     let bh = 0;
     let usedBlock = 0;
     function resize() {
-      const block = blockSize();
-      const w = Math.max(1, Math.floor(stage.clientWidth / block));
-      const h = Math.max(1, Math.floor(stage.clientHeight / block));
-      if (w === bw && h === bh && block === usedBlock) return false;
+      const cssBlock = blockSize();
+      const dpr = Math.min(Math.max(window.devicePixelRatio || 1, 1), 2);
+      const px = Math.max(1, Math.round(cssBlock * dpr));
+      const w = Math.max(1, Math.round(stage.clientWidth * dpr / px));
+      const h = Math.max(1, Math.round(stage.clientHeight * dpr / px));
+      if (w === bw && h === bh && px === usedBlock) return false;
       bw = w;
       bh = h;
-      usedBlock = block;
+      usedBlock = px;
       canvas.width = w;
       canvas.height = h;
-      canvas.style.width = (w * block) + "px";
-      canvas.style.height = (h * block) + "px";
+      const cssW = (w * px) / dpr;
+      const cssH = (h * px) / dpr;
+      canvas.style.width = cssW + "px";
+      canvas.style.height = cssH + "px";
+      canvas.style.left = ((stage.clientWidth - cssW) / 2) + "px";
+      canvas.style.top = ((stage.clientHeight - cssH) / 2) + "px";
       gl.viewport(0, 0, w, h);
       return true;
     }

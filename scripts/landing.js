@@ -33,7 +33,7 @@
       if (k === "paper" || k === "ink" || k === "frame") return;
       look[k] = src[k];
     });
-    mounted = window.mountBayerManta(stage, canvas, hero, { params: look });
+    mounted = window.mountBayerManta(stage, canvas, stage, { params: look });
   }
   if (!mounted || mounted.ok === false) showButtons();
 
