@@ -38,7 +38,7 @@
   if (!mounted || mounted.ok === false) showButtons();
 
   if (document.fonts && document.fonts.load) {
-    document.fonts.load("600 16px \"IBM Plex Sans\"");
+    document.fonts.load("600 16px Inter");
   }
 
   var reduced = window.matchMedia("(prefers-reduced-motion: reduce)");

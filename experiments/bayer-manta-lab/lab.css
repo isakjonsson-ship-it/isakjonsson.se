@@ -30,7 +30,7 @@ html, body {
 
 body {
   color: var(--ink);
-  font-family: "IBM Plex Sans", sans-serif;
+  font-family: "Inter", sans-serif;
   font-synthesis: none;
   -webkit-text-size-adjust: 100%;
 }
@@ -84,7 +84,7 @@ input:focus:not(:focus-visible) {
   background: var(--cream);
   color: var(--field);
   transform: translateY(-160%);
-  font: 500 13px/1 "IBM Plex Sans", sans-serif;
+  font: 500 13px/1 "Inter", sans-serif;
   text-decoration: none;
 }
 
@@ -124,7 +124,7 @@ canvas {
   margin: 0;
   padding: 24px;
   text-align: center;
-  font: 500 13px/1.45 "IBM Plex Sans", sans-serif;
+  font: 500 13px/1.45 "Inter", sans-serif;
   color: var(--ink);
 }
 
@@ -179,7 +179,7 @@ canvas {
   background: transparent;
   color: inherit;
   text-align: left;
-  font: 600 16px/1 "IBM Plex Sans", sans-serif;
+  font: 600 16px/1 "Inter", sans-serif;
   letter-spacing: -0.025em;
 }
 
@@ -195,7 +195,7 @@ canvas {
   align-items: center;
   gap: 8px;
   flex: none;
-  font: 600 12px/1 "IBM Plex Sans", sans-serif;
+  font: 600 12px/1 "Inter", sans-serif;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -257,7 +257,7 @@ fieldset:first-child {
 legend {
   padding: 0;
   margin: 0 0 8px;
-  font: 600 11px/1 "IBM Plex Sans", sans-serif;
+  font: 600 11px/1 "Inter", sans-serif;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--muted);
@@ -283,7 +283,7 @@ legend {
   border: 0;
   background: transparent;
   color: var(--muted);
-  font: 600 11px/1 "IBM Plex Sans", sans-serif;
+  font: 600 11px/1 "Inter", sans-serif;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   text-align: left;
@@ -308,7 +308,7 @@ legend {
   border: 1px solid var(--field);
   background: transparent;
   color: var(--field);
-  font: 600 13px/1 "IBM Plex Sans", sans-serif;
+  font: 600 13px/1 "Inter", sans-serif;
   letter-spacing: -0.011em;
 }
 
@@ -320,7 +320,7 @@ legend {
 
 .sublabel {
   margin: 10px 0 6px;
-  font: 500 13px/1.2 "IBM Plex Sans", sans-serif;
+  font: 500 13px/1.2 "Inter", sans-serif;
   letter-spacing: -0.011em;
 }
 
@@ -336,13 +336,13 @@ legend {
 
 .ctrl label,
 .color-row label {
-  font: 500 13px/1.2 "IBM Plex Sans", sans-serif;
+  font: 500 13px/1.2 "Inter", sans-serif;
   letter-spacing: -0.011em;
 }
 
 .val {
   flex: none;
-  font: 600 12px/1 "IBM Plex Sans", sans-serif;
+  font: 600 12px/1 "Inter", sans-serif;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0;
 }
@@ -407,7 +407,7 @@ input[type="range"]::-moz-range-thumb {
   border-right: 1px solid var(--field);
   background: transparent;
   color: var(--field);
-  font: 600 12px/1 "IBM Plex Sans", sans-serif;
+  font: 600 12px/1 "Inter", sans-serif;
   letter-spacing: 0.02em;
 }
 
@@ -470,7 +470,7 @@ input[type="color"]:focus-visible {
   border: 1px solid var(--field);
   background: transparent;
   color: var(--field);
-  font: 600 11px/1 "IBM Plex Sans", sans-serif;
+  font: 600 11px/1 "Inter", sans-serif;
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
@@ -511,7 +511,7 @@ input[type="color"]:focus-visible {
   border: 1px solid var(--field);
   background: transparent;
   color: var(--field);
-  font: 600 13px/1 "IBM Plex Sans", sans-serif;
+  font: 600 13px/1 "Inter", sans-serif;
   letter-spacing: -0.011em;
 }
 
@@ -532,7 +532,7 @@ input[type="color"]:focus-visible {
 .note {
   margin: 14px 0 0;
   max-width: 28em;
-  font: 500 12px/1.4 "IBM Plex Sans", sans-serif;
+  font: 500 12px/1.4 "Inter", sans-serif;
   letter-spacing: -0.011em;
   color: rgba(23, 24, 26, 0.62);
 }
@@ -541,7 +541,7 @@ input[type="color"]:focus-visible {
   display: inline-block;
   margin-top: 10px;
   color: inherit;
-  font: 600 12px/1 "IBM Plex Sans", sans-serif;
+  font: 600 12px/1 "Inter", sans-serif;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   text-decoration: none;
@@ -559,7 +559,7 @@ input[type="color"]:focus-visible {
 .status {
   min-height: 1.2em;
   margin: 8px 0 0;
-  font: 600 11px/1.2 "IBM Plex Sans", sans-serif;
+  font: 600 11px/1.2 "Inter", sans-serif;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -644,7 +644,7 @@ input[type="color"]:focus-visible {
     border: 0;
     background: var(--cream);
     color: var(--field);
-    font: 600 16px/1 "IBM Plex Sans", sans-serif;
+    font: 600 16px/1 "Inter", sans-serif;
     letter-spacing: -0.025em;
   }
 
