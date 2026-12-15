@@ -27,12 +27,18 @@
 
   var mounted = null;
   if (canvas && stage && typeof window.mountBayerManta === "function") {
-    mounted = window.mountBayerManta(stage, canvas, hero);
+    var look = {};
+    var src = window.mantaLanding;
+    Object.keys(src).forEach(function (k) {
+      if (k === "paper" || k === "ink" || k === "frame") return;
+      look[k] = src[k];
+    });
+    mounted = window.mountBayerManta(stage, canvas, stage, { params: look });
   }
   if (!mounted || mounted.ok === false) showButtons();
 
   if (document.fonts && document.fonts.load) {
-    document.fonts.load("600 16px \"IBM Plex Sans\"");
+    document.fonts.load("600 16px Inter");
   }
 
   var reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
