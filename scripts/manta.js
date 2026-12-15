@@ -1,8 +1,10 @@
 /* Dark-mode Bayer manta ray for the landing hero.
    The fragment shader is the same source as experiments/bayer-manta-ray/index.html,
    drawn on the same Bayer pixel grid. Lighting stays low-key — dark interior,
-   Fresnel rim, grazing shaft — so the ray emerges from #000 through Bayer dots.
-   Portrait uses the same horizontal glide, only closer; a short wide stage fits the whole ray.
+   Fresnel rim, grazing shaft — so the ray emerges from the page colour through
+   Bayer dots. The landing adds one block, glowReveal(), driven by the existing
+   reveal uniform. With no lab params, that block does not change the ray, the
+   light, or the resting frame.
 
    mountBayerManta(stage, canvas, pointerTarget, options) takes an optional
    options.params object (the lab mutates it in place). With no params, every
@@ -429,7 +431,9 @@ float map(vec3 p){
   return sdRay(p);
 }
 
-// One-shot landing reveal. reveal >= 1 is the resting frame.
+// One-shot landing reveal. Kept in this function so a change to the raymarch
+// only has to keep the glowReveal(L) call at the end of main.
+// reveal >= 1 returns the resting monochrome frame, unchanged.
 // Six flat colours ride the Bayer cells as they first resolve, then cool to ink.
 vec3 pal(float i){
   vec3 c = vec3(.36, .60, .56);
@@ -461,6 +465,8 @@ vec3 glowReveal(float L){
   }
   if (reveal >= 1.) return mix(paper, ink, step(thr + .001, lit));
 
+  // The original radial build. A cell lights in colour when the mask
+  // first clears its threshold, then cools to ink as the build moves on.
   float mask = revealMask(gl_FragCoord.xy);
   float shown = lit * mask;
   float on = step(thr + .001, shown);
@@ -468,8 +474,14 @@ vec3 glowReveal(float L){
   float extra = mask - need;
   float cool = (1. - smoothstep(.48, .84, reveal)) * .42;
   float coloured = on * step(extra, cool);
+  // Swatch from the cell's place in the grid. Low Bayer thresholds all sit
+  // on even coordinates, so the index is taken on a 2-cell step and still
+  // hits every colour as the first dots appear. No blend between swatches.
   float idx = mod(floor(gl_FragCoord.x * .5) + floor(gl_FragCoord.y * .5), 6.);
   vec3 pigment = mix(ink, pal(idx), coloured);
+
+  // One-cell shear of the mask, only on cells that are still in colour,
+  // and only where the build-up actually changes across that cell.
   float onR = step(thr + .001, lit * revealMask(gl_FragCoord.xy + vec2(1.05, 0.)));
   float onB = step(thr + .001, lit * revealMask(gl_FragCoord.xy + vec2(-1.05, 1.05)));
   return vec3(
@@ -775,6 +787,9 @@ void main(){
     }
 
     function revealAt(now) {
+      // Reduced motion skips the sweep. Pin reveal so a later change of the
+      // preference cannot replay it; the intro runs once per page load.
+      // forceReveal is only the lab's Replay intro button.
       if (prefersReduced() && !forceReveal) {
         if (revealStart === null) revealStart = now - REVEAL_MS;
         return 1;
@@ -789,6 +804,19 @@ void main(){
       const t0 = performance.now();
       function step(t) {
         const u = Math.min(1, (t - t0) / FADE_MS);
+        const k = u * u * (3 - 2 * u);
+        canvas.style.opacity = String(k);
+        if (u < 1) requestAnimationFrame(step);
+        else signalIntro();
+      }
+      canvas.style.opacity = "0";
+      requestAnimationFrame(step);
+    }
+
+    function plainFade() {
+      const t0 = performance.now();
+      function step(now) {
+        const u = Math.min(1, (now - t0) / FADE_MS);
         const k = u * u * (3 - 2 * u);
         canvas.style.opacity = String(k);
         if (u < 1) requestAnimationFrame(step);
