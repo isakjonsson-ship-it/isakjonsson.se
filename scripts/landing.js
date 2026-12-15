@@ -27,7 +27,13 @@
 
   var mounted = null;
   if (canvas && stage && typeof window.mountBayerManta === "function") {
-    mounted = window.mountBayerManta(stage, canvas, hero);
+    var look = {};
+    var src = window.mantaLanding;
+    Object.keys(src).forEach(function (k) {
+      if (k === "paper" || k === "ink" || k === "frame") return;
+      look[k] = src[k];
+    });
+    mounted = window.mountBayerManta(stage, canvas, hero, { params: look });
   }
   if (!mounted || mounted.ok === false) showButtons();
 

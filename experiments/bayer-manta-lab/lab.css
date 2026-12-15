@@ -3,11 +3,11 @@
 
 :root {
   color-scheme: dark;
-  --paper: #17181a;
-  --ink: #efe9dc;
-  --frame: #2a2c2f;
-  --field: #17181a;
-  --cream: #efe9dc;
+  --paper: #1c1510;
+  --ink: #f5ecdb;
+  --frame: #2d221a;
+  --field: #1c1510;
+  --cream: #f5ecdb;
   --rule: rgba(23, 24, 26, 0.18);
   --muted: rgba(23, 24, 26, 0.55);
   --edge: 20px;
@@ -298,7 +298,8 @@ legend {
   outline-offset: 3px;
 }
 
-.reset-form {
+.reset-form,
+.section-reset {
   display: block;
   width: 100%;
   min-height: 36px;
@@ -311,7 +312,8 @@ legend {
   letter-spacing: -0.011em;
 }
 
-.reset-form:focus-visible {
+.reset-form:focus-visible,
+.section-reset:focus-visible {
   outline: 1px solid var(--field);
   outline-offset: 3px;
 }
@@ -593,7 +595,8 @@ input[type="color"]:focus-visible {
 
   .fold-hit:hover { color: var(--field); }
 
-  .reset-form:hover {
+  .reset-form:hover,
+  .section-reset:hover {
     background: var(--field);
     color: var(--cream);
   }

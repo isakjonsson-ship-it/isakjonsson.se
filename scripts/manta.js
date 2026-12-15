@@ -10,13 +10,51 @@
 (function () {
   "use strict";
 
-  // Two CSS pixels per Bayer cell on every screen. The backing store is
-  // not multiplied by devicePixelRatio (capped at 2.5), so a 3× phone is
-  // not asked for a full-retina raymarch.
-  function pixelBlock() {
-    const dpr = Math.min(Math.max(window.devicePixelRatio || 1, 1), 2.5);
-    return Math.max(2, 1 / dpr);
+  // Bayer cell in CSS pixels. Wide screens match the site's 800px dock
+  // breakpoint; phones use the smaller cell. The backing store is not
+  // multiplied by devicePixelRatio.
+  function landingCellSize() {
+    var wide = window.matchMedia && window.matchMedia("(min-width: 800px)").matches;
+    return wide ? 4 : 3;
   }
+  window.mantaCellSize = landingCellSize;
+
+  // Landing look. Colours match --paper / --ink / --frame in landing.css.
+  // Lighting stays the original low-key values.
+  window.mantaLanding = {
+    bayer: 8,
+    dither: true,
+    paper: "#1c1510",
+    ink: "#f5ecdb",
+    frame: "#2d221a",
+    contrast: 1,
+    gamma: 1,
+    keyAz: -163.7,
+    keyEl: 30.3,
+    key: 0.28,
+    floor: 0.17,
+    rim: 0.6,
+    rimPow: 2.25,
+    shaft: 0.12,
+    haze: 1,
+    exposure: 1,
+    distance: 1.1,
+    speed: 0.95,
+    span: 1.04,
+    sweep: 1.2,
+    tip: 1.03,
+    wing: 1.08,
+    disc: 1.35,
+    wave: 0.95,
+    waveLen: 1.55,
+    lobe: 0.55,
+    curl: 0,
+    width: 1.34,
+    length: 1,
+    tail: 1.31,
+    whip: 1.19,
+    anhedral: 1.16
+  };
   const REVEAL_MS = 1600;
   const THEME_REFRESH = 30;
 
@@ -391,6 +429,56 @@ float map(vec3 p){
   return sdRay(p);
 }
 
+// One-shot landing reveal. reveal >= 1 is the resting frame.
+// Six flat colours ride the Bayer cells as they first resolve, then cool to ink.
+vec3 pal(float i){
+  vec3 c = vec3(.36, .60, .56);
+  c = mix(c, vec3(.50, .38, .72), step(.5, i));
+  c = mix(c, vec3(.72, .36, .58), step(1.5, i));
+  c = mix(c, vec3(.78, .48, .54), step(2.5, i));
+  c = mix(c, vec3(.74, .34, .36), step(3.5, i));
+  c = mix(c, vec3(.78, .52, .34), step(4.5, i));
+  return c;
+}
+
+float revealMask(vec2 frag){
+  vec2 uv = (frag - .5 * r) / r.y;
+  return smoothstep(0., 1., reveal * 1.8 - length(uv) * .8);
+}
+
+float cellThr(vec2 frag){
+  float thr = b8(frag);
+  if (uLive > .5 && uBayer < 6.) thr = uBayer < 3. ? b2(frag) : b4(frag);
+  return thr;
+}
+
+vec3 glowReveal(float L){
+  float lit = clamp(L, 0., 1.);
+  float thr = cellThr(gl_FragCoord.xy);
+  if (uLive > .5 && uDither < .5) {
+    float shown = lit * (reveal >= 1. ? 1. : revealMask(gl_FragCoord.xy));
+    return mix(paper, ink, shown);
+  }
+  if (reveal >= 1.) return mix(paper, ink, step(thr + .001, lit));
+
+  float mask = revealMask(gl_FragCoord.xy);
+  float shown = lit * mask;
+  float on = step(thr + .001, shown);
+  float need = thr / max(lit, .02);
+  float extra = mask - need;
+  float cool = (1. - smoothstep(.48, .84, reveal)) * .42;
+  float coloured = on * step(extra, cool);
+  float idx = mod(floor(gl_FragCoord.x * .5) + floor(gl_FragCoord.y * .5), 6.);
+  vec3 pigment = mix(ink, pal(idx), coloured);
+  float onR = step(thr + .001, lit * revealMask(gl_FragCoord.xy + vec2(1.05, 0.)));
+  float onB = step(thr + .001, lit * revealMask(gl_FragCoord.xy + vec2(-1.05, 1.05)));
+  return vec3(
+    mix(paper.r, pigment.r, mix(on, onR, coloured)),
+    mix(paper.g, pigment.g, on),
+    mix(paper.b, pigment.b, mix(on, onB, coloured))
+  );
+}
+
 void main(){
   vec2 sp = gl_FragCoord.xy / r;
   vec2 uv = (gl_FragCoord.xy - .5 * r) / r.y;
@@ -417,7 +505,7 @@ void main(){
   elev = mix(elev, .92, strip);
   az = mix(az, -.5, strip);
   dist = mix(dist, 4.15, strip);
-  if (uLive > .5 && uDist != 1.) dist *= uDist;
+  if (uDist != 1.) dist *= uDist;
 
   vec3 eye = normalize(vec3(sin(az) * cos(elev), sin(elev), cos(az) * cos(elev)));
   vec3 ta = vec3(.02, .0, -.7);
@@ -482,26 +570,21 @@ void main(){
                   * (1. - smoothstep(clearTo.y, clearTo.y + .12, sp.y));
   L *= 1. - clearMask;
 
-  // radial reveal from the centre
-  L *= smoothstep(0., 1., reveal * 1.8 - length(uv) * .8);
-
   if (uLive > .5) {
     if (uExposure != 1.) L = clamp(L * uExposure, 0., 1.);
     if (uGamma != 1.) L = pow(clamp(L, 0., 1.), uGamma);
     if (uContrast != 1.) L = clamp((L - .5) * uContrast + .5, 0., 1.);
   }
 
-  float thr = b8(gl_FragCoord.xy);
-  if (uLive > .5 && uBayer < 6.) thr = uBayer < 3. ? b2(gl_FragCoord.xy) : b4(gl_FragCoord.xy);
-  float tone = clamp(L, 0., 1.);
-  float on = step(thr + .001, tone);
-  gl_FragColor = vec4(mix(paper, ink, (uLive > .5 && uDither < .5) ? tone : on), 1.);
+  gl_FragColor = vec4(glowReveal(L), 1.);
 }
 `;
 
   function mountBayerManta(stage, canvas, pointerTarget, options) {
     const listen = pointerTarget || stage;
     const live = (options && options.params) || null;
+    const keepAnimating = !!(options && options.keepAnimating);
+    const LOOK = window.mantaLanding;
     const KEY0 = [-0.24, 0.5, -0.82];
     const KEY_AZ = -163.7;
     const KEY_EL = 30.3;
@@ -525,17 +608,21 @@ void main(){
         || num(live.rimPow, 2.25) !== 2.25
         || num(live.shaft, 0.12) !== 0.12
         || num(live.haze, 1) !== 1
-        || num(live.distance, 1) !== 1
         || num(live.keyAz, KEY_AZ) !== KEY_AZ
         || num(live.keyEl, KEY_EL) !== KEY_EL;
     }
 
     var FORM_KEYS = ["span", "sweep", "tip", "wing", "disc", "wave", "waveLen", "lobe", "curl", "width", "length", "tail", "whip", "anhedral"];
 
+    function formValue(name) {
+      var base = LOOK[name];
+      if (!live) return base;
+      return num(live[name], base);
+    }
+
     function formTuned() {
-      if (!live) return false;
       for (var i = 0; i < FORM_KEYS.length; i++) {
-        if (num(live[FORM_KEYS[i]], 1) !== 1) return true;
+        if (formValue(FORM_KEYS[i]) !== 1) return true;
       }
       return false;
     }
@@ -552,7 +639,7 @@ void main(){
       if (live && typeof live.cell === "number" && isFinite(live.cell)) {
         return Math.min(8, Math.max(1, live.cell));
       }
-      return pixelBlock();
+      return landingCellSize();
     }
     const gl = canvas.getContext("webgl", { antialias: false });
     if (!gl) {
@@ -614,6 +701,8 @@ void main(){
     let revealStart = null;
     let introDone = false;
     let forceReveal = false;
+    let plainFadeStarted = false;
+    const FADE_MS = 280;
     let paperCss = "";
     let inkCss = "";
 
@@ -675,22 +764,39 @@ void main(){
       return true;
     }
 
+    function prefersReduced() {
+      return !!(reduced && reduced.matches);
+    }
+
     function revealAt(now) {
-      if (reduced && reduced.matches && !forceReveal) return 1;
+      if (prefersReduced() && !forceReveal) {
+        if (revealStart === null) revealStart = now - REVEAL_MS;
+        return 1;
+      }
       if (revealStart === null) revealStart = now;
       const v = Math.min(1, (now - revealStart) / REVEAL_MS);
       if (v >= 1) forceReveal = false;
       return v;
     }
 
+    function plainFade() {
+      const t0 = performance.now();
+      function step(t) {
+        const u = Math.min(1, (t - t0) / FADE_MS);
+        const k = u * u * (3 - 2 * u);
+        canvas.style.opacity = String(k);
+        if (u < 1) requestAnimationFrame(step);
+        else signalIntro();
+      }
+      canvas.style.opacity = "0";
+      requestAnimationFrame(step);
+    }
+
     function draw(now) {
       if (now === undefined) now = performance.now();
-      if (live) {
-        resize();
-        readLiveTheme();
-      } else if (frame % THEME_REFRESH === 0) {
-        readTheme();
-      }
+      if (live) resize();
+      if (live && live.paper) readLiveTheme();
+      else if (frame % THEME_REFRESH === 0) readTheme();
       frame++;
       ptr.x += (ptr.tx - ptr.x) * 0.05;
       ptr.y += (ptr.ty - ptr.y) * 0.05;
@@ -714,33 +820,33 @@ void main(){
       gl.uniform1f(U.uShaft, live ? num(live.shaft, 0.12) : 0.12);
       gl.uniform1f(U.uHaze, live ? num(live.haze, 1) : 1);
       gl.uniform3f(U.uKeyDir, kd[0], kd[1], kd[2]);
-      gl.uniform1f(U.uDist, live ? num(live.distance, 1) : 1);
+      gl.uniform1f(U.uDist, live ? num(live.distance, LOOK.distance) : LOOK.distance);
       var formed = formTuned();
       gl.uniform1f(U.uForm, formed ? 1 : 0);
-      gl.uniform1f(U.uSpan, live ? num(live.span, 1) : 1);
-      gl.uniform1f(U.uSweep, live ? num(live.sweep, 1) : 1);
-      gl.uniform1f(U.uTip, live ? num(live.tip, 1) : 1);
-      gl.uniform1f(U.uWing, live ? num(live.wing, 1) : 1);
-      gl.uniform1f(U.uDisc, live ? num(live.disc, 1) : 1);
-      gl.uniform1f(U.uWave, live ? num(live.wave, 1) : 1);
-      gl.uniform1f(U.uWaveLen, live ? num(live.waveLen, 1) : 1);
-      gl.uniform1f(U.uLobe, live ? num(live.lobe, 1) : 1);
-      gl.uniform1f(U.uCurl, live ? num(live.curl, 1) : 1);
-      gl.uniform1f(U.uWidth, live ? num(live.width, 1) : 1);
-      gl.uniform1f(U.uLength, live ? num(live.length, 1) : 1);
-      gl.uniform1f(U.uTail, live ? num(live.tail, 1) : 1);
-      gl.uniform1f(U.uWhip, live ? num(live.whip, 1) : 1);
-      gl.uniform1f(U.uAnhedral, live ? num(live.anhedral, 1) : 1);
+      gl.uniform1f(U.uSpan, formValue("span"));
+      gl.uniform1f(U.uSweep, formValue("sweep"));
+      gl.uniform1f(U.uTip, formValue("tip"));
+      gl.uniform1f(U.uWing, formValue("wing"));
+      gl.uniform1f(U.uDisc, formValue("disc"));
+      gl.uniform1f(U.uWave, formValue("wave"));
+      gl.uniform1f(U.uWaveLen, formValue("waveLen"));
+      gl.uniform1f(U.uLobe, formValue("lobe"));
+      gl.uniform1f(U.uCurl, formValue("curl"));
+      gl.uniform1f(U.uWidth, formValue("width"));
+      gl.uniform1f(U.uLength, formValue("length"));
+      gl.uniform1f(U.uTail, formValue("tail"));
+      gl.uniform1f(U.uWhip, formValue("whip"));
+      gl.uniform1f(U.uAnhedral, formValue("anhedral"));
       const reveal = revealAt(now);
       gl.uniform1f(U.reveal, reveal);
       gl.uniform2f(U.clearTo, -1, -1);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
-      if (reveal >= 1) signalIntro();
+      if (reveal >= 1 && !(prefersReduced() && !forceReveal)) signalIntro();
     }
 
     function tick(now) {
-      let speed = 1;
-      if (live) speed = live.paused ? 0 : num(live.speed, 1);
+      let speed = LOOK.speed;
+      if (live) speed = live.paused ? 0 : num(live.speed, LOOK.speed);
       time += ((now - last) / 1000) * speed;
       last = now;
       draw(now);
@@ -755,17 +861,28 @@ void main(){
     function start() {
       stop();
       const hidden = document.visibilityState === "hidden";
-      if (!live && ((reduced && reduced.matches) || hidden)) {
-        if (reduced && reduced.matches) {
+      if (hidden) {
+        if (!keepAnimating) {
           frame = 0;
           draw();
         }
         return;
       }
-      if (hidden) {
-        draw();
+      if (prefersReduced() && !keepAnimating) {
+        frame = 0;
+        if (!plainFadeStarted && !introDone) {
+          plainFadeStarted = true;
+          canvas.style.opacity = "0";
+          draw();
+          plainFade();
+        } else {
+          canvas.style.opacity = "1";
+          draw();
+          signalIntro();
+        }
         return;
       }
+      canvas.style.opacity = "1";
       last = performance.now();
       raf = requestAnimationFrame(tick);
     }
@@ -782,6 +899,13 @@ void main(){
     new ResizeObserver(function () {
       if (resize() && !raf) draw();
     }).observe(stage);
+
+    function followCell() {
+      if (resize() && !raf) draw();
+    }
+    var cellMq = window.matchMedia("(min-width: 800px)");
+    if (cellMq.addEventListener) cellMq.addEventListener("change", followCell);
+    window.addEventListener("resize", followCell);
 
     resize();
     if (live) readLiveTheme();

@@ -5,21 +5,24 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Experiment · Isak Jonsson</title>
 <meta name="description" content="Aktiva experiment: Bayer Jellyfish, Bayer Manta Ray, Bayer Manta Lab, ASCII-crossfade och fraktal-reveal.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23050508'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%231c1510'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@500;600&display=swap">
 <style>
   :root {
-    --bg: #050508;
-    --fg: #e0e0e0;
-    --muted: #8a8a8a;
-    --dim: #8a8a8a;
-    --accent: #00ffcc;
+    --paper: #1c1510;
+    --ink: #f5ecdb;
+    --frame: #2d221a;
+    --muted: rgba(245, 236, 219, 0.62);
   }
   * { box-sizing: border-box; }
   body {
     margin: 0;
-    background: var(--bg);
-    color: var(--fg);
-    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "IBM Plex Sans", sans-serif;
+    font-synthesis: none;
     min-height: 100vh;
     padding: 48px 24px 64px;
   }
@@ -44,9 +47,9 @@
     list-style: none;
     margin: 0;
     padding: 0;
-    border-top: 1px solid #1c1c22;
+    border-top: 1px solid var(--frame);
   }
-  li { border-bottom: 1px solid #1c1c22; }
+  li { border-bottom: 1px solid var(--frame); }
   li a {
     display: block;
     padding: 22px 0;
@@ -54,39 +57,42 @@
     text-decoration: none;
   }
   li a:hover .title,
-  li a:focus-visible .title { color: var(--accent); }
+  li a:focus-visible .title { text-decoration: underline; text-underline-offset: 3px; }
   li a:focus-visible {
-    outline: 1px solid var(--accent);
+    outline: 1px solid var(--ink);
     outline-offset: 4px;
   }
   .title {
     display: block;
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-family: "IBM Plex Sans", sans-serif;
+    font-weight: 600;
     font-size: 15px;
     line-height: 1.45;
-    color: var(--fg);
+    color: var(--ink);
   }
   .meta {
     display: block;
     margin-top: 6px;
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-family: "IBM Plex Sans", sans-serif;
+    font-weight: 500;
     font-size: 12px;
-    color: var(--dim);
+    color: var(--muted);
     letter-spacing: 0.02em;
   }
   a.back {
     display: inline-block;
     margin-top: 34px;
     padding: 14px 12px 14px 0;
-    color: var(--dim);
+    color: var(--muted);
     text-decoration: none;
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-family: "IBM Plex Sans", sans-serif;
+    font-weight: 600;
     font-size: 13px;
     letter-spacing: 0.04em;
   }
-  a.back:hover { color: var(--muted); }
+  a.back:hover { color: var(--ink); }
   a.back:focus-visible {
-    outline: 1px solid var(--accent);
+    outline: 1px solid var(--ink);
     outline-offset: 4px;
   }
 </style>
@@ -127,7 +133,7 @@
       </a>
     </li>
   </ul>
-  <a class="back" href="/">← isakjonsson.se</a>
+  <a class="back" href="/">isakjonsson.se</a>
 </main>
 </body>
 </html>

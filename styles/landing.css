@@ -1,12 +1,12 @@
 :root {
   color-scheme: dark;
-  --bg: #17181a;
-  --paper: #17181a;
-  --ink: #efe9dc;
-  --frame: #2a2c2f;
-  --line: rgba(239, 233, 220, 0.42);
-  --cream: #efe9dc;
-  --field: #17181a;
+  --bg: #1c1510;
+  --paper: #1c1510;
+  --ink: #f5ecdb;
+  --frame: #2d221a;
+  --line: rgba(245, 236, 219, 0.42);
+  --cream: #f5ecdb;
+  --field: #1c1510;
   --dock-clearance: 166px;
   --open-ms: 370ms;
   --close-ms: 280ms;
@@ -247,7 +247,7 @@ dialog {
   overflow: hidden;
 }
 
-dialog::backdrop { background: rgba(23, 24, 26, 0.62); }
+dialog::backdrop { background: rgba(28, 21, 16, 0.62); }
 
 dialog:focus { outline: none; }
 

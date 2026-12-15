@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Bayer Manta Lab — isakjonsson.se</title>
 <meta name="description" content="Live controls for the landing-page Bayer manta. Resolution, colour, light, and framing.">
-<meta name="theme-color" content="#2a2c2f">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%232a2c2f'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#2d221a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%232d221a'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@500;600&display=swap">
@@ -58,6 +58,7 @@
         <button type="button" role="radio" data-value="1" aria-checked="true" tabindex="0">Dither</button>
         <button type="button" role="radio" data-value="0" aria-checked="false" tabindex="-1">Smooth</button>
       </div>
+      <button type="button" class="section-reset" data-section="resolution">Reset resolution</button>
     </fieldset>
 
     <fieldset class="fold" id="form-fold">
@@ -168,7 +169,7 @@
           </div>
           <input id="ctrl-anhedral" type="range" min="0.2" max="1.55" step="0.01" value="1" data-key="anhedral">
         </div>
-        <button type="button" class="reset-form" id="reset-form">Reset form</button>
+        <button type="button" class="section-reset" id="reset-form" data-section="form">Reset form</button>
       </div>
     </fieldset>
 
@@ -176,24 +177,24 @@
       <legend>Colour</legend>
       <div class="color-row">
         <label for="ctrl-paper">Paper</label>
-        <input id="ctrl-paper" type="color" value="#17181a" data-key="paper">
+        <input id="ctrl-paper" type="color" value="#1c1510" data-key="paper">
       </div>
       <div class="color-row">
         <label for="ctrl-ink">Ink</label>
-        <input id="ctrl-ink" type="color" value="#efe9dc" data-key="ink">
+        <input id="ctrl-ink" type="color" value="#f5ecdb" data-key="ink">
       </div>
       <div class="color-row">
         <label for="ctrl-frame">Frame</label>
-        <input id="ctrl-frame" type="color" value="#2a2c2f" data-key="frame">
+        <input id="ctrl-frame" type="color" value="#2d221a" data-key="frame">
       </div>
       <p class="sublabel" id="preset-label">Presets</p>
       <div class="presets" role="radiogroup" aria-labelledby="preset-label" id="preset-group">
         <button type="button" role="radio" data-value="current" aria-checked="true" tabindex="0">
-          <span class="swatch" style="--sw-a:#17181a;--sw-b:#efe9dc" aria-hidden="true"></span>
+          <span class="swatch" style="--sw-a:#1c1510;--sw-b:#f5ecdb" aria-hidden="true"></span>
           Current
         </button>
         <button type="button" role="radio" data-value="invert" aria-checked="false" tabindex="-1">
-          <span class="swatch" style="--sw-a:#efe9dc;--sw-b:#17181a" aria-hidden="true"></span>
+          <span class="swatch" style="--sw-a:#f5ecdb;--sw-b:#1c1510" aria-hidden="true"></span>
           Invert
         </button>
         <button type="button" role="radio" data-value="night" aria-checked="false" tabindex="-1">
@@ -227,6 +228,7 @@
         </div>
         <input id="ctrl-gamma" type="range" min="0.4" max="2.4" step="0.01" value="1" data-key="gamma">
       </div>
+      <button type="button" class="section-reset" data-section="colour">Reset colour</button>
     </fieldset>
 
     <fieldset>
@@ -294,6 +296,7 @@
         </div>
         <input id="ctrl-exposure" type="range" min="0.3" max="2.4" step="0.01" value="1" data-key="exposure">
       </div>
+      <button type="button" class="section-reset" data-section="lighting">Reset lighting</button>
     </fieldset>
 
     <fieldset>
@@ -301,21 +304,22 @@
       <div class="ctrl">
         <div class="ctrl-top">
           <label for="ctrl-distance">Distance</label>
-          <span class="val" id="out-distance" aria-hidden="true">1.00</span>
+          <span class="val" id="out-distance" aria-hidden="true">1.10</span>
         </div>
-        <input id="ctrl-distance" type="range" min="0.62" max="1.85" step="0.01" value="1" data-key="distance">
+        <input id="ctrl-distance" type="range" min="0.62" max="1.85" step="0.01" value="1.1" data-key="distance">
       </div>
       <div class="ctrl">
         <div class="ctrl-top">
           <label for="ctrl-speed">Speed</label>
-          <span class="val" id="out-speed" aria-hidden="true">1.00</span>
+          <span class="val" id="out-speed" aria-hidden="true">0.95</span>
         </div>
-        <input id="ctrl-speed" type="range" min="0" max="2" step="0.01" value="1" data-key="speed">
+        <input id="ctrl-speed" type="range" min="0" max="2" step="0.01" value="0.95" data-key="speed">
       </div>
       <div class="pair">
         <button type="button" id="pause-btn" aria-pressed="false">Pause</button>
         <button type="button" id="replay-btn">Replay intro</button>
       </div>
+      <button type="button" class="section-reset" data-section="view">Reset view</button>
       <p class="note">Same ray as the front page. Contrast and gamma land before the dither.</p>
       <a class="index-link" href="/experiments/">All experiments</a>
     </fieldset>

@@ -47,46 +47,56 @@
     anhedral: [0.2, 1.55, 0.01]
   };
 
+  var LOOK = window.mantaLanding;
+
+  var SECTIONS = {
+    resolution: ["cell", "bayer", "dither"],
+    colour: ["paper", "ink", "frame", "contrast", "gamma"],
+    lighting: ["keyAz", "keyEl", "key", "floor", "rim", "rimPow", "shaft", "haze", "exposure"],
+    view: ["distance", "speed", "paused"],
+    form: FORM_KEYS
+  };
+
   var DEFAULTS = {
-    cell: 2,
-    bayer: 8,
-    dither: true,
-    paper: "#17181a",
-    ink: "#efe9dc",
-    frame: "#2a2c2f",
-    contrast: 1,
-    gamma: 1,
-    keyAz: -163.7,
-    keyEl: 30.3,
-    key: 0.28,
-    floor: 0.17,
-    rim: 0.6,
-    rimPow: 2.25,
-    shaft: 0.12,
-    haze: 1,
-    exposure: 1,
-    distance: 1,
-    speed: 1,
+    cell: 4,
+    bayer: LOOK.bayer,
+    dither: LOOK.dither,
+    paper: LOOK.paper,
+    ink: LOOK.ink,
+    frame: LOOK.frame,
+    contrast: LOOK.contrast,
+    gamma: LOOK.gamma,
+    keyAz: LOOK.keyAz,
+    keyEl: LOOK.keyEl,
+    key: LOOK.key,
+    floor: LOOK.floor,
+    rim: LOOK.rim,
+    rimPow: LOOK.rimPow,
+    shaft: LOOK.shaft,
+    haze: LOOK.haze,
+    exposure: LOOK.exposure,
+    distance: LOOK.distance,
+    speed: LOOK.speed,
     paused: false,
-    span: 1,
-    sweep: 1,
-    tip: 1,
-    wing: 1,
-    disc: 1,
-    wave: 1,
-    waveLen: 1,
-    lobe: 1,
-    curl: 1,
-    width: 1,
-    length: 1,
-    tail: 1,
-    whip: 1,
-    anhedral: 1
+    span: LOOK.span,
+    sweep: LOOK.sweep,
+    tip: LOOK.tip,
+    wing: LOOK.wing,
+    disc: LOOK.disc,
+    wave: LOOK.wave,
+    waveLen: LOOK.waveLen,
+    lobe: LOOK.lobe,
+    curl: LOOK.curl,
+    width: LOOK.width,
+    length: LOOK.length,
+    tail: LOOK.tail,
+    whip: LOOK.whip,
+    anhedral: LOOK.anhedral
   };
 
   var PRESETS = {
-    current: { paper: "#17181a", ink: "#efe9dc", frame: "#2a2c2f" },
-    invert: { paper: "#efe9dc", ink: "#17181a", frame: "#cfc8ba" },
+    current: { paper: LOOK.paper, ink: LOOK.ink, frame: LOOK.frame },
+    invert: { paper: LOOK.ink, ink: LOOK.paper, frame: "#cfc4b6" },
     night: { paper: "#101418", ink: "#d5e3ec", frame: "#1b2830" },
     press: { paper: "#1c1510", ink: "#f1e2c6", frame: "#3a2e24" },
     bone: { paper: "#f4f0e6", ink: "#1c1915", frame: "#d8d2c6" },
@@ -108,6 +118,7 @@
   function cloneDefaults() {
     var o = {};
     ORDER.forEach(function (k) { o[k] = DEFAULTS[k]; });
+    o.cell = window.mantaCellSize();
     return o;
   }
 
@@ -123,6 +134,7 @@
   }
 
   var state = cloneDefaults();
+  var cellLocked = false;
 
   function exportState() {
     var o = {};
@@ -131,7 +143,10 @@
   }
 
   function isDefault() {
-    return ORDER.every(function (k) { return state[k] === DEFAULTS[k]; });
+    return ORDER.every(function (k) {
+      if (k === "cell" && !cellLocked) return state.cell === window.mantaCellSize();
+      return state[k] === DEFAULTS[k];
+    });
   }
 
   function loadHash() {
@@ -159,11 +174,15 @@
         return;
       }
       var n = readNumber(k, v);
-      if (n !== null) state[k] = n;
+      if (n !== null) {
+        state[k] = n;
+        if (k === "cell") cellLocked = true;
+      }
     });
   }
 
   loadHash();
+  if (isDefault()) cellLocked = false;
 
   var lastHash = JSON.stringify(exportState());
   if (location.hash) {
@@ -268,7 +287,7 @@
   var canvas = document.getElementById("gl");
   var api = null;
   if (stage && canvas && typeof window.mountBayerManta === "function") {
-    api = window.mountBayerManta(stage, canvas, stage, { params: state });
+    api = window.mountBayerManta(stage, canvas, stage, { params: state, keepAnimating: true });
   }
 
   document.getElementById("lab-body").addEventListener("input", function (e) {
@@ -279,6 +298,7 @@
       var n = readNumber(key, Number(t.value));
       if (n === null) return;
       state[key] = n;
+      if (key === "cell") cellLocked = true;
       setVal(key);
       writeHash();
       return;
@@ -329,16 +349,25 @@
     if (api && api.replay) api.replay();
   });
 
-  document.getElementById("reset-btn").addEventListener("click", function () {
-    ORDER.forEach(function (k) { state[k] = DEFAULTS[k]; });
+  function applySection(keys, unlockCell) {
+    if (unlockCell) cellLocked = false;
+    var fresh = cloneDefaults();
+    keys.forEach(function (k) { state[k] = fresh[k]; });
     syncControls();
     writeHash();
+  }
+
+  document.getElementById("reset-btn").addEventListener("click", function () {
+    cellLocked = false;
+    applySection(ORDER, true);
   });
 
-  document.getElementById("reset-form").addEventListener("click", function () {
-    FORM_KEYS.forEach(function (k) { state[k] = DEFAULTS[k]; });
-    FORM_KEYS.forEach(setVal);
-    writeHash();
+  document.getElementById("lab-body").addEventListener("click", function (e) {
+    var btn = e.target.closest("[data-section]");
+    if (!btn || !document.getElementById("lab-body").contains(btn)) return;
+    var keys = SECTIONS[btn.getAttribute("data-section")];
+    if (!keys) return;
+    applySection(keys, btn.getAttribute("data-section") === "resolution");
   });
 
   var formToggle = document.getElementById("form-toggle");
@@ -443,10 +472,21 @@
     setOpen(false, true);
   });
 
-  if (mq.addEventListener) {
-    mq.addEventListener("change", function () {
-      sheet.classList.remove("is-spring", "is-ease");
-      applyChrome();
-    });
+  function followCell() {
+    if (cellLocked) return;
+    var next = window.mantaCellSize();
+    if (state.cell === next) return;
+    state.cell = next;
+    setVal("cell");
+    writeHash();
   }
+
+  function onBreakpoint() {
+    sheet.classList.remove("is-spring", "is-ease");
+    applyChrome();
+    followCell();
+  }
+
+  if (mq.addEventListener) mq.addEventListener("change", onBreakpoint);
+  window.addEventListener("resize", followCell);
 })();
