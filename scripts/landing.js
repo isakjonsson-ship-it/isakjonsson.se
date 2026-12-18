@@ -31,7 +31,7 @@
   if (!mounted || mounted.ok === false) showButtons();
 
   if (document.fonts && document.fonts.load) {
-    document.fonts.load("600 16px Inter");
+    document.fonts.load("600 16px \"DM Sans\"");
   }
 
   var reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
