@@ -1,18 +1,11 @@
 /* Full-screen landing. The page itself does not scroll.
-   Work and About me open at full size; only opacity and a short lift move. */
+   Work and About me share one modal. It opens at full size; only a short fade moves. */
 (function () {
   "use strict";
 
-  var hero = document.getElementById("hero");
   var stage = document.getElementById("stage");
   var canvas = document.getElementById("gl");
   var dock = document.getElementById("nav");
-  var workBtn = document.getElementById("work-btn");
-  var aboutBtn = document.getElementById("about-btn");
-  var work = document.getElementById("work");
-  var about = document.getElementById("about");
-  var shell = document.getElementById("work-shell");
-  var panel = document.getElementById("about-panel");
   var buttonsShown = false;
 
   function showButtons() {
@@ -38,222 +31,243 @@
   if (!mounted || mounted.ok === false) showButtons();
 
   if (document.fonts && document.fonts.load) {
-    document.fonts.load("600 16px Inter");
+    document.fonts.load("600 16px \"DM Sans\"");
   }
 
   var reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
-  var workPhase = "closed";
-  var workGen = 0;
-  var workOpenTimer = 0;
-  var workCloseTimer = 0;
-  var pendingAbout = false;
-  var aboutGen = 0;
-  var aboutClosing = false;
-  var aboutTimer = 0;
-  var aboutEnd = null;
-  /* Mirrors --close-ms, plus a frame of slack if transitionend is missed. */
+  var desktop = window.matchMedia("(min-width: 800px)");
+  /* A little past --close-ms, in case transitionend never fires. */
   var CLOSE_FALLBACK_MS = 230;
+  var pending = null;
+
+  var modals = Array.prototype.map.call(
+    document.querySelectorAll("dialog.overlay"),
+    function (dialog) {
+      return {
+        dialog: dialog,
+        button: document.querySelector('[aria-controls="' + dialog.id + '"]'),
+        shell: dialog.querySelector(".modal"),
+        phase: "closed",
+        gen: 0,
+        timer: 0,
+        fallback: 0
+      };
+    }
+  );
+
+  function safeArea() {
+    var probe = document.createElement("div");
+    probe.style.cssText = "position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)";
+    document.body.appendChild(probe);
+    var cs = getComputedStyle(probe);
+    var box = {
+      top: parseFloat(cs.paddingTop) || 0,
+      right: parseFloat(cs.paddingRight) || 0,
+      bottom: parseFloat(cs.paddingBottom) || 0,
+      left: parseFloat(cs.paddingLeft) || 0
+    };
+    probe.remove();
+    return box;
+  }
+
+  function roundRect(rect) {
+    var top = Math.round(rect.top);
+    var left = Math.round(rect.left);
+    return {
+      top: top,
+      left: left,
+      width: Math.round(rect.left + rect.width) - left,
+      height: Math.round(rect.top + rect.height) - top,
+      radius: rect.radius || "0px"
+    };
+  }
+
+  function targetRect() {
+    if (!desktop.matches) {
+      return {
+        top: 0,
+        left: 0,
+        width: window.innerWidth,
+        height: window.innerHeight,
+        radius: "0px"
+      };
+    }
+    var safe = safeArea();
+    var innerW = window.innerWidth - safe.left - safe.right;
+    var innerH = window.innerHeight - safe.top - safe.bottom;
+    var gutterX = Math.max(48, Math.round(innerW * 0.055));
+    var gutterY = Math.max(40, Math.round(innerH * 0.06));
+    var width = Math.min(1320, innerW - gutterX * 2);
+    var height = Math.min(860, innerH - gutterY * 2);
+    if (width < 640) width = Math.max(320, innerW - 48);
+    if (height < 420) height = Math.max(280, innerH - 32);
+    return {
+      top: safe.top + Math.round((innerH - height) / 2),
+      left: safe.left + Math.round((innerW - width) / 2),
+      width: width,
+      height: height,
+      radius: "14px"
+    };
+  }
+
+  function place(el, rect) {
+    var box = roundRect(rect);
+    el.style.position = "fixed";
+    el.style.right = "auto";
+    el.style.bottom = "auto";
+    el.style.maxHeight = "none";
+    el.style.maxWidth = "none";
+    el.style.margin = "0";
+    el.style.top = box.top + "px";
+    el.style.left = box.left + "px";
+    el.style.width = box.width + "px";
+    el.style.height = box.height + "px";
+    el.style.borderRadius = box.radius;
+  }
 
   function focusDialog(dialog) {
     if (dialog && dialog.focus) dialog.focus({ preventScroll: true });
   }
 
-  function clearWorkTimers() {
-    window.clearTimeout(workOpenTimer);
-    window.clearTimeout(workCloseTimer);
+  function anyOpen() {
+    return modals.some(function (modal) { return modal.dialog.open; });
   }
 
-  function finishClose() {
-    clearWorkTimers();
-    if (workPhase === "closed" && !work.open) {
-      if (pendingAbout) {
-        pendingAbout = false;
-        openAbout();
-      }
+  function busyOther(modal) {
+    for (var i = 0; i < modals.length; i++) {
+      var other = modals[i];
+      if (other === modal) continue;
+      if (other.phase === "opening" || other.phase === "open" || other.phase === "closing") return other;
+    }
+    return null;
+  }
+
+  function finishClose(modal) {
+    window.clearTimeout(modal.timer);
+    window.clearTimeout(modal.fallback);
+    if (modal.phase === "closed" && !modal.dialog.open) {
+      var early = pending;
+      pending = null;
+      if (early) openModal(early);
       return;
     }
-    workPhase = "closed";
-    if (work.open) work.close();
-    work.classList.remove("is-open");
-    if (pendingAbout) {
-      pendingAbout = false;
-      openAbout();
-    }
+    modal.phase = "closed";
+    if (modal.dialog.open) modal.dialog.close();
+    modal.dialog.classList.remove("is-open");
+    var next = pending;
+    pending = null;
+    if (next) openModal(next);
   }
 
-  function armClose(el, done) {
+  function armEnd(modal) {
+    var el = modal.shell;
     var onEnd = function (event) {
       if (event.target !== el || event.propertyName !== "opacity") return;
-      /* Ignore a cancelled open transition; only the fade-out should finish. */
       if (parseFloat(getComputedStyle(el).opacity) > 0.2) return;
       el.removeEventListener("transitionend", onEnd);
-      done();
+      finishClose(modal);
     };
     el.addEventListener("transitionend", onEnd);
-    workCloseTimer = window.setTimeout(function () {
+    modal.fallback = window.setTimeout(function () {
       el.removeEventListener("transitionend", onEnd);
-      done();
+      finishClose(modal);
     }, CLOSE_FALLBACK_MS);
   }
 
-  /* One painted frame at the final size, then the fade. Two frames so WebKit
-     rasters the header and cards with the shell before opacity moves. */
-  function revealDialog(dialog, gen, still) {
-    dialog.classList.remove("is-open");
-    if (!dialog.open) dialog.showModal();
+  function openModal(modal) {
+    if (!modal || !modal.shell || !modal.button) return;
+    if (modal.phase === "opening" || modal.phase === "open") return;
+    if (modal.phase === "closing") {
+      pending = modal;
+      return;
+    }
+    var other = busyOther(modal);
+    if (other) {
+      pending = modal;
+      if (other.phase !== "closing") closeModal(other);
+      return;
+    }
+    pending = null;
+    window.clearTimeout(modal.timer);
+    window.clearTimeout(modal.fallback);
+    var gen = ++modal.gen;
+    modal.phase = "opening";
+    modal.button.setAttribute("aria-expanded", "true");
+    modal.dialog.classList.remove("is-open");
+    var body = modal.shell.querySelector(".modal-body");
+    if (body) body.scrollTop = 0;
+    place(modal.shell, targetRect());
+    if (!modal.dialog.open) modal.dialog.showModal();
+    focusDialog(modal.dialog);
     if (reduced.matches) {
-      dialog.classList.add("is-open");
+      modal.dialog.classList.add("is-open");
+      modal.phase = "open";
       return;
     }
-    void dialog.offsetWidth;
-    var show = function () {
-      if (!still(gen)) return;
-      dialog.classList.add("is-open");
+    /* One painted frame at the final size, then the fade. Two frames so
+       WebKit rasters the header and cases with the shell before opacity moves. */
+    void modal.shell.offsetWidth;
+    var reveal = function () {
+      if (gen !== modal.gen || modal.phase !== "opening") return;
+      modal.dialog.classList.add("is-open");
+      modal.phase = "open";
     };
-    requestAnimationFrame(function () {
-      requestAnimationFrame(show);
+    requestAnimationFrame(function () { requestAnimationFrame(reveal); });
+    modal.timer = window.setTimeout(reveal, 64);
+  }
+
+  function closeModal(modal) {
+    if (!modal.dialog.open || modal.phase === "closing") return;
+    var revealed = modal.dialog.classList.contains("is-open");
+    modal.phase = "closing";
+    modal.gen += 1;
+    window.clearTimeout(modal.timer);
+    window.clearTimeout(modal.fallback);
+    modal.button.setAttribute("aria-expanded", "false");
+    modal.dialog.classList.remove("is-open");
+    if (reduced.matches || !revealed) {
+      finishClose(modal);
+      return;
+    }
+    armEnd(modal);
+  }
+
+  modals.forEach(function (modal) {
+    if (!modal.button || !modal.shell) return;
+
+    modal.button.addEventListener("click", function () {
+      if (modal.dialog.open) closeModal(modal);
+      else openModal(modal);
     });
-    return window.setTimeout(show, 64);
-  }
 
-  function openWork() {
-    if (workPhase === "opening" || workPhase === "open") return;
-    clearWorkTimers();
-    pendingAbout = false;
-    if (about.open) about.close();
-    var gen = ++workGen;
-    workPhase = "opening";
-    workBtn.setAttribute("aria-expanded", "true");
-    workOpenTimer = revealDialog(work, gen, function (token) {
-      if (token !== workGen || workPhase !== "opening") return false;
-      workPhase = "open";
-      return true;
-    }) || 0;
-    if (reduced.matches) workPhase = "open";
-    focusDialog(work);
-  }
+    modal.dialog.addEventListener("close", function () {
+      modal.button.setAttribute("aria-expanded", "false");
+      modal.phase = "closed";
+      modal.dialog.classList.remove("is-open");
+      if (!anyOpen() && !pending) modal.button.focus({ preventScroll: true });
+    });
 
-  function closeWork() {
-    if (!work.open || workPhase === "closing") return;
-    var revealed = work.classList.contains("is-open");
-    workPhase = "closing";
-    workGen += 1;
-    clearWorkTimers();
-    workBtn.setAttribute("aria-expanded", "false");
-    work.classList.remove("is-open");
-    if (reduced.matches || !revealed) {
-      finishClose();
-      return;
-    }
-    armClose(shell, finishClose);
-  }
+    modal.dialog.addEventListener("cancel", function (event) {
+      event.preventDefault();
+      closeModal(modal);
+    });
 
-  function detachAboutEnd() {
-    if (aboutEnd) {
-      panel.removeEventListener("transitionend", aboutEnd);
-      aboutEnd = null;
-    }
-    window.clearTimeout(aboutTimer);
-  }
+    modal.dialog.addEventListener("click", function (event) {
+      if (event.target === modal.dialog) closeModal(modal);
+    });
 
-  function finishAbout() {
-    detachAboutEnd();
-    if (!aboutClosing) return;
-    aboutClosing = false;
-    if (about.open) about.close();
-    about.classList.remove("is-open");
-  }
-
-  function openAbout() {
-    if (about.open) return;
-    if (work.open || workPhase === "opening" || workPhase === "closing") {
-      pendingAbout = true;
-      if (workPhase !== "closing") closeWork();
-      return;
-    }
-    detachAboutEnd();
-    var gen = ++aboutGen;
-    aboutClosing = false;
-    aboutBtn.setAttribute("aria-expanded", "true");
-    aboutTimer = revealDialog(about, gen, function (token) {
-      return token === aboutGen && about.open && !aboutClosing;
-    }) || 0;
-    focusDialog(about);
-  }
-
-  function closeAbout() {
-    if (!about.open || aboutClosing) return;
-    var revealed = about.classList.contains("is-open");
-    aboutClosing = true;
-    aboutGen += 1;
-    detachAboutEnd();
-    aboutBtn.setAttribute("aria-expanded", "false");
-    about.classList.remove("is-open");
-    if (reduced.matches || !revealed) {
-      finishAbout();
-      return;
-    }
-    aboutEnd = function (event) {
-      if (event.target !== panel || event.propertyName !== "opacity") return;
-      if (parseFloat(getComputedStyle(panel).opacity) > 0.2) return;
-      finishAbout();
-    };
-    panel.addEventListener("transitionend", aboutEnd);
-    aboutTimer = window.setTimeout(finishAbout, CLOSE_FALLBACK_MS);
-  }
-
-  aboutBtn.addEventListener("click", function () {
-    if (about.open) closeAbout();
-    else openAbout();
+    var closeBtn = modal.dialog.querySelector("[data-close]");
+    if (closeBtn) closeBtn.addEventListener("click", function () { closeModal(modal); });
   });
 
-  about.addEventListener("close", function () {
-    detachAboutEnd();
-    aboutClosing = false;
-    about.classList.remove("is-open");
-    aboutBtn.setAttribute("aria-expanded", "false");
-    if (!work.open) aboutBtn.focus({ preventScroll: true });
-  });
-
-  about.addEventListener("click", function (event) {
-    if (event.target === about) closeAbout();
-  });
-
-  about.querySelector("[data-close]").addEventListener("click", function () {
-    closeAbout();
-  });
-
-  about.addEventListener("cancel", function (event) {
-    event.preventDefault();
-    closeAbout();
-  });
-
-  work.addEventListener("close", function () {
-    workBtn.setAttribute("aria-expanded", "false");
-    workPhase = "closed";
-    if (!about.open && !pendingAbout) workBtn.focus({ preventScroll: true });
-  });
-
-  work.addEventListener("cancel", function (event) {
-    event.preventDefault();
-    closeWork();
-  });
-
-  work.addEventListener("click", function (event) {
-    if (event.target === work) closeWork();
-  });
-
-  work.querySelector("[data-close]").addEventListener("click", function () {
-    closeWork();
-  });
-
-  workBtn.addEventListener("click", function () {
-    if (work.open) closeWork();
-    else openWork();
+  window.addEventListener("resize", function () {
+    modals.forEach(function (modal) {
+      if (modal.phase === "open") place(modal.shell, targetRect());
+    });
   });
 
   function blockPageScroll(event) {
-    if (event.target.closest && event.target.closest(".panel, .work-cards")) return;
+    if (event.target.closest && event.target.closest(".modal-body")) return;
     event.preventDefault();
   }
 
