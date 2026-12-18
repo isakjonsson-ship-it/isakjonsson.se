@@ -8,12 +8,14 @@
   --cream: #f5ecdb;
   --field: #1c1510;
   --dock-clearance: 166px;
-  --open-ms: 370ms;
-  --close-ms: 280ms;
-  /* Near-critical spring, damping 0.82. One 1.1% overshoot across the open. */
+  /* Dock entrance only. The modals use the shorter tokens below. */
+  --enter-ms: 370ms;
   --spring: linear(0.0000, 0.0420, 0.1411, 0.2666, 0.3980, 0.5228, 0.6341, 0.7286, 0.8059, 0.8669, 0.9135, 0.9480, 0.9725, 0.9893, 1.0001, 1.0065, 1.0098, 1.0110, 1.0109, 1.0100, 1.0087, 1.0072, 1.0058, 1.0045, 1.0034, 1.0024, 1.0017, 1.0000);
-  --ease-out: cubic-bezier(0.4, 0, 1, 1);
-  --content-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  /* Ease-out with no overshoot: fast start, soft settle. */
+  --open-ms: 170ms;
+  --close-ms: 140ms;
+  --modal-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --modal-lift: 4px;
 }
 
 * { box-sizing: border-box; }
@@ -172,9 +174,9 @@ html.buttons-ready .dock button {
   transform: none;
   clip-path: inset(0);
   transition:
-    opacity var(--open-ms) var(--spring),
-    transform var(--open-ms) var(--spring),
-    clip-path var(--open-ms) var(--spring);
+    opacity var(--enter-ms) var(--spring),
+    transform var(--enter-ms) var(--spring),
+    clip-path var(--enter-ms) var(--spring);
 }
 
 /* Mobile stack is bottom-up: the lower block leads. */
@@ -235,7 +237,10 @@ html.buttons-ready .dock button:last-child { transition-delay: 0ms; }
 }
 
 @media (min-width: 800px) {
-  :root { --dock-clearance: 104px; }
+  :root {
+    --dock-clearance: 104px;
+    --modal-lift: 6px;
+  }
 
   .viewport {
     display: grid;
@@ -293,27 +298,31 @@ dialog.overlay {
 dialog.overlay::backdrop {
   background: rgba(28, 21, 16, 0.62);
   background: rgb(from var(--paper) r g b / 0.62);
+  opacity: 0;
+  transition: opacity var(--close-ms) var(--modal-ease);
+}
+
+dialog.overlay.is-open::backdrop {
+  opacity: 1;
+  transition-duration: var(--open-ms);
 }
 
 dialog.overlay:focus { outline: none; }
 
-.modal.is-spring,
-.modal.is-ease {
-  transition-property: top, left, width, height, border-radius, background-color, border-color;
+/* Header and cases stay painted inside the shell. Only the shell fades,
+   so the open never shows an empty box and then pops the body in. */
+.modal {
+  opacity: 0.01;
+  transform: translate3d(0, var(--modal-lift), 0);
+  transition:
+    opacity var(--close-ms) var(--modal-ease),
+    transform var(--close-ms) var(--modal-ease);
 }
 
-.modal.is-spring {
-  transition-duration: var(--open-ms), var(--open-ms), var(--open-ms), var(--open-ms), var(--open-ms), 310ms, 310ms;
-  transition-timing-function: var(--spring), var(--spring), var(--spring), var(--spring), var(--spring), var(--content-ease), var(--content-ease);
-}
-
-.modal.is-ease {
-  transition-duration: var(--close-ms);
-  transition-timing-function: var(--ease-out);
-}
-
-@supports not (transition-timing-function: linear(0, 1)) {
-  .modal.is-spring { transition-timing-function: var(--content-ease); }
+dialog.overlay.is-open .modal {
+  opacity: 1;
+  transform: none;
+  transition-duration: var(--open-ms);
 }
 
 .modal {
@@ -324,41 +333,16 @@ dialog.overlay:focus { outline: none; }
   overflow: hidden;
   box-sizing: border-box;
   margin: 0;
-  border: 1px solid var(--ink);
+  border: 1px solid var(--frame);
   border-radius: 0;
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--frame);
+  color: var(--ink);
   font-family: "DM Sans", sans-serif;
   padding:
     calc(18px + env(safe-area-inset-top, 0px))
     calc(20px + env(safe-area-inset-right, 0px))
     calc(22px + env(safe-area-inset-bottom, 0px))
     calc(20px + env(safe-area-inset-left, 0px));
-}
-
-.modal.is-open {
-  background: var(--frame);
-  border-color: var(--frame);
-  color: var(--ink);
-}
-
-.modal-head,
-.modal-body {
-  opacity: 0;
-  transform: translateY(7px);
-  transition: opacity 140ms ease, transform 140ms var(--content-ease);
-}
-
-.modal.is-open .modal-head {
-  opacity: 1;
-  transform: none;
-  transition-delay: 270ms;
-}
-
-.modal.is-open .modal-body {
-  opacity: 1;
-  transform: none;
-  transition-delay: 320ms;
 }
 
 .modal-head {
@@ -517,12 +501,9 @@ dialog.overlay:focus { outline: none; }
 @media (min-width: 800px) {
   .modal {
     border-radius: 14px;
-    padding: 26px 32px 32px;
-  }
-
-  .modal.is-open {
     border-color: rgba(245, 236, 219, 0.16);
     border-color: rgb(from var(--ink) r g b / 0.16);
+    padding: 26px 32px 32px;
   }
 
   .modal-head { margin-bottom: 26px; }
@@ -550,12 +531,13 @@ dialog.overlay:focus { outline: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .modal,
-  .modal.is-spring,
-  .modal.is-ease,
-  .modal .modal-head,
-  .modal .modal-body {
+  dialog.overlay.is-open .modal,
+  dialog.overlay::backdrop,
+  dialog.overlay.is-open::backdrop {
     transition: none;
     animation: none;
+    transform: none;
+    opacity: 1;
   }
 
   .dock button {

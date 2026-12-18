@@ -1,5 +1,5 @@
 /* Full-screen landing. The page itself does not scroll.
-   Work and About me share one modal and grow from their button. */
+   Work and About me share one modal. It opens at full size; only a short fade moves. */
 (function () {
   "use strict";
 
@@ -36,7 +36,8 @@
 
   var reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
   var desktop = window.matchMedia("(min-width: 800px)");
-  var CLOSE_MS = 280;
+  /* A little past --close-ms, in case transitionend never fires. */
+  var CLOSE_FALLBACK_MS = 230;
   var pending = null;
 
   var modals = Array.prototype.map.call(
@@ -47,6 +48,7 @@
         button: document.querySelector('[aria-controls="' + dialog.id + '"]'),
         shell: dialog.querySelector(".modal"),
         phase: "closed",
+        gen: 0,
         timer: 0,
         fallback: 0
       };
@@ -80,12 +82,6 @@
     };
   }
 
-  function buttonRect(button) {
-    var r = button.getBoundingClientRect();
-    var radius = getComputedStyle(button).borderTopLeftRadius || "14px";
-    return { top: r.top, left: r.left, width: r.width, height: r.height, radius: radius };
-  }
-
   function targetRect() {
     if (!desktop.matches) {
       return {
@@ -112,16 +108,6 @@
       height: height,
       radius: "14px"
     };
-  }
-
-  function setMotion(el, mode) {
-    el.classList.remove("is-spring", "is-ease");
-    if (reduced.matches || mode === "none") {
-      el.style.transition = "none";
-      return;
-    }
-    el.style.transition = "";
-    el.classList.add(mode === "spring" ? "is-spring" : "is-ease");
   }
 
   function place(el, rect) {
@@ -166,9 +152,8 @@
       return;
     }
     modal.phase = "closed";
-    modal.shell.classList.remove("is-open", "is-spring", "is-ease");
-    modal.shell.style.transition = "none";
     if (modal.dialog.open) modal.dialog.close();
+    modal.dialog.classList.remove("is-open");
     var next = pending;
     pending = null;
     if (next) openModal(next);
@@ -177,7 +162,8 @@
   function armEnd(modal) {
     var el = modal.shell;
     var onEnd = function (event) {
-      if (event.target !== el || event.propertyName !== "height") return;
+      if (event.target !== el || event.propertyName !== "opacity") return;
+      if (parseFloat(getComputedStyle(el).opacity) > 0.2) return;
       el.removeEventListener("transitionend", onEnd);
       finishClose(modal);
     };
@@ -185,7 +171,7 @@
     modal.fallback = window.setTimeout(function () {
       el.removeEventListener("transitionend", onEnd);
       finishClose(modal);
-    }, CLOSE_MS + 120);
+    }, CLOSE_FALLBACK_MS);
   }
 
   function openModal(modal) {
@@ -204,45 +190,46 @@
     pending = null;
     window.clearTimeout(modal.timer);
     window.clearTimeout(modal.fallback);
+    var gen = ++modal.gen;
     modal.phase = "opening";
     modal.button.setAttribute("aria-expanded", "true");
-    modal.shell.classList.remove("is-open");
+    modal.dialog.classList.remove("is-open");
     var body = modal.shell.querySelector(".modal-body");
     if (body) body.scrollTop = 0;
-    setMotion(modal.shell, "none");
-    place(modal.shell, buttonRect(modal.button));
+    place(modal.shell, targetRect());
     if (!modal.dialog.open) modal.dialog.showModal();
+    focusDialog(modal.dialog);
+    if (reduced.matches) {
+      modal.dialog.classList.add("is-open");
+      modal.phase = "open";
+      return;
+    }
+    /* One painted frame at the final size, then the fade. Two frames so
+       WebKit rasters the header and cases with the shell before opacity moves. */
     void modal.shell.offsetWidth;
     var reveal = function () {
-      if (modal.phase === "closing" || modal.phase === "closed") return;
-      setMotion(modal.shell, "spring");
-      void modal.shell.offsetWidth;
-      place(modal.shell, targetRect());
-      modal.shell.classList.add("is-open");
+      if (gen !== modal.gen || modal.phase !== "opening") return;
+      modal.dialog.classList.add("is-open");
       modal.phase = "open";
     };
-    if (reduced.matches) reveal();
-    else requestAnimationFrame(function () { requestAnimationFrame(reveal); });
-    focusDialog(modal.dialog);
+    requestAnimationFrame(function () { requestAnimationFrame(reveal); });
+    modal.timer = window.setTimeout(reveal, 64);
   }
 
   function closeModal(modal) {
     if (!modal.dialog.open || modal.phase === "closing") return;
+    var revealed = modal.dialog.classList.contains("is-open");
     modal.phase = "closing";
+    modal.gen += 1;
+    window.clearTimeout(modal.timer);
+    window.clearTimeout(modal.fallback);
     modal.button.setAttribute("aria-expanded", "false");
-    modal.shell.classList.remove("is-open");
-    setMotion(modal.shell, "ease");
-    var run = function () {
-      if (modal.phase !== "closing") return;
-      place(modal.shell, buttonRect(modal.button));
-      if (reduced.matches) {
-        finishClose(modal);
-        return;
-      }
-      armEnd(modal);
-    };
-    if (reduced.matches) run();
-    else modal.timer = window.setTimeout(run, 90);
+    modal.dialog.classList.remove("is-open");
+    if (reduced.matches || !revealed) {
+      finishClose(modal);
+      return;
+    }
+    armEnd(modal);
   }
 
   modals.forEach(function (modal) {
@@ -256,7 +243,7 @@
     modal.dialog.addEventListener("close", function () {
       modal.button.setAttribute("aria-expanded", "false");
       modal.phase = "closed";
-      modal.shell.classList.remove("is-open", "is-spring", "is-ease");
+      modal.dialog.classList.remove("is-open");
       if (!anyOpen() && !pending) modal.button.focus({ preventScroll: true });
     });
 
@@ -275,10 +262,7 @@
 
   window.addEventListener("resize", function () {
     modals.forEach(function (modal) {
-      if (modal.phase === "open") {
-        setMotion(modal.shell, "none");
-        place(modal.shell, targetRect());
-      }
+      if (modal.phase === "open") place(modal.shell, targetRect());
     });
   });
 
