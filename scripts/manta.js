@@ -70,6 +70,7 @@ uniform vec2  m;        // smoothed pointer, 0..1, origin bottom-left
 uniform vec3  paper;
 uniform vec3  ink;
 uniform float reveal;   // 0..1
+uniform float spark;    // 0..1 pointer colour, after the intro
 uniform vec2  clearTo;  // far corner of the heading, fraction of surface from bottom-left
 uniform float uLive;    // 1 only while a lab override is actually off the defaults
 uniform float uBayer;   // 2, 4, or 8
@@ -107,6 +108,12 @@ mat2 rot(float a){ float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
 float b2(vec2 a){ a = floor(a); return fract(a.x * .5 + a.y * a.y * .75); }
 float b4(vec2 a){ return b2(.5 * a) * .25 + b2(a); }
 float b8(vec2 a){ return b4(.5 * a) * .25 + b2(a); }
+
+float sparkHash(vec2 p){
+  vec3 p3 = fract(vec3(p.xyx) * .1031);
+  p3 += dot(p3, p3.yzx + 33.33);
+  return fract((p3.x + p3.y) * p3.z);
+}
 
 float smin(float a, float b, float k){
   float h = max(k - abs(a - b), 0.) / k;
@@ -433,7 +440,8 @@ float map(vec3 p){
 
 // One-shot landing reveal. Kept in this function so a change to the raymarch
 // only has to keep the glowReveal(L) call at the end of main.
-// reveal >= 1 returns the resting monochrome frame, unchanged.
+// reveal >= 1 returns the resting monochrome frame. A quiet pointer spark
+// can still tint a few nearby Bayer cells with the same six colours.
 // Six flat colours ride the Bayer cells as they first resolve, then cool to ink.
 vec3 pal(float i){
   vec3 c = vec3(.36, .60, .56);
@@ -463,7 +471,26 @@ vec3 glowReveal(float L){
     float shown = lit * (reveal >= 1. ? 1. : revealMask(gl_FragCoord.xy));
     return mix(paper, ink, shown);
   }
-  if (reveal >= 1.) return mix(paper, ink, step(thr + .001, lit));
+  if (reveal >= 1.) {
+    float on = step(thr + .001, lit);
+    if (spark <= .001) return mix(paper, ink, on);
+
+    // Tiny sharp core at the pointer, then a long curved tail that
+    // spends most of the radius close to 0% colour. Radius is 30% wider.
+    vec2 cell = floor(gl_FragCoord.xy);
+    vec2 toPtr = (gl_FragCoord.xy - m * r) / max(r.y, 1.);
+    float n = clamp(length(toPtr) / .202, 0., 1.);
+    float fall = spark * pow(1. - n, 3.6);
+    // Quiet crackle: cells wink and swap swatch a few times a second.
+    // The sharp core stays steadier so the pointer still reads as the source.
+    float tick = floor(t * 8.);
+    float wink = sparkHash(cell + tick * .73);
+    float idx = floor(sparkHash(cell + 19.7 + tick * 1.9) * 6.);
+    float crackle = mix(.42, 1., wink);
+    float live = fall * mix(crackle, 1., pow(1. - n, 2.4));
+    vec3 pigment = mix(ink, pal(idx), live);
+    return mix(paper, pigment, on);
+  }
 
   // The original radial build. A cell lights in colour when the mask
   // first clears its threshold, then cools to ink as the build moves on.
@@ -693,7 +720,7 @@ void main(){
     gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
 
     const U = {};
-    ["t", "r", "m", "paper", "ink", "reveal", "clearTo",
+    ["t", "r", "m", "paper", "ink", "reveal", "spark", "clearTo",
       "uLive", "uBayer", "uDither", "uContrast", "uGamma", "uExposure",
       "uFloor", "uKey", "uRim", "uRimPow", "uShaft", "uHaze", "uKeyDir", "uDist",
       "uForm", "uSpan", "uSweep", "uTip", "uWing", "uDisc", "uWave", "uWaveLen",
@@ -704,6 +731,8 @@ void main(){
 
     const reduced = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
     const ptr = { x: 0.5, y: 0.5, tx: 0.5, ty: 0.5 };
+    let spark = 0;
+    let sparkTo = 0;
     let paper = [0, 0, 0];
     let ink = [0.937, 0.914, 0.863];
     let time = 0;
@@ -832,8 +861,9 @@ void main(){
       if (live && live.paper) readLiveTheme();
       else if (frame % THEME_REFRESH === 0) readTheme();
       frame++;
-      ptr.x += (ptr.tx - ptr.x) * 0.05;
-      ptr.y += (ptr.ty - ptr.y) * 0.05;
+      ptr.x += (ptr.tx - ptr.x) * 0.07;
+      ptr.y += (ptr.ty - ptr.y) * 0.07;
+      spark += (sparkTo - spark) * 0.08;
       gl.uniform1f(U.t, time + 1.35);
       gl.uniform2f(U.r, canvas.width, canvas.height);
       gl.uniform2f(U.m, ptr.x, ptr.y);
@@ -873,6 +903,7 @@ void main(){
       gl.uniform1f(U.uAnhedral, formValue("anhedral"));
       const reveal = revealAt(now);
       gl.uniform1f(U.reveal, reveal);
+      gl.uniform1f(U.spark, prefersReduced() ? 0 : spark);
       gl.uniform2f(U.clearTo, -1, -1);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       if (reveal >= 1 && !(prefersReduced() && !forceReveal)) signalIntro();
@@ -921,10 +952,21 @@ void main(){
       raf = requestAnimationFrame(tick);
     }
 
-    listen.addEventListener("pointermove", function (e) {
+    function pointAt(e) {
       const b = stage.getBoundingClientRect();
       ptr.tx = (e.clientX - b.left) / (b.width || 1);
       ptr.ty = 1 - (e.clientY - b.top) / (b.height || 1);
+    }
+
+    listen.addEventListener("pointermove", function (e) {
+      pointAt(e);
+      if (!prefersReduced()) sparkTo = 1;
+    });
+    listen.addEventListener("pointerleave", function () {
+      sparkTo = 0;
+    });
+    listen.addEventListener("pointercancel", function () {
+      sparkTo = 0;
     });
 
     document.addEventListener("visibilitychange", start);
