@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bayer Manta Lab — isakjonsson.se</title>
+<meta name="description" content="Live controls for the landing-page Bayer manta. Resolution, colour, light, and framing.">
+<meta name="theme-color" content="#2d221a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%232d221a'/%3E%3C/svg%3E">
+<link rel="preload" href="/fonts/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/styles/type.css">
+<link rel="stylesheet" href="lab.css">
+<script>
+  if (window.matchMedia("(min-width: 800px)").matches) {
+    document.documentElement.classList.add("lab-open");
+  }
+</script>
+</head>
+<body>
+<a class="skip" href="#lab-toggle">Till kontrollerna</a>
+<h1 class="sr">Bayer Manta Lab</h1>
+
+<div class="stage" id="stage">
+  <canvas id="gl" aria-hidden="true"></canvas>
+</div>
+
+<aside class="sheet" id="lab-panel" aria-label="Manta lab">
+  <div class="lab-bar">
+    <button type="button" class="bar-hit" id="lab-toggle" aria-expanded="false" aria-controls="lab-body">
+      <span class="bar-title">Manta lab</span>
+      <span class="bar-action">
+        <span id="toggle-text">Open</span>
+        <svg class="chevron" viewBox="0 0 14 14" aria-hidden="true" focusable="false">
+          <path d="M3.25 8.75 7 5.25 10.75 8.75"/>
+        </svg>
+      </span>
+    </button>
+  </div>
+  <div class="lab-body" id="lab-body">
+    <fieldset>
+      <legend>Resolution</legend>
+      <div class="ctrl">
+        <div class="ctrl-top">
+          <label for="ctrl-cell">Cell size</label>
+          <span class="val" id="out-cell" aria-hidden="true">2</span>
+        </div>
+        <input id="ctrl-cell" type="range" min="1" max="8" step="1" value="2" data-key="cell">
+      </div>
+      <p class="sublabel" id="bayer-label">Matrix</p>
+      <div class="seg" role="radiogroup" aria-labelledby="bayer-label" id="bayer-group">
+        <button type="button" role="radio" data-value="2" aria-checked="false" tabindex="-1">2x2</button>
+        <button type="button" role="radio" data-value="4" aria-checked="false" tabindex="-1">4x4</button>
+        <button type="button" role="radio" data-value="8" aria-checked="true" tabindex="0">8x8</button>
+      </div>
+      <p class="sublabel" id="dither-label">Dither</p>
+      <div class="seg" role="radiogroup" aria-labelledby="dither-label" id="dither-group">
+        <button type="button" role="radio" data-value="1" aria-checked="true" tabindex="0">Dither</button>
+        <button type="button" role="radio" data-value="0" aria-checked="false" tabindex="-1">Smooth</button>
+      </div>
+      <button type="button" class="section-reset" data-section="resolution">Reset resolution</button>
+    </fieldset>
+
+    <fieldset class="fold" id="form-fold">
+      <legend>
+        <button type="button" class="fold-hit" id="form-toggle" aria-expanded="false" aria-controls="form-sliders">
+          <span>Form</span>
+          <svg class="chevron" viewBox="0 0 14 14" aria-hidden="true" focusable="false">
+            <path d="M3.25 8.75 7 5.25 10.75 8.75"/>
+          </svg>
+        </button>
+      </legend>
+      <div id="form-sliders" hidden>
+        <div class="ctrl">
+          <div class="ctrl-top">
+            <label for="ctrl-span">Span</label>
+            <span class="val" id="out-span" aria-hidden="true">1.00</span>
+          </div>
+          <input id="ctrl-span" type="range" min="0.78" max="1.28" step="0.01" value="1" data-key="span">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-top">
+            <label for="ctrl-sweep">Sweep</label>
+            <span class="val" id="out-sweep" aria-hidden="true">1.00</span>
+          </div>
+          <input id="ctrl-sweep" type="range" min="0.55" max="1.35" step="0.01" value="1" data-key="sweep">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-top">
+            <label for="ctrl-tip">Tip</label>
+            <span class="val" id="out-tip" aria-hidden="true">1.00</span>
+          </div>
+          <input id="ctrl-tip" type="range" min="0.65" max="1.65" step="0.01" value="1" data-key="tip">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-top">
+            <label for="ctrl-wing">Wing</label>
+            <span class="val" id="out-wing" aria-hidden="true">1.00</span>
+          </div>
+          <input id="ctrl-wing" type="range" min="0.55" max="1.7" step="0.01" value="1" data-key="wing">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-top">
+            <label for="ctrl-disc">Disc</label>
+            <span class="val" id="out-disc" aria-hidden="true">1.00</span>
+          </div>
+          <input id="ctrl-disc" type="range" min="0.6" max="1.65" step="0.01" value="1" data-key="disc">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-top">
+            <label for="ctrl-wave">Wave</label>
+            <span class="val" id="out-wave" aria-hidden="true">1.00</span>
+          </div>
+          <input id="ctrl-wave" type="range" min="0" max="1.35" step="0.01" value="1" data-key="wave">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-top">
+            <label for="ctrl-waveLen">Wavelength</label>
+            <span class="val" id="out-waveLen" aria-hidden="true">1.00</span>
+          </div>
+          <input id="ctrl-waveLen" type="range" min="0.7" max="1.7" step="0.01" value="1" data-key="waveLen">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-top">
+            <label for="ctrl-lobe">Lobes</label>
+            <span class="val" id="out-lobe" aria-hidden="true">1.00</span>
+          </div>
+          <input id="ctrl-lobe" type="range" min="0.55" max="1.55" step="0.01" value="1" data-key="lobe">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-top">
+            <label for="ctrl-curl">Curl</label>
+            <span class="val" id="out-curl" aria-hidden="true">1.00</span>
+          </div>
+          <input id="ctrl-curl" type="range" min="0" max="1.7" step="0.01" value="1" data-key="curl">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-top">
+            <label for="ctrl-width">Width</label>
+            <span class="val" id="out-width" aria-hidden="true">1.00</span>
+          </div>
+          <input id="ctrl-width" type="range" min="0.72" max="1.4" step="0.01" value="1" data-key="width">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-top">
+            <label for="ctrl-length">Length</label>
+            <span class="val" id="out-length" aria-hidden="true">1.00</span>
+          </div>
+          <input id="ctrl-length" type="range" min="0.75" max="1.35" step="0.01" value="1" data-key="length">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-top">
+            <label for="ctrl-tail">Tail</label>
+            <span class="val" id="out-tail" aria-hidden="true">1.00</span>
+          </div>
+          <input id="ctrl-tail" type="range" min="0.4" max="1.4" step="0.01" value="1" data-key="tail">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-top">
+            <label for="ctrl-whip">Whip</label>
+            <span class="val" id="out-whip" aria-hidden="true">1.00</span>
+          </div>
+          <input id="ctrl-whip" type="range" min="0.55" max="1.7" step="0.01" value="1" data-key="whip">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-top">
+            <label for="ctrl-anhedral">Droop</label>
+            <span class="val" id="out-anhedral" aria-hidden="true">1.00</span>
+          </div>
+          <input id="ctrl-anhedral" type="range" min="0.2" max="1.55" step="0.01" value="1" data-key="anhedral">
+        </div>
+        <button type="button" class="section-reset" id="reset-form" data-section="form">Reset form</button>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Colour</legend>
+      <div class="color-row">
+        <label for="ctrl-paper">Paper</label>
+        <input id="ctrl-paper" type="color" value="#1c1510" data-key="paper">
+      </div>
+      <div class="color-row">
+        <label for="ctrl-ink">Ink</label>
+        <input id="ctrl-ink" type="color" value="#f5ecdb" data-key="ink">
+      </div>
+      <div class="color-row">
+        <label for="ctrl-frame">Frame</label>
+        <input id="ctrl-frame" type="color" value="#2d221a" data-key="frame">
+      </div>
+      <p class="sublabel" id="preset-label">Presets</p>
+      <div class="presets" role="radiogroup" aria-labelledby="preset-label" id="preset-group">
+        <button type="button" role="radio" data-value="current" aria-checked="true" tabindex="0">
+          <span class="swatch" style="--sw-a:#1c1510;--sw-b:#f5ecdb" aria-hidden="true"></span>
+          Current
+        </button>
+        <button type="button" role="radio" data-value="invert" aria-checked="false" tabindex="-1">
+          <span class="swatch" style="--sw-a:#f5ecdb;--sw-b:#1c1510" aria-hidden="true"></span>
+          Invert
+        </button>
+        <button type="button" role="radio" data-value="night" aria-checked="false" tabindex="-1">
+          <span class="swatch" style="--sw-a:#101418;--sw-b:#d5e3ec" aria-hidden="true"></span>
+          Night
+        </button>
+        <button type="button" role="radio" data-value="press" aria-checked="false" tabindex="-1">
+          <span class="swatch" style="--sw-a:#1c1510;--sw-b:#f1e2c6" aria-hidden="true"></span>
+          Press
+        </button>
+        <button type="button" role="radio" data-value="bone" aria-checked="false" tabindex="-1">
+          <span class="swatch" style="--sw-a:#f4f0e6;--sw-b:#1c1915" aria-hidden="true"></span>
+          Bone
+        </button>
+        <button type="button" role="radio" data-value="tide" aria-checked="false" tabindex="-1">
+          <span class="swatch" style="--sw-a:#0e1a20;--sw-b:#e3f0ea" aria-hidden="true"></span>
+          Tide
+        </button>
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-top">
+          <label for="ctrl-contrast">Contrast</label>
+          <span class="val" id="out-contrast" aria-hidden="true">1.00</span>
+        </div>
+        <input id="ctrl-contrast" type="range" min="0.4" max="2.4" step="0.01" value="1" data-key="contrast">
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-top">
+          <label for="ctrl-gamma">Gamma</label>
+          <span class="val" id="out-gamma" aria-hidden="true">1.00</span>
+        </div>
+        <input id="ctrl-gamma" type="range" min="0.4" max="2.4" step="0.01" value="1" data-key="gamma">
+      </div>
+      <button type="button" class="section-reset" data-section="colour">Reset colour</button>
+    </fieldset>
+
+    <fieldset>
+      <legend>Lighting</legend>
+      <div class="ctrl">
+        <div class="ctrl-top">
+          <label for="ctrl-keyAz">Azimuth <span class="sr">degrees</span></label>
+          <span class="val" id="out-keyAz" aria-hidden="true">-163.7</span>
+        </div>
+        <input id="ctrl-keyAz" type="range" min="-180" max="180" step="0.1" value="-163.7" data-key="keyAz">
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-top">
+          <label for="ctrl-keyEl">Elevation <span class="sr">degrees</span></label>
+          <span class="val" id="out-keyEl" aria-hidden="true">30.3</span>
+        </div>
+        <input id="ctrl-keyEl" type="range" min="-80" max="80" step="0.1" value="30.3" data-key="keyEl">
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-top">
+          <label for="ctrl-key">Key</label>
+          <span class="val" id="out-key" aria-hidden="true">0.28</span>
+        </div>
+        <input id="ctrl-key" type="range" min="0" max="1" step="0.01" value="0.28" data-key="key">
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-top">
+          <label for="ctrl-floor">Floor</label>
+          <span class="val" id="out-floor" aria-hidden="true">0.17</span>
+        </div>
+        <input id="ctrl-floor" type="range" min="0" max="0.6" step="0.01" value="0.17" data-key="floor">
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-top">
+          <label for="ctrl-rim">Rim</label>
+          <span class="val" id="out-rim" aria-hidden="true">0.60</span>
+        </div>
+        <input id="ctrl-rim" type="range" min="0" max="1.2" step="0.01" value="0.6" data-key="rim">
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-top">
+          <label for="ctrl-rimPow">Rim power</label>
+          <span class="val" id="out-rimPow" aria-hidden="true">2.25</span>
+        </div>
+        <input id="ctrl-rimPow" type="range" min="0.5" max="6" step="0.05" value="2.25" data-key="rimPow">
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-top">
+          <label for="ctrl-shaft">Shaft</label>
+          <span class="val" id="out-shaft" aria-hidden="true">0.12</span>
+        </div>
+        <input id="ctrl-shaft" type="range" min="0" max="0.6" step="0.01" value="0.12" data-key="shaft">
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-top">
+          <label for="ctrl-haze">Haze</label>
+          <span class="val" id="out-haze" aria-hidden="true">1.00</span>
+        </div>
+        <input id="ctrl-haze" type="range" min="0" max="2.5" step="0.01" value="1" data-key="haze">
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-top">
+          <label for="ctrl-exposure">Exposure</label>
+          <span class="val" id="out-exposure" aria-hidden="true">1.00</span>
+        </div>
+        <input id="ctrl-exposure" type="range" min="0.3" max="2.4" step="0.01" value="1" data-key="exposure">
+      </div>
+      <button type="button" class="section-reset" data-section="lighting">Reset lighting</button>
+    </fieldset>
+
+    <fieldset>
+      <legend>View</legend>
+      <div class="ctrl">
+        <div class="ctrl-top">
+          <label for="ctrl-distance">Distance</label>
+          <span class="val" id="out-distance" aria-hidden="true">1.10</span>
+        </div>
+        <input id="ctrl-distance" type="range" min="0.62" max="1.85" step="0.01" value="1.1" data-key="distance">
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-top">
+          <label for="ctrl-speed">Speed</label>
+          <span class="val" id="out-speed" aria-hidden="true">0.95</span>
+        </div>
+        <input id="ctrl-speed" type="range" min="0" max="2" step="0.01" value="0.95" data-key="speed">
+      </div>
+      <div class="pair">
+        <button type="button" id="pause-btn" aria-pressed="false">Pause</button>
+        <button type="button" id="replay-btn">Replay intro</button>
+      </div>
+      <button type="button" class="section-reset" data-section="view">Reset view</button>
+      <p class="note">Same ray as the front page. Contrast and gamma land before the dither.</p>
+      <a class="index-link" href="/experiments/">All experiments</a>
+    </fieldset>
+  </div>
+  <div class="lab-foot">
+    <div class="actions">
+      <button type="button" id="reset-btn">Reset</button>
+      <button type="button" id="copy-btn">Copy JSON</button>
+    </div>
+    <p class="status" id="copy-status" role="status"></p>
+  </div>
+</aside>
+
+<button type="button" class="fab" id="lab-fab" aria-expanded="false" aria-controls="lab-panel">
+  <span>Lab</span>
+  <svg class="arrow" viewBox="0 0 14 14" aria-hidden="true" focusable="false">
+    <path d="M3.25 10.75 10.75 3.25H6.15M10.75 3.25V7.85"/>
+  </svg>
+</button>
+
+<script src="/scripts/manta.js"></script>
+<script src="lab.js"></script>
+</body>
+</html>

@@ -1,19 +1,21 @@
 :root {
   color-scheme: dark;
-  --bg: #17181a;
-  --paper: #17181a;
-  --ink: #efe9dc;
-  --frame: #2a2c2f;
-  --line: rgba(239, 233, 220, 0.42);
-  --cream: #efe9dc;
-  --field: #17181a;
+  --bg: #14100c;
+  --paper: #1c1510;
+  --ink: #f5ecdb;
+  --frame: #2d221a;
+  --line: rgba(245, 236, 219, 0.42);
+  --cream: #f5ecdb;
+  --field: #1c1510;
   --dock-clearance: 166px;
-  --open-ms: 370ms;
-  --close-ms: 280ms;
-  /* Near-critical spring, damping 0.82. One 1.1% overshoot across the open. */
+  /* Dock entrance only. The modals use the shorter tokens below. */
+  --enter-ms: 370ms;
   --spring: linear(0.0000, 0.0420, 0.1411, 0.2666, 0.3980, 0.5228, 0.6341, 0.7286, 0.8059, 0.8669, 0.9135, 0.9480, 0.9725, 0.9893, 1.0001, 1.0065, 1.0098, 1.0110, 1.0109, 1.0100, 1.0087, 1.0072, 1.0058, 1.0045, 1.0034, 1.0024, 1.0017, 1.0000);
-  --ease-out: cubic-bezier(0.4, 0, 1, 1);
-  --content-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  /* Ease-out with no overshoot: fast start, soft settle. */
+  --open-ms: 170ms;
+  --close-ms: 140ms;
+  --modal-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --modal-lift: 4px;
 }
 
 * { box-sizing: border-box; }
@@ -28,7 +30,7 @@ html, body {
 
 body {
   color: var(--ink);
-  font-family: "IBM Plex Sans", sans-serif;
+  font-family: "DM Sans", sans-serif;
   font-synthesis: none;
 }
 
@@ -43,7 +45,7 @@ body {
   background: var(--paper);
   color: var(--ink);
   transform: translateY(-160%);
-  font: 500 13px/1 "IBM Plex Sans", sans-serif;
+  font: 500 13px/1 "DM Sans", sans-serif;
   text-decoration: none;
 }
 
@@ -65,16 +67,49 @@ dialog:focus:not(:focus-visible) {
 }
 
 .viewport {
-  position: relative;
+  display: flex;
+  flex-direction: column;
   height: 100dvh;
   overflow: hidden;
-  background: var(--paper);
+  padding:
+    calc(22px + env(safe-area-inset-top, 0px))
+    calc(20px + env(safe-area-inset-right, 0px))
+    calc(20px + env(safe-area-inset-bottom, 0px))
+    calc(20px + env(safe-area-inset-left, 0px));
+  gap: 20px;
+  background: var(--bg);
   touch-action: none;
 }
 
+.aside { display: contents; }
+
+.identity { order: 1; }
+
+.identity h1 {
+  margin: 0;
+  font-weight: 700;
+  font-size: 34px;
+  line-height: 1.05;
+  letter-spacing: -0.022em;
+}
+
+.identity p {
+  margin: 8px 0 0;
+  max-width: 22em;
+  color: rgba(245, 236, 219, 0.62);
+  font-weight: 400;
+  font-size: 16px;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+}
+
 .stage {
-  position: absolute;
-  inset: 0;
+  order: 2;
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 12px;
   background: var(--paper);
   color: var(--ink);
 }
@@ -96,19 +131,16 @@ canvas {
   margin: 0;
   padding: 24px;
   text-align: center;
-  font: 500 13px/1.45 "IBM Plex Sans", sans-serif;
+  font: 500 13px/1.45 "DM Sans", sans-serif;
   color: var(--ink);
 }
 
 .dock {
-  position: absolute;
+  order: 3;
   z-index: 3;
-  left: calc(20px + env(safe-area-inset-left, 0px));
-  right: calc(20px + env(safe-area-inset-right, 0px));
-  bottom: calc(20px + env(safe-area-inset-bottom, 0px));
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 20px;
   visibility: hidden;
   touch-action: manipulation;
 }
@@ -120,15 +152,15 @@ html.buttons-ready .dock { visibility: visible; }
   margin: 0;
   padding: 0;
   border: 0;
-  border-radius: 0;
-  background: var(--cream);
-  color: var(--field);
+  border-radius: 12px;
+  background: var(--ink);
+  color: var(--paper);
   cursor: pointer;
-  text-align: left;
+  text-align: center;
   touch-action: manipulation;
   appearance: none;
   -webkit-appearance: none;
-  font: 600 16px/1 "IBM Plex Sans", sans-serif;
+  font: 600 16px/1 "DM Sans", sans-serif;
   letter-spacing: -0.025em;
   opacity: 0;
   pointer-events: none;
@@ -142,9 +174,9 @@ html.buttons-ready .dock button {
   transform: none;
   clip-path: inset(0);
   transition:
-    opacity var(--open-ms) var(--spring),
-    transform var(--open-ms) var(--spring),
-    clip-path var(--open-ms) var(--spring);
+    opacity var(--enter-ms) var(--spring),
+    transform var(--enter-ms) var(--spring),
+    clip-path var(--enter-ms) var(--spring);
 }
 
 /* Mobile stack is bottom-up: the lower block leads. */
@@ -152,29 +184,30 @@ html.buttons-ready .dock button:first-child { transition-delay: 70ms; }
 html.buttons-ready .dock button:last-child { transition-delay: 0ms; }
 
 .dock button:focus-visible {
-  outline: 1px solid var(--cream);
+  outline: 1px solid var(--ink);
   outline-offset: 3px;
 }
 
 .dock button:active,
 .dock button[aria-expanded="true"] {
-  background: var(--field);
-  color: var(--cream);
-  box-shadow: inset 0 0 0 1px var(--cream);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ink);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .dock button:hover {
-    background: var(--field);
-    color: var(--cream);
-    box-shadow: inset 0 0 0 1px var(--cream);
+    background: var(--paper);
+    color: var(--ink);
+    box-shadow: inset 0 0 0 1px var(--ink);
   }
 }
 
 .face {
   display: flex;
   align-items: center;
-  gap: 10px;
+  justify-content: center;
+  gap: 8px;
   width: 100%;
   min-height: 56px;
   padding: 0 18px;
@@ -183,57 +216,56 @@ html.buttons-ready .dock button:last-child { transition-delay: 0ms; }
 
 .label { flex: none; }
 
-.arrow,
-.glyph,
-.arrow path,
-.glyph path {
-  overflow: visible;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.5;
-  stroke-linecap: square;
-  stroke-linejoin: miter;
-  stroke-miterlimit: 2;
-  vector-effect: non-scaling-stroke;
-}
-
-.arrow,
-.glyph { display: block; flex: none; }
-
-.arrow {
-  width: 14px;
-  height: 14px;
-  margin-top: 1px;
-  vector-effect: non-scaling-stroke;
-}
-
-.glyph { vector-effect: non-scaling-stroke; }
-
-.glyph {
-  display: inline-block;
-  width: 0.85em;
-  height: 0.85em;
-  margin: 0 0.18em;
-  vertical-align: -0.14em;
-}
-
-.glyph-times {
-  width: 0.58em;
-  height: 0.58em;
-  margin: 0 0.06em;
-  vertical-align: -0.02em;
-}
-
 @media (min-width: 800px) {
-  :root { --dock-clearance: 104px; }
+  :root {
+    --dock-clearance: 104px;
+    --modal-lift: 6px;
+  }
 
-  .dock { flex-direction: row; }
-  .dock button { flex: 1 1 0; }
+  .viewport {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 400px);
+    align-items: stretch;
+    padding:
+      calc(24px + env(safe-area-inset-top, 0px))
+      calc(24px + env(safe-area-inset-right, 0px))
+      calc(24px + env(safe-area-inset-bottom, 0px))
+      calc(24px + env(safe-area-inset-left, 0px));
+    gap: 24px;
+  }
+
+  .aside {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: stretch;
+    min-width: 0;
+    max-width: 400px;
+    width: 100%;
+    gap: 24px;
+  }
+
+  .identity,
+  .dock {
+    order: 0;
+    width: 100%;
+  }
+
+  .dock { gap: 24px; }
+
+  .identity h1 { font-size: 32px; }
+
+  .stage { order: 0; }
+
   html.buttons-ready .dock button:first-child { transition-delay: 0ms; }
   html.buttons-ready .dock button:last-child { transition-delay: 70ms; }
 }
 
-dialog {
+/* Derived from --paper / --ink / --frame. The open card is --frame,
+   thumbs step toward --ink, and the backdrop is --paper at 62%. */
+dialog.overlay {
+  position: fixed;
+  inset: 0;
   width: 100%;
   height: 100%;
   max-width: none;
@@ -247,237 +279,249 @@ dialog {
   overflow: hidden;
 }
 
-dialog::backdrop { background: rgba(23, 24, 26, 0.62); }
-
-dialog:focus { outline: none; }
-
-.work-shell,
-.panel.is-spring,
-.panel.is-ease {
-  transition-property: top, left, width, height, background-color, border-color;
+dialog.overlay::backdrop {
+  background: rgba(28, 21, 16, 0.62);
+  background: rgb(from var(--paper) r g b / 0.62);
+  opacity: 0;
+  transition: opacity var(--close-ms) var(--modal-ease);
 }
 
-.work-shell.is-spring,
-.panel.is-spring {
-  transition-duration: var(--open-ms), var(--open-ms), var(--open-ms), var(--open-ms), 310ms, 310ms;
-  transition-timing-function: var(--spring), var(--spring), var(--spring), var(--spring), var(--content-ease), var(--content-ease);
+dialog.overlay.is-open::backdrop {
+  opacity: 1;
+  transition-duration: var(--open-ms);
 }
 
-.work-shell.is-ease,
-.panel.is-ease {
-  transition-duration: var(--close-ms);
-  transition-timing-function: var(--ease-out);
+dialog.overlay:focus { outline: none; }
+
+/* Header and cases stay painted inside the shell. Only the shell fades,
+   so the open never shows an empty box and then pops the body in. */
+.modal {
+  opacity: 0.01;
+  transform: translate3d(0, var(--modal-lift), 0);
+  transition:
+    opacity var(--close-ms) var(--modal-ease),
+    transform var(--close-ms) var(--modal-ease);
 }
 
-@supports not (transition-timing-function: linear(0, 1)) {
-  .work-shell.is-spring,
-  .panel.is-spring {
-    transition-timing-function: var(--content-ease);
-  }
+dialog.overlay.is-open .modal {
+  opacity: 1;
+  transform: none;
+  transition-duration: var(--open-ms);
 }
 
-.work-shell {
+.modal {
   position: fixed;
   z-index: 1;
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
-  border: 1px solid var(--cream);
-  border-radius: 0;
-  background: var(--cream);
-  color: var(--field);
-  font-family: "IBM Plex Sans", sans-serif;
-}
-
-.work-shell.is-open {
-  background: var(--field);
-  border-color: var(--cream);
-  color: var(--cream);
-}
-
-.work-body {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  min-height: 0;
-  padding: 18px 16px 16px;
-}
-
-.work-shell .panel-head,
-.work-shell .work-cards,
-.panel .panel-head,
-.panel .panel-copy {
-  opacity: 0;
-  transform: translateY(7px);
-  transition: opacity 140ms ease, transform 140ms var(--content-ease);
-}
-
-.work-shell.is-open .panel-head,
-.panel.is-open .panel-head {
-  opacity: 1;
-  transform: none;
-  transition-delay: 270ms;
-}
-
-.work-shell.is-open .work-cards,
-.panel.is-open .panel-copy {
-  opacity: 1;
-  transform: none;
-  transition-delay: 320ms;
-}
-
-.work-body h2,
-.panel h2 {
+  box-sizing: border-box;
   margin: 0;
-  font-family: "IBM Plex Sans", sans-serif;
-  font-weight: 600;
-  font-size: 26px;
-  letter-spacing: -0.03em;
-}
-
-.work-cards {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 10px;
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
-  overscroll-behavior: contain;
-  touch-action: pan-y;
-  padding-bottom: 4px;
-}
-
-.work-cards a {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-height: 112px;
-  padding: 16px 16px 18px;
-  border: 0;
+  border: 1px solid var(--frame);
   border-radius: 0;
-  background: var(--cream);
-  color: var(--field);
-  text-decoration: none;
-  font-family: "IBM Plex Sans", sans-serif;
+  background: var(--frame);
+  color: var(--ink);
+  font-family: "DM Sans", sans-serif;
+  padding:
+    calc(18px + env(safe-area-inset-top, 0px))
+    calc(20px + env(safe-area-inset-right, 0px))
+    calc(22px + env(safe-area-inset-bottom, 0px))
+    calc(20px + env(safe-area-inset-left, 0px));
 }
 
-.work-cards a:focus-visible {
-  background: var(--field);
-  color: var(--cream);
-  outline: 1px solid var(--cream);
-  outline-offset: -1px;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .work-cards a:hover {
-    background: var(--field);
-    color: var(--cream);
-  }
-}
-
-.card-kicker {
-  font: 600 11px/1 "IBM Plex Sans", sans-serif;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  opacity: 0.62;
-}
-
-.card-title {
-  font-size: 18px;
-  font-weight: 600;
-  letter-spacing: -0.03em;
-  line-height: 1.2;
-}
-
-.card-sub {
-  margin-top: auto;
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 1.4;
-  letter-spacing: -0.011em;
-  opacity: 0.8;
-}
-
-.panel-head {
+.modal-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  margin-bottom: 8px;
-  flex-shrink: 0;
+  flex: none;
+  margin: 0 0 22px;
 }
 
-.panel-head h2 { min-width: 0; }
-.panel-head .close { flex: none; }
-
-.panel {
-  position: absolute;
-  left: calc(20px + env(safe-area-inset-left, 0px));
-  right: calc(20px + env(safe-area-inset-right, 0px));
-  bottom: calc(var(--dock-clearance) + env(safe-area-inset-bottom, 0px));
-  width: auto;
-  max-height: calc(100dvh - var(--dock-clearance) - 28px - env(safe-area-inset-top, 0px));
-  overflow: auto;
-  padding: 18px 18px 8px;
-  border: 0;
-  border-radius: 0;
-  background: var(--cream);
-  color: var(--field);
-  font-family: "IBM Plex Sans", sans-serif;
-  touch-action: pan-y;
-}
-
-.panel.is-spring,
-.panel.is-ease { overflow: hidden; }
-
-.panel p {
-  margin: 0 0 14px;
-  max-width: 34em;
-  color: var(--field);
-  font-family: "IBM Plex Sans", sans-serif;
-  font-size: 15px;
-  font-weight: 500;
-  line-height: 1.5;
-  letter-spacing: -0.011em;
-}
-
-.close {
+.modal-head h2 {
   margin: 0;
-  padding: 6px 0;
-  border: 0;
-  border-radius: 0;
+  min-width: 0;
+  font-family: "DM Sans", sans-serif;
+  font-weight: 640;
+  font-size: 22px;
+  line-height: 1.1;
+  letter-spacing: -0.032em;
+}
+
+.modal-close {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid rgba(245, 236, 219, 0.55);
+  border: 1px solid rgb(from var(--ink) r g b / 0.55);
+  border-radius: 50%;
   background: transparent;
   color: inherit;
-  font: 600 12px/1 "IBM Plex Sans", sans-serif;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
 }
 
-#work .close { color: var(--cream); }
-
-.close:focus:not(:focus-visible) {
-  outline: none;
-  background: transparent;
+.modal-close svg {
+  display: block;
+  width: 13px;
+  height: 13px;
 }
 
-.close:focus-visible {
-  outline: 1px solid currentColor;
+.modal-close path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.15;
+  stroke-linecap: square;
+  stroke-linejoin: miter;
+}
+
+.modal-close:focus:not(:focus-visible) { outline: none; }
+
+.modal-close:focus-visible {
+  outline: 1px solid var(--ink);
   outline-offset: 3px;
-  background: transparent;
+}
+
+.modal-close:active {
+  background: rgba(245, 236, 219, 0.1);
+  background: rgb(from var(--ink) r g b / 0.1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .modal-close:hover {
+    background: rgba(245, 236, 219, 0.08);
+    background: rgb(from var(--ink) r g b / 0.08);
+    border-color: rgba(245, 236, 219, 0.85);
+    border-color: rgb(from var(--ink) r g b / 0.85);
+  }
+}
+
+.modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(245, 236, 219, 0.32) transparent;
+}
+
+.modal-body::-webkit-scrollbar { width: 8px; }
+
+.modal-body::-webkit-scrollbar-thumb {
+  border-radius: 8px;
+  background: rgba(245, 236, 219, 0.32);
+}
+
+.cases {
+  display: grid;
+  grid-template-columns: 1fr;
+  align-content: start;
+  gap: 32px;
+  margin: 0;
+  padding: 0 0 8px;
+  list-style: none;
+}
+
+.case figure { margin: 0; }
+
+.case-thumb {
+  aspect-ratio: 16 / 10;
+  border-radius: 10px;
+  background: #43382f;
+  background: color-mix(in srgb, var(--ink) 12%, var(--frame));
+  overflow: hidden;
+}
+
+.case-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.case figcaption {
+  margin: 14px 0 0;
+  color: var(--ink);
+  font-weight: 400;
+  font-size: 15px;
+  line-height: 1.35;
+  letter-spacing: -0.006em;
+  text-wrap: pretty;
+}
+
+.about-copy {
+  max-width: 36rem;
+  padding-top: 6px;
+}
+
+.about-lead {
+  margin: 0;
+  max-width: 16em;
+  font-weight: 560;
+  font-size: 26px;
+  line-height: 1.28;
+  letter-spacing: -0.022em;
+  text-wrap: pretty;
+}
+
+.about-copy p + p {
+  margin: 20px 0 0;
+  max-width: 34em;
+  color: rgba(245, 236, 219, 0.76);
+  color: rgb(from var(--ink) r g b / 0.76);
+  font-weight: 400;
+  font-size: 16px;
+  line-height: 1.55;
+  letter-spacing: -0.008em;
+  text-wrap: pretty;
 }
 
 @media (min-width: 800px) {
-  .work-cards { grid-template-columns: 1fr 1fr; }
+  .modal {
+    border-radius: 14px;
+    border-color: rgba(245, 236, 219, 0.16);
+    border-color: rgb(from var(--ink) r g b / 0.16);
+    padding: 26px 32px 32px;
+  }
+
+  .modal-head { margin-bottom: 26px; }
+
+  .modal-head h2 { font-size: 22px; }
+
+  .modal-close {
+    width: 36px;
+    height: 36px;
+  }
+
+  .cases {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 40px 28px;
+    padding-bottom: 0;
+  }
+
+  .case figcaption {
+    margin-top: 16px;
+    font-size: 16px;
+  }
+
+  .about-lead { font-size: 30px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .work-shell,
-  .panel,
-  .work-shell .panel-head,
-  .work-shell .work-cards,
-  .panel .panel-head,
-  .panel .panel-copy {
+  .modal,
+  dialog.overlay.is-open .modal,
+  dialog.overlay::backdrop,
+  dialog.overlay.is-open::backdrop {
     transition: none;
     animation: none;
+    transform: none;
+    opacity: 1;
   }
 
   .dock button {
