@@ -28,6 +28,13 @@ html, body {
   background: var(--bg);
 }
 
+/* Hash returns from a case. Hide the landing until the modal is placed,
+   so /#work never paints the manta and then covers it. */
+html[data-open-modal] .viewport,
+html[data-open-modal] .skip {
+  visibility: hidden;
+}
+
 body {
   color: var(--ink);
   font-family: "DM Sans", sans-serif;
@@ -430,6 +437,42 @@ dialog.overlay.is-open .modal {
 
 .case figure { margin: 0; }
 
+.case-link {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+  border-radius: 10px;
+}
+
+.case-link:focus-visible {
+  outline: 1px solid var(--ink);
+  outline-offset: 4px;
+}
+
+.case-link .case-thumb {
+  transition: background 160ms ease, box-shadow 160ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .case-link:hover .case-thumb {
+    background: #4c4036;
+    background: color-mix(in srgb, var(--ink) 16%, var(--frame));
+    box-shadow: inset 0 0 0 1px rgba(245, 236, 219, 0.18);
+    box-shadow: inset 0 0 0 1px rgb(from var(--ink) r g b / 0.18);
+  }
+
+  .case-link:hover figcaption {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+  }
+}
+
+.case-link:focus-visible .case-thumb {
+  box-shadow: inset 0 0 0 1px rgba(245, 236, 219, 0.28);
+  box-shadow: inset 0 0 0 1px rgb(from var(--ink) r g b / 0.28);
+}
+
 .case-thumb {
   aspect-ratio: 16 / 10;
   border-radius: 10px;
@@ -513,6 +556,13 @@ dialog.overlay.is-open .modal {
   .about-lead { font-size: 30px; }
 }
 
+html[data-open-modal] dialog.overlay .modal,
+html[data-open-modal] dialog.overlay.is-open .modal,
+html[data-open-modal] dialog.overlay::backdrop,
+html[data-open-modal] dialog.overlay.is-open::backdrop {
+  transition: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .modal,
   dialog.overlay.is-open .modal,
@@ -523,6 +573,8 @@ dialog.overlay.is-open .modal {
     transform: none;
     opacity: 1;
   }
+
+  .case-link .case-thumb { transition: none; }
 
   .dock button {
     transform: none;
