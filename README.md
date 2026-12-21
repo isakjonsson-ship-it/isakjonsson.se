@@ -7,6 +7,9 @@ Statisk sida för isakjonsson.se. Inget byggsteg krävs — filerna kan publicer
 ```
 /
 ├── index.html                  # startsida, maneten fyller vyn tills den fälls ihop
+├── work/
+│   └── strawberry-check-in/
+│       └── index.html          # första caset; samma mall för nästa
 ├── experiments/
 │   ├── index.html              # översikt över aktiva experiment
 │   ├── bayer-jellyfish/
@@ -15,8 +18,8 @@ Statisk sida för isakjonsson.se. Inget byggsteg krävs — filerna kan publicer
 │       ├── index.html          # crossfade mellan fyra städer
 │       └── perlin-reveal.html  # fraktal-reveal med zoom
 ├── archive/                    # tidigare rotfiler, flyttade med git mv
-├── styles/                     # landing.css för startsidan
-├── scripts/                    # jellyfish.js och landing.js för startsidan
+├── styles/                     # landing.css, case.css, type.css
+├── scripts/                    # landing.js och case.js
 ├── assets/                     # reserverad för bilder och övriga filer
 ├── README.md
 └── .gitignore

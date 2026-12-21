@@ -10,6 +10,19 @@
 <link rel="preload" href="/fonts/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/styles/type.css">
 <link rel="stylesheet" href="/styles/landing.css">
+<script>
+  /* Open /#work and /#about before first paint, so a return from a case
+     never flashes the landing and then the modal. */
+  (function () {
+    var hash = location.hash;
+    if (hash === "#work" || hash === "#about") {
+      document.documentElement.setAttribute("data-open-modal", hash.slice(1));
+    }
+  })();
+</script>
+<noscript>
+  <style>html[data-open-modal] .viewport, html[data-open-modal] .skip { visibility: visible; }</style>
+</noscript>
 </head>
 <body>
 <a class="skip" href="#nav">Till menyn</a>
@@ -51,10 +64,12 @@
       <!-- Cases. Replace a caption, or drop an img into .case-thumb, when a study is ready. Cards 3–6 are placeholders. -->
       <ul class="cases">
         <li class="case">
-          <figure>
-            <div class="case-thumb" aria-hidden="true"></div>
-            <figcaption>Guests didn't check in through the app. I found out why and increased it by 50%.</figcaption>
-          </figure>
+          <a class="case-link" href="/work/strawberry-check-in/">
+            <figure>
+              <div class="case-thumb" aria-hidden="true"></div>
+              <figcaption>Guests didn't check in through the app. I found out why and increased it by 50%.</figcaption>
+            </figure>
+          </a>
         </li>
         <li class="case">
           <figure>

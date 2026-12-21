@@ -133,6 +133,29 @@
     return modals.some(function (modal) { return modal.dialog.open; });
   }
 
+  function modalById(id) {
+    for (var i = 0; i < modals.length; i++) {
+      if (modals[i].dialog.id === id) return modals[i];
+    }
+    return null;
+  }
+
+  function modalFromHash() {
+    var id = (location.hash || "").replace(/^#/, "");
+    if (id !== "work" && id !== "about") return null;
+    return modalById(id);
+  }
+
+  function writeHash(id) {
+    if (id) {
+      if (location.hash === "#" + id) return;
+      history.replaceState(null, "", "#" + id);
+      return;
+    }
+    if (location.hash !== "#work" && location.hash !== "#about") return;
+    history.replaceState(null, "", location.pathname + location.search);
+  }
+
   function busyOther(modal) {
     for (var i = 0; i < modals.length; i++) {
       var other = modals[i];
@@ -157,6 +180,7 @@
     var next = pending;
     pending = null;
     if (next) openModal(next);
+    else writeHash("");
   }
 
   function armEnd(modal) {
@@ -174,7 +198,7 @@
     }, CLOSE_FALLBACK_MS);
   }
 
-  function openModal(modal) {
+  function openModal(modal, instant) {
     if (!modal || !modal.shell || !modal.button) return;
     if (modal.phase === "opening" || modal.phase === "open") return;
     if (modal.phase === "closing") {
@@ -199,7 +223,8 @@
     place(modal.shell, targetRect());
     if (!modal.dialog.open) modal.dialog.showModal();
     focusDialog(modal.dialog);
-    if (reduced.matches) {
+    writeHash(modal.dialog.id);
+    if (instant || reduced.matches) {
       modal.dialog.classList.add("is-open");
       modal.phase = "open";
       return;
@@ -244,7 +269,10 @@
       modal.button.setAttribute("aria-expanded", "false");
       modal.phase = "closed";
       modal.dialog.classList.remove("is-open");
-      if (!anyOpen() && !pending) modal.button.focus({ preventScroll: true });
+      if (!anyOpen() && !pending) {
+        writeHash("");
+        modal.button.focus({ preventScroll: true });
+      }
     });
 
     modal.dialog.addEventListener("cancel", function (event) {
@@ -281,5 +309,20 @@
       if (event.target.closest && event.target.closest("button, a")) return;
       event.preventDefault();
     }
+  });
+
+  var fromHash = modalFromHash();
+  if (fromHash) openModal(fromHash, true);
+  document.documentElement.removeAttribute("data-open-modal");
+
+  window.addEventListener("hashchange", function () {
+    var next = modalFromHash();
+    if (next) {
+      openModal(next);
+      return;
+    }
+    modals.forEach(function (modal) {
+      if (modal.dialog.open) closeModal(modal);
+    });
   });
 })();
