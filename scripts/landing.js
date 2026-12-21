@@ -1,5 +1,6 @@
 /* Full-screen landing. The page itself does not scroll.
-   Work and About me share one modal. It opens at full size; only a short fade moves. */
+   Work and About me share one modal shell. About keeps the shared size.
+   On a wide screen, Work hugs the three cases. Only a short fade moves. */
 (function () {
   "use strict";
 
@@ -82,7 +83,31 @@
     };
   }
 
-  function targetRect() {
+  /* Lay the three cases out at `width` and return the shell height that
+     holds the header plus that one row, plus a couple of pixels of slack. */
+  function workHeight(shell, width) {
+    var head = shell.querySelector(".modal-head");
+    var cases = shell.querySelector(".cases");
+    if (!head || !cases) return 0;
+    var prevWidth = shell.style.width;
+    var prevHeight = shell.style.height;
+    shell.style.width = width + "px";
+    shell.style.height = "2400px";
+    var shellCss = getComputedStyle(shell);
+    var headCss = getComputedStyle(head);
+    var height = (parseFloat(shellCss.borderTopWidth) || 0)
+      + (parseFloat(shellCss.borderBottomWidth) || 0)
+      + (parseFloat(shellCss.paddingTop) || 0)
+      + (parseFloat(shellCss.paddingBottom) || 0)
+      + head.getBoundingClientRect().height
+      + (parseFloat(headCss.marginBottom) || 0)
+      + cases.getBoundingClientRect().height;
+    shell.style.width = prevWidth;
+    shell.style.height = prevHeight;
+    return Math.ceil(height) + 2;
+  }
+
+  function targetRect(modal) {
     if (!desktop.matches) {
       return {
         top: 0,
@@ -101,13 +126,25 @@
     var height = Math.min(860, innerH - gutterY * 2);
     if (width < 640) width = Math.max(320, innerW - 48);
     if (height < 420) height = Math.max(280, innerH - 32);
-    return {
+    var rect = {
       top: safe.top + Math.round((innerH - height) / 2),
       left: safe.left + Math.round((innerW - width) / 2),
       width: width,
       height: height,
       radius: "14px"
     };
+    if (!modal || !modal.shell || !modal.dialog || modal.dialog.id !== "work") return rect;
+    /* Same width as About. Height drops to the one row of cases. */
+    var workWidth = Math.round(width);
+    var fitted = workHeight(modal.shell, workWidth);
+    if (fitted < 240) return rect;
+    var maxH = Math.max(280, innerH - gutterY * 2);
+    var nextH = Math.min(fitted, maxH);
+    rect.width = workWidth;
+    rect.height = nextH;
+    rect.left = safe.left + Math.round((innerW - workWidth) / 2);
+    rect.top = safe.top + Math.round((innerH - nextH) / 2);
+    return rect;
   }
 
   function place(el, rect) {
@@ -220,8 +257,10 @@
     modal.dialog.classList.remove("is-open");
     var body = modal.shell.querySelector(".modal-body");
     if (body) body.scrollTop = 0;
-    place(modal.shell, targetRect());
+    /* Show before measuring. A closed dialog is display:none, so Work
+       cannot read the case row until the top layer exists. */
     if (!modal.dialog.open) modal.dialog.showModal();
+    place(modal.shell, targetRect(modal));
     focusDialog(modal.dialog);
     writeHash(modal.dialog.id);
     if (instant || reduced.matches) {
@@ -239,6 +278,12 @@
     };
     requestAnimationFrame(function () { requestAnimationFrame(reveal); });
     modal.timer = window.setTimeout(reveal, 64);
+    if (document.fonts && document.fonts.ready && modal.dialog.id === "work") {
+      document.fonts.ready.then(function () {
+        if (modal.phase !== "open" && modal.phase !== "opening") return;
+        place(modal.shell, targetRect(modal));
+      });
+    }
   }
 
   function closeModal(modal) {
@@ -290,7 +335,7 @@
 
   window.addEventListener("resize", function () {
     modals.forEach(function (modal) {
-      if (modal.phase === "open") place(modal.shell, targetRect());
+      if (modal.phase === "open") place(modal.shell, targetRect(modal));
     });
   });
 
