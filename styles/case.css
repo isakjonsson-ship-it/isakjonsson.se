@@ -351,7 +351,11 @@ a:focus:not(:focus-visible) { outline: none; }
 /* Slot for the following study. Leave the node out until that case exists.
    When it ships, drop this in as the last child of .case-foot-end:
    <a class="case-next" href="/work/<slug>/">Next case</a> */
-.case-next { color: var(--ink); }
+.case-next {
+  color: var(--ink);
+  line-height: 1.35;
+  white-space: normal;
+}
 
 @media (min-width: 800px) {
   :root {
