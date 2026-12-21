@@ -10,8 +10,10 @@ Statisk sida för isakjonsson.se. Inget byggsteg krävs — filerna kan publicer
 ├── work/
 │   ├── strawberry-check-in/
 │   │   └── index.html          # första caset; samma mall för nästa
-│   └── vend-research-practice/
-│       └── index.html          # andra caset; samma mall
+│   ├── vend-research-practice/
+│   │   └── index.html          # andra caset; samma mall
+│   └── personligskylt/
+│       └── index.html          # tredje caset; samma mall
 ├── experiments/
 │   ├── index.html              # översikt över aktiva experiment
 │   ├── bayer-jellyfish/
