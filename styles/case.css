@@ -227,6 +227,28 @@ a:focus:not(:focus-visible) { outline: none; }
   text-wrap: pretty;
 }
 
+/* Inline article links. Nav and footer keep their own quiet treatment. */
+.case-article a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--muted);
+}
+
+.case-article a:focus-visible {
+  outline: 1px solid var(--ink);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .case-article a:hover {
+    color: var(--ink);
+    text-decoration-color: var(--ink);
+  }
+}
+
 .case-article h2 + p { margin-top: 22px; }
 
 .case-article ul,

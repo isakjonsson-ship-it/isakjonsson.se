@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>personligskylt.se · Isak Jonsson</title>
+<meta name="description" content="Sweden's personalised licence plates only existed in PDFs. I turned public records into a searchable product.">
+<meta name="theme-color" content="#1c1510">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%231c1510'/%3E%3C/svg%3E">
+<link rel="preload" href="/fonts/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/styles/type.css">
+<link rel="stylesheet" href="/styles/case.css">
+</head>
+<body>
+<a class="skip" href="#case">Skip to the case</a>
+
+<!-- Shared case chrome. Copy this header, footer, and stylesheet link
+     onto the next study. Swap the article. Keep the nav targets. -->
+<header class="case-nav">
+  <a class="case-back" href="/#work">
+    <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+      <path d="M10.2 3.4 5.6 8l4.6 4.6"/>
+    </svg>
+    Work
+  </a>
+  <div class="case-nav-end">
+    <a class="case-home" href="/">Isak Jonsson</a>
+    <a href="/#about">About me</a>
+  </div>
+</header>
+
+<main class="case-main" id="case">
+  <article class="case-article">
+    <header class="case-hero">
+      <h1>Sweden's personalised licence plates only existed in PDFs. I turned public records into a searchable product.</h1>
+      <p class="case-lead">Swedish media write about approved and rejected licence plates every year, yet there was nowhere to actually search or browse them. I requested the public records from Transportstyrelsen, cleaned the raw files into a working database, and shipped <a href="https://personligskylt.se" target="_blank" rel="noopener noreferrer">personligskylt.se</a> — a live product built to test whether people actually wanted to explore it.</p>
+    </header>
+
+    <figure class="case-figure">
+      <div class="case-ph" role="img" aria-label="Placeholder for the search experience on personligskylt.se, showing a plate search and browse cards for active, rejected, and available Swedish personalised licence plates.">
+        <p class="case-ph-label">Image placeholder · 01</p>
+        <p class="case-ph-desc">The search experience on personligskylt.se — checking a plate combination and browsing active, rejected, and available Swedish personalised licence plates.</p>
+      </div>
+      <figcaption>personligskylt.se. Search was the one part of the product I refused to cut corners on.</figcaption>
+    </figure>
+
+    <h2>The headlines</h2>
+    <p>I took <a href="https://personligskylt.se" target="_blank" rel="noopener noreferrer">personligskylt.se</a> from an unvalidated idea to a live product covering over 19,000 active Swedish personalised licence plates and more than 1,000 rejected applications.</p>
+    <p>Instead of wrapping an existing API, I requested public records directly from Transportstyrelsen, turned messy PDFs and spreadsheets into structured data, and built a strategy to keep statuses accurate over time.</p>
+    <p>Using AI as leverage across data cleanup and implementation let me ship fast, put real craft into search, and start measuring real usage without overbuilding.</p>
+
+    <h2>The gap nobody had filled — and why</h2>
+    <p>Sweden makes a lot of public data easy to explore online, and personalised licence plates clearly have public appeal: every year, newspapers publish lists of the plates Transportstyrelsen approved or turned down. Still, no site existed where you could simply search a combination or browse what was already taken.</p>
+    <p>Once I started trying to get the data myself, I understood why. Getting public records out in a usable form is slow and awkward. Active plates arrived as three PDFs rather than a clean feed, requiring OCR and multiple rounds of cleaning to catch lookalike characters and formatting quirks. Rejected applications and blocked combinations came separately, with columns that couldn't always be trusted — so I made deliberate calls on what to exclude rather than publish shaky data.</p>
+    <p>That friction is probably why no direct competitor existed. Most side projects reach for data that is already sitting in a neat API. Doing the unglamorous work to source, structure, and maintain the dataset was the real moat.</p>
+
+    <figure class="case-figure">
+      <div class="case-ph" role="img" aria-label="Placeholder for an individual plate page and browse view on personligskylt.se, showing current plate status alongside active and rejected plate lists.">
+        <p class="case-ph-label">Image placeholder · 02</p>
+        <p class="case-ph-desc">An individual plate page and browse view on personligskylt.se, showing current status alongside the rejected and active plate lists.</p>
+      </div>
+      <figcaption>Plate pages and browse lists. Scaffolded quickly so the site could go live and start collecting real behaviour.</figcaption>
+    </figure>
+
+    <h2>Craft where it counts, pragmatism everywhere else</h2>
+    <p>It is a side project, but I wanted it to feel serious the moment someone landed on it. Search was the core of the experience, so that is where I spent real design and product effort — making it fast, clear, and trustworthy.</p>
+    <p>Everywhere else, I stayed deliberately pragmatic. The goal was to get a working product online with as little effort as possible so I could measure and learn instead of polishing in a vacuum. I used AI heavily to get the first versions of individual plate pages, browse lists, and supporting infrastructure out the door, then refined from there. Behind the scenes, a lightweight, rate-limited verification strategy keeps plate statuses fresh without hammering Transportstyrelsen's own service, and cookieless analytics lets me see what visitors actually look for.</p>
+
+    <h2>Speed comes from knowing what actually matters</h2>
+    <p>Building and shipping a product of my own from scratch taught me how fast you can move when you are clear on what matters — and honest about what doesn't. Because my real goal was to validate the idea quickly, it became much easier to settle for good enough on secondary surfaces while protecting quality on the core search flow.</p>
+    <p>AI compressed the distance between having an idea and putting a real, data-backed product on a public domain. What still required human judgment was everything around it: getting the data out in the first place, deciding what was trustworthy enough to show, and knowing where to spend craft.</p>
+    <p class="case-close">When you know what you are trying to validate, "good enough" stops feeling like a compromise and starts looking like focus.</p>
+  </article>
+</main>
+
+<footer class="case-foot">
+  <nav class="case-foot-nav" aria-label="Case">
+    <a class="case-all" href="/#work">
+      <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+        <path d="M10.2 3.4 5.6 8l4.6 4.6"/>
+      </svg>
+      All work
+    </a>
+    <div class="case-foot-end">
+      <a href="/#about">About me</a>
+      <!-- Next case, once the following study is published:
+      <a class="case-next" href="/work/next-slug/">Next case</a>
+      -->
+    </div>
+  </nav>
+</footer>
+
+<script src="/scripts/case.js" defer></script>
+</body>
+</html>
