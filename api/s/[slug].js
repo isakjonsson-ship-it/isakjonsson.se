@@ -63,7 +63,7 @@ export async function GET(request) {
       secret
     );
 
-    return redirect(new URL("/#work", request.url).toString(), [
+    return redirect(new URL("/", request.url).toString(), [
       accessCookie(token, expiresAt),
       unlockedCookie(expiresAt)
     ]);
