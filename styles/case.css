@@ -1,6 +1,7 @@
-/* Case study pages. Tokens match the landing: --paper, --ink, --frame.
-   Unlike /, these pages scroll. Type sits in a reading column; figures
-   break out to a wider measure. */
+/* Case study pages. Page background is the landing --bg. Tokens also
+   share --paper, --ink, and --frame with the landing. Unlike /, these
+   pages scroll. Type sits in a reading column; figures break out to a
+   wider measure. */
 
 :root {
   color-scheme: dark;
@@ -19,7 +20,8 @@
   --measure: 64ch;
   --hero: 38rem;
   --wide: 1040px;
-  --gutter: 22px;
+  /* Phone edge margin. Material compact and iOS compact both use 16. */
+  --gutter: 16px;
   --radius: 14px;
   --nav-h: 56px;
 }
@@ -27,14 +29,14 @@
 * { box-sizing: border-box; }
 
 html {
-  background: var(--paper);
+  background: var(--bg);
   scroll-padding-top: calc(var(--nav-h) + env(safe-area-inset-top, 0px) + 16px);
 }
 
 body {
   margin: 0;
   min-height: 100dvh;
-  background: var(--paper);
+  background: var(--bg);
   color: var(--ink);
   font-family: "DM Sans", sans-serif;
   font-synthesis: none;
@@ -59,7 +61,7 @@ a:focus:not(:focus-visible) { outline: none; }
   top: 12px;
   z-index: 20;
   padding: 8px 12px;
-  background: var(--paper);
+  background: var(--bg);
   color: var(--ink);
   transform: translateY(-160%);
   font: 500 13px/1 "DM Sans", sans-serif;
@@ -73,7 +75,7 @@ a:focus:not(:focus-visible) { outline: none; }
 }
 
 /* Sticky case nav. Resting state is quiet; scroll adds a translucent
-   paper wash and a hairline so the article can pass underneath. */
+   page wash and a hairline so the article can pass underneath. */
 .case-nav {
   position: sticky;
   top: 0;
@@ -97,8 +99,8 @@ a:focus:not(:focus-visible) { outline: none; }
 }
 
 .case-nav.is-scrolled {
-  background: rgba(28, 21, 16, 0.78);
-  background: rgb(from var(--paper) r g b / 0.78);
+  background: rgba(20, 16, 12, 0.78);
+  background: rgb(from var(--bg) r g b / 0.78);
   border-bottom-color: var(--hairline);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
