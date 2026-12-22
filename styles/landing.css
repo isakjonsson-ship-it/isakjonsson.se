@@ -553,13 +553,13 @@ dialog.overlay.is-open .modal {
 }
 
 .about-copy {
-  max-width: 36rem;
-  padding-top: 6px;
+  max-width: 38rem;
+  padding: 6px 0 16px;
 }
 
 .about-lead {
   margin: 0;
-  max-width: 16em;
+  max-width: 22em;
   font-weight: 560;
   font-size: 26px;
   line-height: 1.28;
@@ -569,7 +569,7 @@ dialog.overlay.is-open .modal {
 
 .about-copy p + p {
   margin: 20px 0 0;
-  max-width: 34em;
+  max-width: 36em;
   color: rgba(245, 236, 219, 0.76);
   color: rgb(from var(--ink) r g b / 0.76);
   font-weight: 400;
@@ -577,6 +577,32 @@ dialog.overlay.is-open .modal {
   line-height: 1.55;
   letter-spacing: -0.008em;
   text-wrap: pretty;
+}
+
+.about-copy a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  text-decoration-color: rgba(245, 236, 219, 0.42);
+  text-decoration-color: rgb(from var(--ink) r g b / 0.42);
+}
+
+.about-copy a:focus-visible {
+  outline: 1px solid var(--ink);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .about-copy a:hover {
+    text-decoration-color: var(--ink);
+  }
+}
+
+.about-copy .about-contact {
+  margin-top: 16px;
+  color: var(--ink);
 }
 
 @media (min-width: 800px) {
@@ -619,7 +645,10 @@ dialog.overlay.is-open .modal {
     padding: 8px 8px 10px;
   }
 
-  .about-lead { font-size: 30px; }
+  .about-lead {
+    max-width: 24em;
+    font-size: 30px;
+  }
 }
 
 html[data-open-modal] dialog.overlay .modal,
