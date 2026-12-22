@@ -455,10 +455,10 @@ dialog.overlay.is-open .modal {
 
 @media (hover: hover) and (pointer: fine) {
   .case-link:hover .case-thumb {
-    background: #4c4036;
-    background: color-mix(in srgb, var(--ink) 16%, var(--frame));
-    box-shadow: inset 0 0 0 1px rgba(245, 236, 219, 0.18);
-    box-shadow: inset 0 0 0 1px rgb(from var(--ink) r g b / 0.18);
+    background: #554b41;
+    background: color-mix(in srgb, var(--ink) 20%, var(--frame));
+    box-shadow: inset 0 0 0 1px rgba(245, 236, 219, 0.28);
+    box-shadow: inset 0 0 0 1px rgb(from var(--ink) r g b / 0.28);
   }
 
   .case-link:hover figcaption {
@@ -473,11 +473,24 @@ dialog.overlay.is-open .modal {
   box-shadow: inset 0 0 0 1px rgb(from var(--ink) r g b / 0.28);
 }
 
+.case-link:focus-visible figcaption {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.case-link:active .case-thumb {
+  background: #554b41;
+  background: color-mix(in srgb, var(--ink) 20%, var(--frame));
+}
+
 .case-thumb {
-  aspect-ratio: 16 / 10;
+  aspect-ratio: 3 / 2;
   border-radius: 10px;
   background: #43382f;
   background: color-mix(in srgb, var(--ink) 12%, var(--frame));
+  box-shadow: inset 0 0 0 1px rgba(245, 236, 219, 0.1);
+  box-shadow: inset 0 0 0 1px rgb(from var(--ink) r g b / 0.1);
   overflow: hidden;
 }
 
@@ -489,13 +502,24 @@ dialog.overlay.is-open .modal {
 }
 
 .case figcaption {
-  margin: 14px 0 0;
+  margin: 16px 0 0;
   color: var(--ink);
   font-weight: 400;
-  font-size: 15px;
-  line-height: 1.35;
-  letter-spacing: -0.006em;
+  font-size: 16px;
+  line-height: 1.45;
+  letter-spacing: -0.011em;
   text-wrap: pretty;
+}
+
+/* One row of three on a wide screen, a stack on a narrow one.
+   The list keeps a few pixels so the focus ring is not clipped. */
+#work .cases {
+  gap: 36px;
+  padding: 8px 6px 12px;
+}
+
+#work .modal {
+  padding-bottom: calc(36px + env(safe-area-inset-bottom, 0px));
 }
 
 .about-copy {
@@ -549,8 +573,22 @@ dialog.overlay.is-open .modal {
   }
 
   .case figcaption {
-    margin-top: 16px;
-    font-size: 16px;
+    margin-top: 18px;
+    font-size: 17px;
+    line-height: 1.45;
+  }
+
+  /* Hug the single row. Padding frames the three plates; the body
+     scrolls only when a short window cannot hold them. */
+  #work .modal {
+    padding: 28px 36px 32px;
+  }
+
+  #work .modal-head { margin-bottom: 28px; }
+
+  #work .cases {
+    gap: 32px;
+    padding: 8px 8px 10px;
   }
 
   .about-lead { font-size: 30px; }
