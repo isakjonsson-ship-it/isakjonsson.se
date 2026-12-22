@@ -73,7 +73,7 @@ npx serve .
 
 Repot publiceras på Vercel. Statiska filer serveras från projektroten. `package.json` finns bara för `@vercel/functions` i middleware och API. Inget byggkommando behövs.
 
-Case-sidor under `/work/` kräver en giltig share-länk. En besökare öppnar `/s/<slug>`, får cookien `ij_access` och skickas till `/#work`. Saknad, utgången eller återkallad åtkomst går till `/locked/`. Adminytan ligger på `/admin/`.
+Case-sidor under `/work/` kräver en giltig share-länk. En besökare öppnar `/s/<slug>`, får cookien `ij_access` och skickas till `/`. Saknad, utgången eller återkallad åtkomst går till `/locked/`. Adminytan ligger på `/admin/`.
 
 Sätt dessa miljövariabler i Vercel för production och preview:
 
