@@ -33,7 +33,7 @@
   <article class="case-article">
     <header class="case-hero">
       <h1>Sweden had no way to browse personalised licence plates. I pulled the public records and built one.</h1>
-      <p class="case-lead">Swedish media write about approved and rejected licence plates every year, yet there was nowhere to actually search or browse them. I requested the public records from Transportstyrelsen, cleaned the raw files into a working database, and shipped <a href="https://personligskylt.se" target="_blank" rel="noopener noreferrer">personligskylt.se</a> — a live product built to test whether people actually wanted to explore it.</p>
+      <p class="case-lead">Swedish media write about approved and rejected licence plates every year, yet there was nowhere to actually search or browse them. I requested the public records from Transportstyrelsen, cleaned the raw files into a working database, and shipped <a href="https://personligskylt.se" target="_blank" rel="noopener noreferrer">personligskylt.se</a>, a live product built to test whether people actually wanted to explore it.</p>
     </header>
 
     <figure class="case-figure">
@@ -46,10 +46,10 @@
     <p>Instead of wrapping an existing API, I requested public records directly from Transportstyrelsen, turned messy PDFs and spreadsheets into structured data, and built a strategy to keep statuses accurate over time.</p>
     <p>Using AI as leverage across data cleanup and implementation let me ship fast, put real craft into search, and start measuring real usage without overbuilding.</p>
 
-    <h2>The gap nobody had filled</h2>
+    <h2>No site for browsing the plates</h2>
     <p>Sweden makes a lot of public data easy to explore online, and personalised licence plates clearly have public appeal: every year, newspapers publish lists of the plates Transportstyrelsen approved or turned down. Still, no site existed where you could simply search a combination or browse what was already taken.</p>
-    <p>Getting the data into a usable form took real work. Because of how Swedish public-record fees are regulated, requesting the active register as a clean digital file was far more expensive than requesting printouts — so the raw register arrived as three PDFs that had to be OCR'd and cleaned across multiple rounds to catch lookalike characters and formatting quirks. Rejected applications and blocked combinations came separately, with columns that couldn't always be trusted, so I made deliberate calls on what to exclude rather than publish shaky data.</p>
-    <p>Most side projects reach for data that is already sitting in a neat API. Doing the unglamorous work to request, structure, and maintain the dataset myself is what made the product worth building.</p>
+    <p>Getting the data into a usable form took time. Because of how Swedish public-record fees are regulated, requesting the active register as a clean digital file was far more expensive than requesting printouts, so the raw register arrived as three PDFs that had to be OCR'd and cleaned across multiple rounds to catch lookalike characters and formatting quirks. Rejected applications and blocked combinations came separately, with columns that couldn't always be trusted, so I made deliberate calls on what to exclude rather than publish shaky data.</p>
+    <p>There was no existing API to wrap. Requesting, structuring, and maintaining the dataset myself is what made the product worth building.</p>
 
     <figure class="case-figure">
       <div class="case-ph" role="img" aria-label="Placeholder for an individual plate page and browse view on personligskylt.se, showing current plate status alongside active and rejected plate lists.">
@@ -60,14 +60,14 @@
     </figure>
 
     <h2>Craft where it counts, pragmatism everywhere else</h2>
-    <p>It is a side project, but I wanted it to feel serious the moment someone landed on it. Search was the core of the experience, so that is where I spent real design and product effort — making it fast, clear, and trustworthy.</p>
+    <p>It is a side project, but I wanted it to feel serious the moment someone landed on it. Search was the core of the experience, so that is where I spent real design and product effort, making it fast, clear, and trustworthy.</p>
     <p>Everywhere else, I stayed deliberately pragmatic. The goal was to get a working product online with as little effort as possible so I could measure and learn instead of polishing in a vacuum. I used AI heavily to get the first versions of individual plate pages, browse lists, and supporting infrastructure out the door, then refined from there. Behind the scenes, a lightweight, rate-limited verification strategy keeps plate statuses fresh without hammering Transportstyrelsen's own service, and cookieless analytics lets me see what visitors actually look for.</p>
 
     <h2>Speed comes from knowing what actually matters</h2>
-    <p>Building and shipping a product of my own from scratch taught me how fast you can move when you are clear on what matters — and honest about what doesn't. Because my real goal was to validate the idea quickly, it became much easier to settle for good enough on secondary surfaces while protecting quality on the core search flow.</p>
-    <p>AI compressed the distance between having an idea and putting a real, data-backed product on a public domain. What still required human judgment was everything around it: getting the data out in the first place, deciding what was trustworthy enough to show, and knowing where to spend craft.</p>
-    <p>Now that the product is live, the focus has shifted to growth and bringing more visitors in. That means understanding real visitor behaviour and experimenting with new entry points — such as editorial articles around rejected plates, which I have started exploring.</p>
-    <p class="case-close">When you know what you are trying to validate, "good enough" stops feeling like a compromise and starts looking like focus.</p>
+    <p>Building and shipping a product of my own from scratch taught me how fast you can move when you are clear on what matters, and honest about what doesn't. Because my real goal was to validate the idea quickly, it became much easier to settle for good enough on secondary surfaces while protecting quality on the core search flow.</p>
+    <p>AI made it faster to go from an idea to a real, data-backed product on a public domain. The parts that still needed my judgment were getting the data out in the first place, deciding what was trustworthy enough to show, and knowing where to spend craft.</p>
+    <p>Now that the product is live, the focus has shifted to growth and bringing more visitors in. That means understanding real visitor behaviour and experimenting with new entry points, such as editorial articles around rejected plates, which I have started exploring.</p>
+    <p class="case-close">Knowing I was trying to validate the idea made good enough on secondary surfaces feel like a deliberate choice.</p>
   </article>
 </main>
 
