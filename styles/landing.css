@@ -269,7 +269,7 @@ html.buttons-ready .dock button:last-child { transition-delay: 0ms; }
 }
 
 /* Derived from --paper / --ink / --frame. The open card is --frame,
-   thumbs step toward --ink, and the backdrop is --paper at 62%. */
+   thumbs step toward --ink, and the backdrop darkens the page. */
 dialog.overlay {
   position: fixed;
   inset: 0;
@@ -287,8 +287,7 @@ dialog.overlay {
 }
 
 dialog.overlay::backdrop {
-  background: rgba(28, 21, 16, 0.62);
-  background: rgb(from var(--paper) r g b / 0.62);
+  background: rgba(0, 0, 0, 0.64);
   opacity: 0;
   transition: opacity var(--close-ms) var(--modal-ease);
 }
@@ -324,7 +323,7 @@ dialog.overlay.is-open .modal {
   overflow: hidden;
   box-sizing: border-box;
   margin: 0;
-  border: 1px solid var(--frame);
+  border: 0;
   border-radius: 0;
   background: var(--frame);
   color: var(--ink);
@@ -450,15 +449,13 @@ dialog.overlay.is-open .modal {
 }
 
 .case-link .case-thumb {
-  transition: background 160ms ease, box-shadow 160ms ease;
+  transition: background 160ms ease;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .case-link:hover .case-thumb {
     background: #554b41;
     background: color-mix(in srgb, var(--ink) 20%, var(--frame));
-    box-shadow: inset 0 0 0 1px rgba(245, 236, 219, 0.28);
-    box-shadow: inset 0 0 0 1px rgb(from var(--ink) r g b / 0.28);
   }
 
   .case-link:hover figcaption {
@@ -466,11 +463,6 @@ dialog.overlay.is-open .modal {
     text-decoration-thickness: 1px;
     text-underline-offset: 3px;
   }
-}
-
-.case-link:focus-visible .case-thumb {
-  box-shadow: inset 0 0 0 1px rgba(245, 236, 219, 0.28);
-  box-shadow: inset 0 0 0 1px rgb(from var(--ink) r g b / 0.28);
 }
 
 .case-link:focus-visible figcaption {
@@ -489,8 +481,6 @@ dialog.overlay.is-open .modal {
   border-radius: 10px;
   background: #43382f;
   background: color-mix(in srgb, var(--ink) 12%, var(--frame));
-  box-shadow: inset 0 0 0 1px rgba(245, 236, 219, 0.1);
-  box-shadow: inset 0 0 0 1px rgb(from var(--ink) r g b / 0.1);
   overflow: hidden;
 }
 
@@ -509,6 +499,10 @@ dialog.overlay.is-open .modal {
   line-height: 1.45;
   letter-spacing: -0.011em;
   text-wrap: pretty;
+}
+
+#work .modal {
+  background: var(--bg);
 }
 
 /* One row of three on a wide screen, a stack on a narrow one.
@@ -552,8 +546,6 @@ dialog.overlay.is-open .modal {
 @media (min-width: 800px) {
   .modal {
     border-radius: 14px;
-    border-color: rgba(245, 236, 219, 0.16);
-    border-color: rgb(from var(--ink) r g b / 0.16);
     padding: 26px 32px 32px;
   }
 

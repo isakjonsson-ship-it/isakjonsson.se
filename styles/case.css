@@ -270,6 +270,17 @@ a:focus:not(:focus-visible) { outline: none; }
   margin-top: 48px;
 }
 
+.case-figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--frame);
+}
+
 .case-ph {
   display: flex;
   flex-direction: column;
@@ -277,7 +288,7 @@ a:focus:not(:focus-visible) { outline: none; }
   gap: 24px;
   aspect-ratio: 16 / 10;
   padding: 22px 22px 24px;
-  border: 1px solid var(--hairline);
+  border: 0;
   border-radius: var(--radius);
   background: var(--frame);
 }
