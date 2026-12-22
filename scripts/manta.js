@@ -21,12 +21,12 @@
   }
   window.mantaCellSize = landingCellSize;
 
-  // Landing look. Colours match --paper / --ink / --frame in landing.css.
+  // Landing look. Paper matches --stage; ink and frame match landing.css.
   // Lighting stays the original low-key values.
   window.mantaLanding = {
     bayer: 8,
     dither: true,
-    paper: "#1c1510",
+    paper: "#221a14",
     ink: "#f5ecdb",
     frame: "#2d221a",
     contrast: 1,
