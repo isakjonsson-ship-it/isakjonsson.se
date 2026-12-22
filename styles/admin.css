@@ -226,6 +226,12 @@ button[type="submit"],
   margin-top: 14px;
 }
 
+@media (max-width: 799px) {
+  .link-actions button {
+    flex: 1 1 calc(50% - 8px);
+  }
+}
+
 .link-actions .ghost { background: transparent; color: var(--ink); }
 
 .click-log {
