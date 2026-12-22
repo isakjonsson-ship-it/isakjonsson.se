@@ -531,6 +531,40 @@ dialog.overlay.is-open .modal {
   object-fit: cover;
 }
 
+.case-lock {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: rgba(20, 16, 12, 0.46);
+  background: rgb(from var(--bg) r g b / 0.46);
+  color: var(--ink);
+  opacity: 0.88;
+  pointer-events: none;
+}
+
+.case-lock svg {
+  display: block;
+  width: 14px;
+  height: 14px;
+}
+
+.case-lock rect,
+.case-lock path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+html.is-unlocked .case-lock { display: none; }
+
 .case figcaption {
   margin: 16px 0 0;
   color: var(--ink);

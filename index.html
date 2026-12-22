@@ -18,6 +18,11 @@
     if (hash === "#work" || hash === "#about") {
       document.documentElement.setAttribute("data-open-modal", hash.slice(1));
     }
+    if (document.cookie.split(";").some(function (part) {
+      return part.trim() === "ij_unlocked=1";
+    })) {
+      document.documentElement.classList.add("is-unlocked");
+    }
   })();
 </script>
 <noscript>
@@ -68,6 +73,12 @@
             <figure>
               <div class="case-thumb">
                 <img src="/assets/strawberry-check-in.webp" alt="" width="1200" height="800">
+                <span class="case-lock" aria-hidden="true">
+                  <svg viewBox="0 0 16 16" focusable="false">
+                    <rect x="3.25" y="7.1" width="9.5" height="6.4" rx="1.3"/>
+                    <path d="M5.35 7.1V5.15a2.65 2.65 0 0 1 5.3 0V7.1"/>
+                  </svg>
+                </span>
               </div>
               <figcaption>Guests didn't check in through the app. I found out why and increased it by 50%.</figcaption>
             </figure>
@@ -78,6 +89,12 @@
             <figure>
               <div class="case-thumb">
                 <img src="/assets/vend-research-practice.webp" alt="" width="1200" height="800">
+                <span class="case-lock" aria-hidden="true">
+                  <svg viewBox="0 0 16 16" focusable="false">
+                    <rect x="3.25" y="7.1" width="9.5" height="6.4" rx="1.3"/>
+                    <path d="M5.35 7.1V5.15a2.65 2.65 0 0 1 5.3 0V7.1"/>
+                  </svg>
+                </span>
               </div>
               <figcaption>Product teams didn't know their users. I set up a research practice that made designers meet customers weekly.</figcaption>
             </figure>
@@ -88,6 +105,12 @@
             <figure>
               <div class="case-thumb">
                 <img src="/assets/personligskylt.webp" alt="" width="1200" height="800">
+                <span class="case-lock" aria-hidden="true">
+                  <svg viewBox="0 0 16 16" focusable="false">
+                    <rect x="3.25" y="7.1" width="9.5" height="6.4" rx="1.3"/>
+                    <path d="M5.35 7.1V5.15a2.65 2.65 0 0 1 5.3 0V7.1"/>
+                  </svg>
+                </span>
               </div>
               <figcaption>Sweden had no way to browse personalised licence plates. I pulled the public records and built one.</figcaption>
             </figure>
