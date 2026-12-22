@@ -1,0 +1,256 @@
+:root {
+  color-scheme: dark;
+  --bg: #14100c;
+  --paper: #1c1510;
+  --ink: #f5ecdb;
+  --frame: #2d221a;
+  --muted: rgba(245, 236, 219, 0.62);
+  --muted: rgb(from var(--ink) r g b / 0.62);
+  --hairline: rgba(245, 236, 219, 0.14);
+  --hairline: rgb(from var(--ink) r g b / 0.14);
+  --gutter: 16px;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--bg);
+}
+
+body {
+  color: var(--ink);
+  font-family: "DM Sans", sans-serif;
+  font-synthesis: none;
+}
+
+::selection { background: var(--ink); color: var(--paper); }
+
+button, input { font: inherit; color: inherit; }
+
+button {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:focus:not(:focus-visible),
+input:focus:not(:focus-visible) { outline: none; }
+
+.admin {
+  max-width: 880px;
+  margin: 0 auto;
+  padding:
+    calc(28px + env(safe-area-inset-top, 0px))
+    calc(var(--gutter) + env(safe-area-inset-right, 0px))
+    calc(40px + env(safe-area-inset-bottom, 0px))
+    calc(var(--gutter) + env(safe-area-inset-left, 0px));
+}
+
+.admin-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 28px;
+}
+
+.admin-kicker {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: -0.012em;
+}
+
+.admin h1 {
+  margin: 0;
+  font-size: 32px;
+  font-weight: 640;
+  letter-spacing: -0.032em;
+  line-height: 1.1;
+}
+
+.admin h2 {
+  margin: 0 0 16px;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.panel {
+  background: var(--paper);
+  border: 1px solid var(--frame);
+  border-radius: 14px;
+  padding: 22px;
+  margin-bottom: 18px;
+}
+
+label, legend {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: -0.012em;
+  color: var(--muted);
+}
+
+input[type="text"],
+input[type="password"] {
+  display: block;
+  width: 100%;
+  margin: 8px 0 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--frame);
+  border-radius: 10px;
+  background: var(--bg);
+}
+
+input:focus-visible,
+button:focus-visible {
+  outline: 1px solid var(--ink);
+  outline-offset: 2px;
+}
+
+fieldset {
+  margin: 0 0 16px;
+  padding: 0;
+  border: 0;
+}
+
+.choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 16px 0 0;
+  color: var(--ink);
+}
+
+button[type="submit"],
+.created button,
+.link-actions button {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.ghost {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--frame);
+  border-radius: 10px;
+  background: transparent;
+}
+
+.form-error {
+  margin: 12px 0 0;
+  color: #f0c2b0;
+  font-size: 14px;
+}
+
+.created {
+  margin: 8px 0 28px;
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--frame);
+}
+
+.created p {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.created code {
+  display: block;
+  margin-bottom: 12px;
+  word-break: break-all;
+  font-family: "DM Sans", sans-serif;
+}
+
+.link-list {
+  display: grid;
+  gap: 12px;
+}
+
+.link-card {
+  padding: 16px;
+  border: 1px solid var(--frame);
+  border-radius: 12px;
+  background: var(--bg);
+}
+
+.link-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.link-top h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.badge {
+  flex: none;
+  padding: 4px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  background: var(--frame);
+}
+
+.badge.is-active { color: #d7f0c8; }
+.badge.is-expired { color: #f0d2a8; }
+.badge.is-revoked { color: #f0c2b0; }
+
+.meta {
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.link-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.link-actions .ghost { background: transparent; color: var(--ink); }
+
+.click-log {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.click-log li + li { margin-top: 8px; }
+
+.empty {
+  margin: 0;
+  color: var(--muted);
+}
+
+@media (min-width: 800px) {
+  .admin { padding-left: 32px; padding-right: 32px; }
+  .create-form {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 16px;
+  }
+  .create-form fieldset,
+  .create-form button,
+  .create-form .form-error { grid-column: 1 / -1; }
+}

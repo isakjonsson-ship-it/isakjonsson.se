@@ -1,0 +1,8 @@
+{
+  "name": "isakjonsson-se",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@vercel/functions": "4.0.7"
+  }
+}

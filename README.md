@@ -7,6 +7,11 @@ Statisk sida för isakjonsson.se. Inget byggsteg krävs — filerna kan publicer
 ```
 /
 ├── index.html                  # startsida, maneten fyller vyn tills den fälls ihop
+├── locked/index.html           # visas när ett case saknar giltig share-länk
+├── admin/index.html            # privat yta för att skapa och återkalla share-länkar
+├── middleware.js               # låser /work/* utan giltig ij_access-cookie
+├── api/                        # share-länk, admin-login och länk-API
+├── vercel.json                 # rewrite /s/:slug till share-endpointen
 ├── work/
 │   ├── strawberry-check-in/
 │   │   └── index.html          # första caset; samma mall för nästa
@@ -66,4 +71,15 @@ npx serve .
 
 ## Publicering
 
-Repot är redo för statisk publicering på Vercel utan byggsteg. Det finns inget `package.json` och inget byggkommando — projektroten är det som ska serveras. När React/Vite läggs till senare kan Vercel identifiera ramverket utifrån det nya projektet, och experimenten kan ligga kvar som statiska sidor under `/experiments/`.
+Repot publiceras på Vercel. Statiska filer serveras från projektroten. `package.json` finns bara för `@vercel/functions` i middleware och API. Inget byggkommando behövs.
+
+Case-sidor under `/work/` kräver en giltig share-länk. En besökare öppnar `/s/<slug>`, får cookien `ij_access` och skickas till `/#work`. Saknad, utgången eller återkallad åtkomst går till `/locked/`. Adminytan ligger på `/admin/`.
+
+Sätt dessa miljövariabler i Vercel för production och preview:
+
+- `SUPABASE_URL`
+- `SUPABASE_SERVICE_ROLE_KEY`
+- `SHARE_COOKIE_SECRET`
+- `ADMIN_PASSWORD`
+
+När React/Vite läggs till senare kan Vercel identifiera ramverket utifrån det nya projektet, och experimenten kan ligga kvar som statiska sidor under `/experiments/`.

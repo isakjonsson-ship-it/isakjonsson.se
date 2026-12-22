@@ -1,0 +1,110 @@
+:root {
+  color-scheme: dark;
+  --bg: #14100c;
+  --paper: #1c1510;
+  --ink: #f5ecdb;
+  --frame: #2d221a;
+  --muted: rgba(245, 236, 219, 0.62);
+  --muted: rgb(from var(--ink) r g b / 0.62);
+  --gutter: 16px;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--bg);
+}
+
+body {
+  color: var(--ink);
+  font-family: "DM Sans", sans-serif;
+  font-synthesis: none;
+}
+
+::selection { background: var(--ink); color: var(--paper); }
+
+a {
+  color: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+
+a:focus:not(:focus-visible) { outline: none; }
+
+.locked {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  max-width: 36rem;
+  margin: 0 auto;
+  padding:
+    calc(32px + env(safe-area-inset-top, 0px))
+    calc(var(--gutter) + env(safe-area-inset-right, 0px))
+    calc(32px + env(safe-area-inset-bottom, 0px))
+    calc(var(--gutter) + env(safe-area-inset-left, 0px));
+}
+
+.locked-kicker {
+  margin: 0 0 18px;
+  color: var(--muted);
+  font-weight: 500;
+  font-size: 14px;
+  letter-spacing: -0.016em;
+}
+
+.locked h1 {
+  margin: 0;
+  font-weight: 640;
+  font-size: 32px;
+  line-height: 1.12;
+  letter-spacing: -0.032em;
+  text-wrap: pretty;
+}
+
+.locked-body {
+  margin: 18px 0 0;
+  max-width: 34em;
+  color: rgba(245, 236, 219, 0.76);
+  color: rgb(from var(--ink) r g b / 0.76);
+  font-size: 17px;
+  line-height: 1.55;
+  letter-spacing: -0.011em;
+  text-wrap: pretty;
+}
+
+.locked-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  margin: 28px 0 0;
+}
+
+.locked-links a {
+  font-weight: 500;
+  font-size: 15px;
+  letter-spacing: -0.016em;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  text-decoration-color: rgba(245, 236, 219, 0.42);
+  text-decoration-color: rgb(from var(--ink) r g b / 0.42);
+}
+
+.locked-links a:focus-visible {
+  outline: 1px solid var(--ink);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .locked-links a:hover {
+    text-decoration-color: var(--ink);
+  }
+}
+
+@media (min-width: 800px) {
+  .locked { padding-left: 40px; padding-right: 40px; }
+  .locked h1 { font-size: 40px; }
+}
