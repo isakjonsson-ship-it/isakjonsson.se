@@ -41,6 +41,7 @@
       <div class="snav-stage" role="img" aria-label="Before and after of Strawberry's main navigation. The earlier header used two rows, with Hotels and Destinations, Conferences and Meetings, Selected offers and More to Explore. The redesigned navigation uses one row, with Hotels, Restaurants, Spas, Events, Offers and Conferences.">
         <div class="case-pan-shell">
           <div class="case-pan snav-pan" tabindex="0">
+            <div class="snav-fit">
             <div class="snav-stack">
               <div class="case-compare-item snav-card">
                 <p class="case-compare-label">Before</p>
@@ -112,6 +113,7 @@
                 </div>
               </div>
             </div>
+            </div>
           </div>
         </div>
         <p class="snav-hint">Swipe to explore</p>
@@ -169,5 +171,46 @@
 </footer>
 
 <script src="/scripts/case.js" defer></script>
+<script>
+  (function () {
+    var pan = document.querySelector(".snav-pan");
+    var fit = document.querySelector(".snav-fit");
+    var stack = document.querySelector(".snav-stack");
+    var hint = document.querySelector(".snav-hint");
+    if (!pan || !fit || !stack) return;
+
+    function fitNav() {
+      stack.style.transform = "none";
+      stack.style.width = "";
+      fit.style.height = "";
+      fit.style.width = "";
+      var desktop = window.matchMedia("(min-width: 921px)").matches;
+      if (desktop) {
+        if (hint) hint.hidden = true;
+        return;
+      }
+      var natural = 640;
+      var panStyle = window.getComputedStyle(pan);
+      var avail = pan.clientWidth - (parseFloat(panStyle.paddingLeft) || 0) - (parseFloat(panStyle.paddingRight) || 0);
+      stack.style.width = natural + "px";
+      if (avail >= natural) {
+        if (hint) hint.hidden = true;
+        return;
+      }
+      var scale = avail / natural;
+      stack.style.transformOrigin = "top left";
+      stack.style.transform = "scale(" + scale + ")";
+      fit.style.width = avail + "px";
+      fit.style.height = Math.ceil(stack.offsetHeight * scale) + "px";
+      if (hint) hint.hidden = true;
+    }
+
+    fitNav();
+    window.addEventListener("resize", fitNav);
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(fitNav);
+    }
+  })();
+</script>
 </body>
 </html>
