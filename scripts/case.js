@@ -150,6 +150,8 @@
   }
 
   zoomFigures.forEach(function (figure) {
+    if (figure.classList.contains("case-figure-hover")) return;
+
     var images = Array.prototype.filter.call(figure.querySelectorAll("img"), function (img) {
       return !img.closest(".case-lightbox");
     });
