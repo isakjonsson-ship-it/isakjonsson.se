@@ -56,6 +56,10 @@ function logPageView(request, linkId) {
 }
 
 export default async function middleware(request) {
+  if (process.env.VERCEL_ENV === "preview" || process.env.VERCEL_ENV === "development") {
+    return next();
+  }
+
   const secret = process.env.SHARE_COOKIE_SECRET;
   const cookie = readCookie(request.headers.get("cookie"), "ij_access");
   const envReady = Boolean(secret && supabaseConfig());
