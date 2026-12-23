@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vend · Action menu component · Isak Jonsson</title>
+<meta name="description" content="Seven action menus across one product. We replaced them all with one.">
+<meta name="theme-color" content="#14100c">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%231c1510'/%3E%3C/svg%3E">
+<link rel="preload" href="/fonts/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/styles/type.css">
+<link rel="stylesheet" href="/styles/case.css">
+</head>
+<body>
+<a class="skip" href="#case">Skip to the case</a>
+
+<!-- Shared case chrome. Copy this header, footer, and stylesheet link
+     onto the next study. Swap the article. Keep the nav targets. -->
+<header class="case-nav">
+  <a class="case-back" href="/#work">
+    <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+      <path d="M10.2 3.4 5.6 8l4.6 4.6"/>
+    </svg>
+    Work
+  </a>
+  <div class="case-nav-end">
+    <a class="case-home" href="/">Isak Jonsson</a>
+    <a href="/#about">About me</a>
+  </div>
+</header>
+
+<main class="case-main" id="case">
+  <article class="case-article">
+    <header class="case-hero">
+      <h1>Seven action menus across one product. We replaced them all with one.</h1>
+      <p class="case-lead">Across DealerHub at Vend, different product teams had ended up building seven separate versions of the same action dropdown menu. I mapped them out with the teams, designed one shared component aligned with the design system and paired with a developer to replace all seven across the product.</p>
+    </header>
+
+    <figure class="case-figure">
+      <div class="case-ph" role="img" aria-label="Placeholder for before and after comparison of the seven legacy action menus and the unified component.">
+        <p class="case-ph-label">Image placeholder · 01</p>
+        <p class="case-ph-desc">Before and after comparison showing the seven legacy action dropdown menus alongside the single unified component.</p>
+      </div>
+      <figcaption>Before and after. Seven separate action menus consolidated into one shared component.</figcaption>
+    </figure>
+
+    <h2>The headlines</h2>
+    <p>Different teams in DealerHub had built seven versions of the same action dropdown menu, mostly because it was fast in the moment and each team felt their needs were slightly different.</p>
+    <p>I talked to the owners in each team early on to separate real requirements from taste or habit, and to build buy-in before designing the replacement.</p>
+    <p>Together with a developer on the team, we designed, built and rolled out one shared action menu that replaced all seven versions across the product.</p>
+
+    <h2>How seven menus happen</h2>
+    <p>Nobody sets out to build seven versions of the same dropdown. It happens quietly when teams move fast. Each team in DealerHub needed an action menu, built something that worked for their corner of the product and moved on. Some of the differences came from slightly different requirements, some from opinions and plenty just from chance.</p>
+    <p>For dealers using the product, it was never an acute crisis. It simply made the interface feel inconsistent and less professional than it should. The bigger cost sat with the teams: maintaining seven near-identical components slows everyone down as a product scales.</p>
+
+    <h2>Aligning the teams first</h2>
+    <p>Before touching pixels, I spoke with the people responsible across the different teams. The goal was twofold: understand what their menus actually needed to support, and bring them into the process early so nobody felt a new component was being forced on them.</p>
+    <p>Once everyone was in the loop, the trade-offs turned out to be straightforward. Most of the differences between the seven menus didn't need to exist at all, which made it easy to agree on one shared direction.</p>
+
+    <figure class="case-figure">
+      <div class="case-ph" role="img" aria-label="Placeholder for audit of the seven existing action menus across DealerHub.">
+        <p class="case-ph-label">Image placeholder · 02</p>
+        <p class="case-ph-desc">Audit of the seven existing action menus across DealerHub, highlighting inconsistencies in spacing, icons, states and styling.</p>
+      </div>
+      <figcaption>The audit. Mapping what varied by real need versus what had just drifted over time.</figcaption>
+    </figure>
+
+    <h2>Sweating the details of one component</h2>
+    <p>With the scope clear, I focused on making the single action dropdown feel sharp and consistent with the rest of the design system and where the product was heading. I tightened up margins, border-radius and colour tokens, and set clear rules for how, when and which icons could be used.</p>
+    <p>I also worked on the clarity of interactive states so default, hover and selected states were unmistakable at a glance. None of those choices are dramatic on their own, but together they are what make an everyday component feel solid.</p>
+
+    <figure class="case-figure">
+      <div class="case-ph" role="img" aria-label="Placeholder for anatomy of the unified action dropdown component.">
+        <p class="case-ph-label">Image placeholder · 03</p>
+        <p class="case-ph-desc">Anatomy of the unified action dropdown component showing spacing tokens, border-radius, icon rules and default, hover and selected states.</p>
+      </div>
+      <figcaption>Component anatomy. Consistent spacing, tokens, icon rules and interactive states.</figcaption>
+    </figure>
+
+    <h2>Replacing all seven together</h2>
+    <p>Design system work only counts once it actually ships. I paired closely with a developer on the team, and together we went through the different parts of DealerHub to swap out all seven legacy menus for the new shared component.</p>
+    <p>With one component in place across the product, the interface became noticeably cleaner and more consistent, and teams now have a single menu to maintain as DealerHub continues to grow.</p>
+  </article>
+</main>
+
+<footer class="case-foot">
+  <nav class="case-foot-nav" aria-label="Case">
+    <a class="case-all" href="/#work">
+      <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+        <path d="M10.2 3.4 5.6 8l4.6 4.6"/>
+      </svg>
+      All work
+    </a>
+    <div class="case-foot-end">
+      <a href="/#about">About me</a>
+      <a class="case-next" href="/work/personligskylt/">Sweden had no way to browse personalised licence plates. I pulled the public records and built one.</a>
+    </div>
+  </nav>
+</footer>
+
+<script src="/scripts/case.js" defer></script>
+</body>
+</html>
