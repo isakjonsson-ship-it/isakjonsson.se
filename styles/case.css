@@ -485,13 +485,21 @@ a:focus:not(:focus-visible) { outline: none; }
 
 .case-compare-after { width: min(276px, 100%); }
 
+/* Shared Before/After pill. One component for every compare label.
+   Dark studio canvas is the default; light swaps the token pair. */
 .case-article .case-compare-label {
+  --compare-label-ink: #f4f5f7;
+  --compare-label-fill: rgba(255, 255, 255, 0.14);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 100%;
+  width: auto;
   margin: 0;
-  color: rgba(255, 255, 255, 0.52);
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--compare-label-fill);
+  color: var(--compare-label-ink);
   font-weight: 500;
   font-size: 11px;
   line-height: 1;
@@ -499,28 +507,10 @@ a:focus:not(:focus-visible) { outline: none; }
   text-transform: uppercase;
 }
 
-.case-article .case-compare-item .case-compare-label {
-  width: auto;
-  margin: 0;
-  padding: 6px 10px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.06);
-}
-
-.case-compare-label-after {
-  color: #f4f5f7;
-  background: rgba(255, 255, 255, 0.14);
-}
-
 .case-figure-theme[data-case-theme="light"] .case-article .case-compare-label,
 .case-figure-theme[data-case-theme="light"] .case-compare-label {
-  color: rgba(15, 23, 42, 0.52);
-  background: rgba(15, 23, 42, 0.06);
-}
-
-.case-figure-theme[data-case-theme="light"] .case-compare-label-after {
-  color: #0f172a;
-  background: rgba(15, 23, 42, 0.1);
+  --compare-label-ink: #0f172a;
+  --compare-label-fill: rgba(15, 23, 42, 0.1);
 }
 
 .case-compare-arrow {
