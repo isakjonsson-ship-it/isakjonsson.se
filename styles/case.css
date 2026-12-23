@@ -253,6 +253,41 @@ a:focus:not(:focus-visible) { outline: none; }
 
 .case-article h2 + p { margin-top: 22px; }
 
+/* Editorial pull quote. Reading-column measure, quiet left rule, and a
+   short attribution line so a guest voice can stand apart from the body. */
+.case-quote {
+  margin: 44px 0 0;
+  padding: 2px 0 2px 20px;
+  border: 0;
+  border-left: 2px solid rgba(245, 236, 219, 0.28);
+  border-left: 2px solid rgb(from var(--ink) r g b / 0.28);
+}
+
+.case-article .case-quote p {
+  margin: 0;
+  color: var(--ink);
+  font-weight: 400;
+  font-size: 20px;
+  line-height: 1.52;
+  letter-spacing: -0.016em;
+  text-wrap: pretty;
+}
+
+.case-quote cite {
+  display: block;
+  margin: 16px 0 0;
+  color: var(--faint);
+  font-style: normal;
+  font-weight: 500;
+  font-size: 13px;
+  line-height: 1.45;
+  letter-spacing: -0.006em;
+}
+
+.case-article .case-quote + p {
+  margin-top: 36px;
+}
+
 .case-article ul,
 .case-article ol {
   margin: 20px 0 0;
@@ -689,6 +724,25 @@ a:focus:not(:focus-visible) { outline: none; }
     margin-top: 80px;
     font-size: 28px;
     line-height: 1.28;
+  }
+
+  .case-quote {
+    margin-top: 56px;
+    padding-left: 24px;
+  }
+
+  .case-article .case-quote p {
+    font-size: 23px;
+    line-height: 1.5;
+  }
+
+  .case-quote cite {
+    margin-top: 18px;
+    font-size: 14px;
+  }
+
+  .case-article .case-quote + p {
+    margin-top: 40px;
   }
 
   .case-figure { margin-top: 64px; }
