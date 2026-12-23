@@ -465,7 +465,17 @@ a:focus:not(:focus-visible) { outline: none; }
   width: 100%;
   height: 100%;
   object-fit: contain;
-  object-position: center bottom;
+  object-position: center top;
+}
+
+.case-shot-after {
+  overflow: hidden;
+  border-radius: 18px;
+}
+
+.case-shot-after img {
+  transform: scale(1.055);
+  transform-origin: center center;
 }
 
 .case-shot img[hidden],
@@ -484,8 +494,14 @@ a:focus:not(:focus-visible) { outline: none; }
   border-radius: 0;
 }
 
-.case-figure-plain img {
+.case-plain-frame {
+  overflow: hidden;
   border-radius: var(--radius);
+  background: #f4f4f4;
+}
+
+.case-figure-plain img {
+  border-radius: 0;
   background: #f4f4f4;
 }
 
@@ -620,6 +636,20 @@ a:focus:not(:focus-visible) { outline: none; }
     margin-top: 96px;
     padding-top: 32px;
     padding-bottom: calc(48px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@media (max-width: 799px) {
+  .case-plain-frame,
+  .case-stage-variants {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .case-figure-plain img,
+  .case-stage-variants img {
+    width: 920px;
+    max-width: none;
   }
 }
 
