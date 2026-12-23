@@ -590,7 +590,7 @@ html.is-unlocked .case-lock { display: none; }
   text-wrap: pretty;
 }
 
-/* A 2×2 grid on a wide screen, a stack on a narrow one.
+/* A two-column grid on a wide screen, a stack on a narrow one.
    The list keeps a few pixels so the focus ring is not clipped. */
 #work .cases {
   gap: 36px;
@@ -681,7 +681,7 @@ html.is-unlocked .case-lock { display: none; }
     line-height: 1.45;
   }
 
-  /* Hug the 2×2. Padding frames the four plates; the body
+  /* Hug the case grid. Padding frames the plates; the body
      scrolls only when a short window cannot hold them. */
   #work .modal {
     padding: 28px 36px 32px;

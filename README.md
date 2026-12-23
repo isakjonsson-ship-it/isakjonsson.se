@@ -19,8 +19,10 @@ Statisk sida för isakjonsson.se. Inget byggsteg krävs — filerna kan publicer
 │   │   └── index.html          # andra caset; samma mall
 │   ├── vend-menu-component/
 │   │   └── index.html          # tredje caset; samma mall
-│   └── personligskylt/
-│       └── index.html          # fjärde caset; samma mall
+│   ├── personligskylt/
+│   │   └── index.html          # fjärde caset; samma mall
+│   └── strawberry-navigation/
+│       └── index.html          # femte caset; samma mall
 ├── experiments/
 │   ├── index.html              # översikt över aktiva experiment
 │   ├── bayer-jellyfish/
