@@ -262,6 +262,7 @@ a:focus:not(:focus-visible) { outline: none; }
 .case-article li + li { margin-top: 10px; }
 
 .case-figure {
+  position: relative;
   grid-column: 1 / -1;
   width: min(var(--wide), 100%);
   margin: 48px auto 0;
@@ -438,6 +439,10 @@ a:focus:not(:focus-visible) { outline: none; }
 }
 
 .case-compare-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
   min-width: 0;
 }
 
@@ -445,12 +450,12 @@ a:focus:not(:focus-visible) { outline: none; }
 
 .case-compare-after { width: min(276px, 100%); }
 
-.case-compare-label {
+.case-article .case-compare-label {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: 100%;
-  margin: 0 0 12px;
+  margin: 0;
   color: rgba(255, 255, 255, 0.52);
   font-weight: 500;
   font-size: 11px;
@@ -459,10 +464,9 @@ a:focus:not(:focus-visible) { outline: none; }
   text-transform: uppercase;
 }
 
-.case-compare-item .case-compare-label {
+.case-article .case-compare-item .case-compare-label {
   width: auto;
-  margin-left: auto;
-  margin-right: auto;
+  margin: 0;
   padding: 6px 10px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.06);
@@ -473,6 +477,7 @@ a:focus:not(:focus-visible) { outline: none; }
   background: rgba(255, 255, 255, 0.14);
 }
 
+.case-figure-theme[data-case-theme="light"] .case-article .case-compare-label,
 .case-figure-theme[data-case-theme="light"] .case-compare-label {
   color: rgba(15, 23, 42, 0.52);
   background: rgba(15, 23, 42, 0.06);
@@ -572,9 +577,18 @@ a:focus:not(:focus-visible) { outline: none; }
 }
 
 .case-plain-frame {
+  position: relative;
   overflow: hidden;
   border-radius: var(--radius);
   background: #f4f4f4;
+}
+
+.case-pan-shell {
+  position: relative;
+}
+
+.case-pan-hint {
+  display: none;
 }
 
 .case-figure-plain img {
@@ -736,12 +750,246 @@ a:focus:not(:focus-visible) { outline: none; }
   }
 }
 
+/* Phones: keep the wide canvases large enough that 1px borders and
+   labels stay readable, and let the visitor pan across them. */
+@media (max-width: 640px) {
+  .case-pan {
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+
+  .case-pan::-webkit-scrollbar {
+    display: none;
+  }
+
+  .case-pan:focus-visible {
+    outline: 1px solid var(--ink);
+    outline-offset: 3px;
+  }
+
+  .case-figure-plain .case-pan-figma img,
+  .case-stage-variants .case-pan-variants img {
+    width: 760px;
+    max-width: none;
+    height: auto;
+  }
+
+  .case-stage-variants .case-pan-variants img {
+    width: 720px;
+  }
+
+  .case-stage-variants {
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .case-stage-variants .case-stage-head {
+    padding: 0 12px;
+  }
+
+  .case-pan-figma,
+  .case-pan-variants {
+    padding: 0 12px 2px;
+  }
+
+  .case-plain-frame .case-pan-figma {
+    padding-top: 0;
+  }
+
+  .case-pan-shell::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 36px;
+    pointer-events: none;
+    background: linear-gradient(to right, rgba(18, 19, 22, 0), #121316);
+  }
+
+  .case-figure-theme[data-case-theme="light"] .case-stage-variants .case-pan-shell::after {
+    background: linear-gradient(to right, rgba(242, 243, 246, 0), #f2f3f6);
+  }
+
+  .case-figure-plain .case-pan-shell::after {
+    background: linear-gradient(to right, rgba(244, 244, 244, 0), #f4f4f4);
+  }
+
+  .case-article .case-pan-hint {
+    display: block;
+    margin: 10px 12px 0;
+    color: var(--faint);
+    font-weight: 500;
+    font-size: 11px;
+    line-height: 1;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .case-article .case-figure-plain .case-pan-hint {
+    margin: 10px 12px 12px;
+    color: rgba(20, 16, 12, 0.42);
+  }
+
+  .case-figure-theme[data-case-theme="light"] .case-stage-variants .case-pan-hint {
+    color: rgba(15, 23, 42, 0.42);
+  }
+}
+
 @media (max-width: 420px) {
   .case-nav-end { gap: 14px; }
 
   .case-home { font-size: 13px; }
 
   .case-nav a { font-size: 13px; }
+}
+
+/* Expand control and full-resolution lightbox for case study images. */
+.case-zoom-host {
+  position: relative;
+}
+
+.case-expand {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  background: rgba(12, 12, 14, 0.62);
+  color: #f4f5f7;
+  opacity: 0.58;
+  cursor: pointer;
+}
+
+.case-expand svg {
+  display: block;
+  width: 14px;
+  height: 14px;
+}
+
+.case-expand path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.case-expand:focus:not(:focus-visible) { outline: none; }
+
+.case-expand:focus-visible {
+  opacity: 1;
+  outline: 1px solid #f4f5f7;
+  outline-offset: 2px;
+}
+
+.case-figure-plain .case-expand {
+  border-color: rgba(15, 23, 42, 0.12);
+  background: rgba(255, 255, 255, 0.82);
+  color: #16171a;
+}
+
+.case-figure-theme[data-case-theme="light"] .case-expand {
+  border-color: rgba(15, 23, 42, 0.12);
+  background: rgba(255, 255, 255, 0.86);
+  color: #16171a;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .case-figure-zoom img { cursor: zoom-in; }
+
+  .case-expand { opacity: 0.34; }
+
+  .case-zoom-host:hover .case-expand,
+  .case-expand:hover,
+  .case-expand:focus-visible { opacity: 1; }
+}
+
+.case-lightbox {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #f4f5f7;
+}
+
+.case-lightbox::backdrop {
+  background: rgba(10, 10, 12, 0.92);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.case-lightbox-stage {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 28px 16px;
+}
+
+.case-lightbox img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 94vw;
+  max-height: 90vh;
+  object-fit: contain;
+  border-radius: 0;
+  background: transparent;
+  cursor: default;
+}
+
+.case-lightbox-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  background: rgba(18, 18, 20, 0.72);
+  color: #f4f5f7;
+  cursor: pointer;
+}
+
+.case-lightbox-close svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+}
+
+.case-lightbox-close path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+.case-lightbox-close:focus:not(:focus-visible) { outline: none; }
+
+.case-lightbox-close:focus-visible {
+  outline: 1px solid #f4f5f7;
+  outline-offset: 2px;
 }
 
 @media (prefers-reduced-motion: reduce) {
