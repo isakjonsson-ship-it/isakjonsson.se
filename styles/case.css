@@ -327,6 +327,168 @@ a:focus:not(:focus-visible) { outline: none; }
   text-wrap: pretty;
 }
 
+/* Theme figures. Dark is the default; Light swaps the menu shots and,
+   on the before/after stage, the surface behind them. */
+.case-figure-theme {
+  position: relative;
+}
+
+.case-theme-toggle {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 2;
+  display: inline-flex;
+  padding: 3px;
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+  background: rgba(20, 16, 12, 0.72);
+  background: rgb(from var(--bg) r g b / 0.72);
+}
+
+.case-theme-toggle[hidden] { display: none; }
+
+.case-theme-toggle button {
+  appearance: none;
+  margin: 0;
+  min-width: 52px;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-family: "DM Sans", sans-serif;
+  font-weight: 500;
+  font-size: 12px;
+  line-height: 1;
+  letter-spacing: -0.012em;
+  cursor: pointer;
+}
+
+.case-theme-toggle button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.case-theme-toggle button:focus:not(:focus-visible) { outline: none; }
+
+.case-theme-toggle button:focus-visible {
+  outline: 1px solid var(--ink);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .case-theme-toggle button:hover { color: var(--ink); }
+  .case-theme-toggle button[aria-pressed="true"]:hover { color: var(--paper); }
+}
+
+.case-stage {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--frame);
+}
+
+.case-figure-theme[data-case-theme="light"] .case-stage-compare {
+  background: #ece7dc;
+}
+
+.case-figure-theme[data-case-theme="light"] .case-compare-label {
+  color: rgba(28, 21, 16, 0.55);
+}
+
+.case-figure-theme[data-case-theme="light"]:has(.case-stage-compare) .case-theme-toggle {
+  border-color: rgba(28, 21, 16, 0.14);
+  background: rgba(236, 231, 220, 0.88);
+}
+
+.case-figure-theme[data-case-theme="light"]:has(.case-stage-compare) .case-theme-toggle button {
+  color: rgba(28, 21, 16, 0.62);
+}
+
+.case-figure-theme[data-case-theme="light"]:has(.case-stage-compare) .case-theme-toggle button[aria-pressed="true"] {
+  background: #1c1510;
+  color: #f5ecdb;
+}
+
+.case-figure-theme[data-case-theme="light"]:has(.case-stage-compare) .case-theme-toggle button:focus-visible {
+  outline-color: #1c1510;
+}
+
+.case-stage-compare {
+  padding: 52px 16px 20px;
+}
+
+.case-compare {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: end;
+}
+
+.case-compare-item {
+  min-width: 0;
+}
+
+.case-compare-label {
+  margin: 0 0 10px;
+  color: var(--faint);
+  font-weight: 500;
+  font-size: 11px;
+  line-height: 1;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-align: center;
+}
+
+.case-shot {
+  position: relative;
+  height: 420px;
+}
+
+.case-shot img,
+.case-stage-variants img,
+.case-figure-plain img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: auto;
+  object-fit: contain;
+  border-radius: 0;
+  background: transparent;
+}
+
+.case-shot img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center bottom;
+}
+
+.case-shot img[hidden],
+.case-stage-variants img[hidden] {
+  display: none;
+}
+
+.case-stage-variants {
+  padding: 52px 12px 16px;
+  background: #000;
+}
+
+.case-stage-variants img {
+  width: 100%;
+  height: auto;
+  border-radius: 0;
+}
+
+.case-figure-plain img {
+  border-radius: var(--radius);
+  background: #f4f4f4;
+}
+
 .case-close {
   margin-top: 8px;
 }
@@ -422,6 +584,28 @@ a:focus:not(:focus-visible) { outline: none; }
   .case-figure { margin-top: 64px; }
 
   .case-hero + .case-figure { margin-top: 60px; }
+
+  .case-theme-toggle {
+    top: 16px;
+    right: 16px;
+  }
+
+  .case-theme-toggle button {
+    min-height: 34px;
+    font-size: 13px;
+  }
+
+  .case-stage-compare {
+    padding: 64px 28px 28px;
+  }
+
+  .case-compare { gap: 28px; }
+
+  .case-shot { height: 500px; }
+
+  .case-stage-variants {
+    padding: 64px 20px 24px;
+  }
 
   .case-ph { padding: 28px 32px 30px; }
 
