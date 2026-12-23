@@ -5,7 +5,7 @@
 .snav-stage {
   position: relative;
   overflow: hidden;
-  padding: 22px 18px 24px;
+  padding: 18px 16px 20px;
   border: 1px solid rgba(0, 0, 0, 0.08);
   border-radius: 16px;
   background-color: #f2f3f6;
@@ -16,28 +16,18 @@
 .snav-stack {
   display: flex;
   flex-direction: column;
-  gap: 22px;
+  gap: 16px;
 }
 
-.snav-card {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.snav-kicker {
-  margin: 0;
-  color: #6b7280;
-  font-family: "DM Sans", sans-serif;
-  font-weight: 560;
-  font-size: 11px;
-  line-height: 1;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+.snav-card.case-compare-item {
+  align-items: flex-start;
+  width: 100%;
+  gap: 8px;
 }
 
 .snav-frame {
   overflow: hidden;
+  width: 100%;
   border: 1px solid #dadce2;
   border-radius: 14px;
   background: #ffffff;
@@ -53,13 +43,13 @@
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 16px;
-  min-height: 28px;
-  padding: 0 18px;
+  gap: 12px;
+  min-height: 22px;
+  padding: 0 12px;
   background: #5a0032;
   color: #ffffff;
   font-weight: 500;
-  font-size: 11px;
+  font-size: 10px;
   line-height: 1;
   letter-spacing: -0.01em;
   white-space: nowrap;
@@ -68,23 +58,23 @@
 .snav-lang {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
 }
 
 .snav-lang svg,
-.snav-berry {
+.snav-logo {
   display: block;
   flex: none;
 }
 
 .snav-lang svg {
-  width: 12px;
-  height: 12px;
+  width: 10px;
+  height: 10px;
 }
 
 .snav-lang .snav-chevron {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
 }
 
 .snav-lang path,
@@ -100,45 +90,37 @@
 .snav-bar {
   display: flex;
   align-items: center;
-  gap: 22px;
-  min-height: 58px;
-  padding: 0 18px;
+  gap: 14px;
+  min-height: 44px;
+  padding: 0 12px;
   background: #ffffff;
   white-space: nowrap;
 }
 
 .snav-bar-after {
-  gap: 18px;
+  gap: 12px;
 }
 
 .snav-brand {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
   flex: none;
   color: #1c1917;
 }
 
-.snav-berry {
-  width: 26px;
-  height: 26px;
-}
-
-.snav-wordmark {
-  font-weight: 620;
-  font-size: 18px;
-  line-height: 1;
-  letter-spacing: -0.03em;
+.snav-logo {
+  width: 78px;
+  height: 13px;
 }
 
 .snav-links {
   display: flex;
   align-items: center;
-  gap: 18px;
+  gap: 12px;
   min-width: 0;
   color: #292524;
   font-weight: 500;
-  font-size: 13px;
+  font-size: 11px;
   line-height: 1;
   letter-spacing: -0.016em;
 }
@@ -146,40 +128,40 @@
 .snav-bar-after .snav-links {
   flex: 1 1 auto;
   justify-content: center;
-  gap: 16px;
+  gap: 11px;
 }
 
 .snav-end {
   display: inline-flex;
   align-items: center;
-  gap: 14px;
+  gap: 10px;
   margin-left: auto;
   flex: none;
   color: #292524;
   font-weight: 500;
-  font-size: 13px;
+  font-size: 11px;
   line-height: 1;
   letter-spacing: -0.016em;
 }
 
-.snav-pill {
+.snav-signin {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 32px;
-  padding: 0 14px;
-  border-radius: 999px;
+  min-height: 26px;
+  padding: 0 10px;
+  border-radius: 8px;
   background: #f8dce0;
   color: #3f1d24;
   font-weight: 560;
-  font-size: 13px;
+  font-size: 11px;
   line-height: 1;
   letter-spacing: -0.014em;
 }
 
 .snav-page {
   position: relative;
-  height: 118px;
+  height: 84px;
   overflow: hidden;
   background:
     linear-gradient(180deg, #f7f4f1 0%, #efe8e1 100%);
@@ -187,14 +169,14 @@
 
 .snav-search {
   position: absolute;
-  top: 22px;
+  top: 16px;
   left: 50%;
   display: flex;
   align-items: center;
-  gap: 10px;
-  width: min(420px, 62%);
-  height: 34px;
-  padding: 0 12px;
+  gap: 8px;
+  width: min(320px, 62%);
+  height: 26px;
+  padding: 0 10px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.78);
   box-shadow: 0 8px 18px rgba(90, 60, 40, 0.06);
@@ -204,7 +186,7 @@
 
 .snav-search span {
   display: block;
-  height: 8px;
+  height: 7px;
   border-radius: 999px;
   background: #d7cfc7;
 }
@@ -212,7 +194,7 @@
 .snav-search span:nth-child(1) { width: 42%; }
 .snav-search span:nth-child(2) { width: 22%; }
 .snav-search span:nth-child(3) {
-  width: 54px;
+  width: 42px;
   margin-left: auto;
   background: #e7b7b0;
 }
@@ -221,9 +203,9 @@
   position: absolute;
   left: 8%;
   right: 8%;
-  bottom: -18px;
-  height: 78px;
-  border-radius: 18px 18px 0 0;
+  bottom: -14px;
+  height: 58px;
+  border-radius: 16px 16px 0 0;
   background:
     radial-gradient(ellipse 40% 80% at 22% 70%, rgba(176, 112, 78, 0.38), transparent 70%),
     radial-gradient(ellipse 36% 70% at 68% 60%, rgba(92, 64, 48, 0.28), transparent 72%),
@@ -238,24 +220,30 @@
 }
 
 @media (min-width: 800px) {
-  .snav-stage { padding: 28px 24px 30px; }
+  .snav-stage { padding: 22px 20px 24px; }
 
-  .snav-utility { min-height: 30px; font-size: 12px; }
+  .snav-utility { min-height: 26px; padding: 0 16px; font-size: 11px; }
 
-  .snav-bar { min-height: 62px; padding: 0 22px; }
+  .snav-bar { min-height: 52px; padding: 0 16px; gap: 18px; }
+
+  .snav-logo { width: 96px; height: 16px; }
 
   .snav-links,
   .snav-end,
-  .snav-pill { font-size: 14px; }
+  .snav-signin { font-size: 12px; }
 
-  .snav-page { height: 132px; }
+  .snav-links { gap: 16px; }
+
+  .snav-signin { min-height: 30px; padding: 0 12px; }
+
+  .snav-page { height: 104px; }
 }
 
 @media (max-width: 920px) {
   .snav-stage {
     padding-left: 0;
     padding-right: 0;
-    padding-bottom: 16px;
+    padding-bottom: 14px;
   }
 
   .snav-pan {
@@ -264,7 +252,7 @@
     -webkit-overflow-scrolling: touch;
     overscroll-behavior-x: contain;
     scrollbar-width: none;
-    padding: 0 14px 2px;
+    padding: 0 12px 2px;
   }
 
   .snav-pan::-webkit-scrollbar { display: none; }
@@ -274,7 +262,7 @@
     outline-offset: 3px;
   }
 
-  .snav-stack { width: 920px; }
+  .snav-stack { width: 620px; }
 
   .snav-stage .case-pan-shell::after {
     content: "";
@@ -282,14 +270,14 @@
     top: 0;
     right: 0;
     bottom: 0;
-    width: 36px;
+    width: 28px;
     pointer-events: none;
     background: linear-gradient(to right, rgba(242, 243, 246, 0), #f2f3f6);
   }
 
   .case-article .snav-hint {
     display: block;
-    margin: 12px 14px 0;
+    margin: 10px 12px 0;
     color: rgba(15, 23, 42, 0.42);
     font-family: "DM Sans", sans-serif;
     font-weight: 500;
