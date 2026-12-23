@@ -10,6 +10,7 @@
 <link rel="preload" href="/fonts/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/styles/type.css">
 <link rel="stylesheet" href="/styles/case.css">
+<link rel="stylesheet" href="/styles/strawberry-nav.css">
 </head>
 <body>
 <a class="skip" href="#case">Skip to the case</a>
@@ -37,11 +38,91 @@
     </header>
 
     <figure class="case-figure">
-      <div class="case-ph" role="img" aria-label="Placeholder for before and after screenshots of Strawberry's main navigation.">
-        <p class="case-ph-label">Image placeholder · 01</p>
-        <p class="case-ph-desc">Before and after screenshots of Strawberry's main navigation, showing how restaurants, spas and events sat in the new structure.</p>
+      <div class="snav-stage" role="img" aria-label="Before and after of Strawberry's main navigation. In June 2023 the header used two rows, with Hotels and Destinations, Conferences and Meetings, Selected offers and More to Explore. The redesigned navigation uses one row, with Hotels, Restaurants, Spas, Events, Offers and Conferences.">
+        <div class="case-pan-shell">
+          <div class="case-pan snav-pan" tabindex="0">
+            <div class="snav-stack">
+              <div class="snav-card">
+                <span class="snav-kicker">BEFORE · JUNE 2023</span>
+                <div class="snav-frame">
+                  <div class="snav-utility">
+                    <span>Membership</span>
+                    <span>My Bookings</span>
+                    <span>Customer Service</span>
+                    <span class="snav-lang">
+                      <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                        <circle cx="8" cy="8" r="5.4"/>
+                        <ellipse cx="8" cy="8" rx="2.3" ry="5.4"/>
+                        <path d="M2.8 8h10.4"/>
+                        <path d="M3.7 5.3h8.6"/>
+                        <path d="M3.7 10.7h8.6"/>
+                      </svg>
+                      English
+                      <svg class="snav-chevron" viewBox="0 0 8 8" aria-hidden="true" focusable="false">
+                        <path d="M1.4 2.7 4 5.3 6.6 2.7"/>
+                      </svg>
+                    </span>
+                  </div>
+                  <div class="snav-bar">
+                    <span class="snav-brand">
+                      <svg class="snav-berry" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+                        <circle cx="16" cy="18.2" r="4.1" fill="#1c1917"/>
+                        <circle cx="10.6" cy="16.4" r="3.5" fill="#1c1917"/>
+                        <circle cx="21.4" cy="16.4" r="3.5" fill="#1c1917"/>
+                        <circle cx="13.2" cy="12.2" r="3.2" fill="#1c1917"/>
+                        <circle cx="18.8" cy="12.2" r="3.2" fill="#1c1917"/>
+                        <circle cx="16" cy="8.6" r="2.5" fill="#1c1917"/>
+                        <path d="M16 7.2c1.8-2.4 4.4-3.1 6.2-2.4-1.5 1.7-3.5 2.6-6.2 2.8z" fill="#1c1917"/>
+                      </svg>
+                    </span>
+                    <span class="snav-links">
+                      <span>Hotels &amp; Destinations</span>
+                      <span>Conferences &amp; Meetings</span>
+                      <span>Selected offers</span>
+                      <span>More to Explore</span>
+                    </span>
+                    <span class="snav-end">
+                      <span class="snav-pill">Sign in</span>
+                    </span>
+                  </div>
+                  <div class="snav-page">
+                    <div class="snav-search"><span></span><span></span><span></span></div>
+                    <div class="snav-hero"></div>
+                  </div>
+                </div>
+              </div>
+              <div class="snav-card">
+                <span class="snav-kicker">AFTER · REDESIGNED NAVIGATION</span>
+                <div class="snav-frame">
+                  <div class="snav-bar snav-bar-after">
+                    <span class="snav-brand">
+                      <span class="snav-wordmark">Strawberry</span>
+                    </span>
+                    <span class="snav-links">
+                      <span>Hotels</span>
+                      <span>Restaurants</span>
+                      <span>Spas</span>
+                      <span>Events</span>
+                      <span>Offers</span>
+                      <span>Conferences</span>
+                    </span>
+                    <span class="snav-end">
+                      <span>Membership</span>
+                      <span class="snav-pill">Log in</span>
+                    </span>
+                  </div>
+                  <div class="snav-page">
+                    <div class="snav-search"><span></span><span></span><span></span></div>
+                    <div class="snav-hero"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="snav-hint">Swipe to explore</p>
       </div>
-      <figcaption>The main navigation before and after.</figcaption>
+      <figcaption>The main navigation before and after on strawberryhotels.com, moving from two rows to one and lifting Restaurants, Spas and Events to the top level.</figcaption>
     </figure>
 
     <h2>More than a name change</h2>
@@ -64,9 +145,13 @@
     <p>The interviews and card sorting made one thing clear: the way a company organises itself internally rarely matches how guests search for things.</p>
     <p>Restaurants were the clearest example. Some visitors expect to browse a single list of all restaurants across Strawberry. Others start with the specific hotel they are staying at and look for the restaurant from there. Those are two very different mental models, and the structure had to make sense of how people actually group information rather than forcing them through one internal view.</p>
 
-    <h2>Saying no to Business at the top level</h2>
-    <p>The hardest call in the whole project was what to do with corporate and business visitors. Business is a massive revenue area for Strawberry, and there were ambitions to digitise more of it. At the time, though, very little of that business was actually driven through the website.</p>
-    <p>We weighed SEO, behavioural data, business strategy, usability, findability and discoverability against each other. In the end, we decided not to put Business in the top level of the navigation. Protecting the clarity of the first level for the vast majority of visitors mattered more than mirroring a revenue stream that mostly happened offline.</p>
+    <h2>From two rows to one</h2>
+    <p>One of the biggest design calls was collapsing the old two-row header into a single row. A single row is simpler and more direct, and whatever earns a place in it immediately stands out. The trade-off is that space gets tight fast, so every item has to justify its spot.</p>
+    <p>That made the hardest call in the project even sharper: what to do with corporate and business visitors. Business is a massive revenue area for Strawberry, and there were ambitions to digitise more of it. At the time, though, very little of that business was actually driven through the website. We weighed SEO, behavioural data, business strategy, usability, findability and discoverability against each other, and decided not to put Business in the top level. Protecting the clarity of that single row for the vast majority of visitors mattered more than mirroring a revenue stream that mostly happened offline.</p>
+
+    <h2>Three frontends under one roof</h2>
+    <p>Under the hood, the site was not one unified codebase. It ran across three different frontend solutions, which meant the exact same navigation had to be built three separate ways by different developers across different environments.</p>
+    <p>That raised the cost and complexity of every change. It also set a high bar for craft and finish: visitors move naturally from one part of the site to another, and they should never feel a jolt or notice when they cross between technical environments.</p>
 
     <h2>What happened after launch</h2>
     <p>The new navigation landed well. After launch, traffic to the restaurant pages grew by more than 1,000%.</p>
