@@ -17,8 +17,10 @@ Statisk sida för isakjonsson.se. Inget byggsteg krävs — filerna kan publicer
 │   │   └── index.html          # första caset; samma mall för nästa
 │   ├── vend-research-practice/
 │   │   └── index.html          # andra caset; samma mall
+│   ├── vend-menu-component/
+│   │   └── index.html          # tredje caset; samma mall
 │   └── personligskylt/
-│       └── index.html          # tredje caset; samma mall
+│       └── index.html          # fjärde caset; samma mall
 ├── experiments/
 │   ├── index.html              # översikt över aktiva experiment
 │   ├── bayer-jellyfish/
@@ -73,7 +75,7 @@ npx serve .
 
 Repot publiceras på Vercel. Statiska filer serveras från projektroten. `package.json` finns bara för `@vercel/functions` i middleware och API. Inget byggkommando behövs.
 
-Case-sidor under `/work/` kräver en giltig share-länk. En besökare öppnar `/s/<slug>`, får cookien `ij_access` och skickas till `/`. Saknad, utgången eller återkallad åtkomst går till `/locked/`. Adminytan ligger på `/admin/`.
+Case-sidor under `/work/` kräver en giltig share-länk i production. En besökare öppnar `/s/<slug>`, får cookien `ij_access` och skickas till `/`. Saknad, utgången eller återkallad åtkomst går till `/locked/`. På Vercel preview- och development-deployments släpper middleware igenom `/work/*` utan share-länk. Adminytan ligger på `/admin/`.
 
 Sätt dessa miljövariabler i Vercel för production och preview:
 

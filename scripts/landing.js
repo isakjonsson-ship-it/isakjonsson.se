@@ -1,6 +1,6 @@
 /* Full-screen landing. The page itself does not scroll.
    Work and About me share one modal shell. About keeps the shared size.
-   On a wide screen, Work hugs the three cases. Only a short fade moves. */
+   On a wide screen, Work hugs the four cases. Only a short fade moves. */
 (function () {
   "use strict";
 
@@ -83,8 +83,8 @@
     };
   }
 
-  /* Lay the three cases out at `width` and return the shell height that
-     holds the header plus that one row, plus a couple of pixels of slack. */
+  /* Lay the four cases out at `width` and return the shell height that
+     holds the header plus the 2×2 grid, plus a couple of pixels of slack. */
   function workHeight(shell, width) {
     var head = shell.querySelector(".modal-head");
     var cases = shell.querySelector(".cases");
@@ -134,7 +134,7 @@
       radius: "14px"
     };
     if (!modal || !modal.shell || !modal.dialog || modal.dialog.id !== "work") return rect;
-    /* Same width as About. Height drops to the one row of cases. */
+    /* Same width as About. Height drops to the 2×2 of cases. */
     var workWidth = Math.round(width);
     var fitted = workHeight(modal.shell, workWidth);
     if (fitted < 240) return rect;

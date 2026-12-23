@@ -531,6 +531,21 @@ dialog.overlay.is-open .modal {
   object-fit: cover;
 }
 
+.case-thumb-ph {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  color: rgba(245, 236, 219, 0.42);
+  color: rgb(from var(--ink) r g b / 0.42);
+  font-weight: 500;
+  font-size: 11px;
+  line-height: 1;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
 .case-lock {
   position: absolute;
   top: 10px;
@@ -575,7 +590,7 @@ html.is-unlocked .case-lock { display: none; }
   text-wrap: pretty;
 }
 
-/* One row of three on a wide screen, a stack on a narrow one.
+/* A 2×2 grid on a wide screen, a stack on a narrow one.
    The list keeps a few pixels so the focus ring is not clipped. */
 #work .cases {
   gap: 36px;
@@ -655,7 +670,7 @@ html.is-unlocked .case-lock { display: none; }
   }
 
   .cases {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 40px 28px;
     padding-bottom: 0;
   }
@@ -666,7 +681,7 @@ html.is-unlocked .case-lock { display: none; }
     line-height: 1.45;
   }
 
-  /* Hug the single row. Padding frames the three plates; the body
+  /* Hug the 2×2. Padding frames the four plates; the body
      scrolls only when a short window cannot hold them. */
   #work .modal {
     padding: 28px 36px 32px;
@@ -675,7 +690,9 @@ html.is-unlocked .case-lock { display: none; }
   #work .modal-head { margin-bottom: 28px; }
 
   #work .cases {
-    gap: 32px;
+    width: min(100%, 700px);
+    margin-inline: auto;
+    gap: 28px;
     padding: 8px 8px 10px;
   }
 
