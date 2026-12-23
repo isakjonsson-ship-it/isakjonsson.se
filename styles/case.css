@@ -443,7 +443,9 @@ a:focus:not(:focus-visible) { outline: none; }
 }
 
 .case-shot {
-  position: relative;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
   height: 420px;
 }
 
@@ -460,22 +462,15 @@ a:focus:not(:focus-visible) { outline: none; }
 }
 
 .case-shot img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  object-position: center top;
-}
-
-.case-shot-after {
-  overflow: hidden;
-  border-radius: 18px;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
 }
 
 .case-shot-after img {
-  transform: scale(1.055);
-  transform-origin: center center;
+  /* Match the menu corner radius on the cropped after shots. */
+  border-radius: 5.2% / 2.62%;
 }
 
 .case-shot img[hidden],
