@@ -37,21 +37,28 @@
     </header>
 
     <figure class="case-figure case-figure-theme" data-case-theme="dark">
-      <div class="case-theme-toggle" role="group" aria-label="Menu theme" hidden>
-        <button type="button" data-theme="dark" aria-pressed="true">Dark</button>
-        <button type="button" data-theme="light" aria-pressed="false">Light</button>
-      </div>
       <div class="case-stage case-stage-compare">
+        <div class="case-stage-head">
+          <div class="case-theme-toggle" role="group" aria-label="Menu theme" hidden>
+            <button type="button" data-theme="dark" aria-pressed="true">Dark</button>
+            <button type="button" data-theme="light" aria-pressed="false">Light</button>
+          </div>
+        </div>
         <div class="case-compare">
-          <div class="case-compare-item">
+          <div class="case-compare-item case-compare-before">
             <p class="case-compare-label">Before</p>
             <div class="case-shot">
-              <img class="case-theme-dark" src="/assets/vend-menu-before-dark.webp" alt="The previous ad action menu in dark mode, a long ungrouped list with mixed icon use and Delete sitting in the middle of the menu." width="1500" height="3579">
-              <img class="case-theme-light" src="/assets/vend-menu-before-light.webp" alt="The previous ad action menu in light mode, a long ungrouped list with mixed icon use and Delete sitting in the middle of the menu." width="1500" height="3408" hidden>
+              <img class="case-theme-dark" src="/assets/vend-menu-before-dark.webp" alt="The previous ad action menu in dark mode, a long ungrouped list with mixed icon use and Delete sitting in the middle of the menu." width="1464" height="3517">
+              <img class="case-theme-light" src="/assets/vend-menu-before-light.webp" alt="The previous ad action menu in light mode, a long ungrouped list with mixed icon use and Delete sitting in the middle of the menu." width="1317" height="3167" hidden>
             </div>
           </div>
-          <div class="case-compare-item">
-            <p class="case-compare-label">After</p>
+          <div class="case-compare-arrow" aria-hidden="true">
+            <svg viewBox="0 0 24 24" focusable="false">
+              <path d="M4 12h14.5M13.2 6.4 19.2 12l-6 5.6"/>
+            </svg>
+          </div>
+          <div class="case-compare-item case-compare-after">
+            <p class="case-compare-label case-compare-label-after">After</p>
             <div class="case-shot case-shot-after">
               <img class="case-theme-dark" src="/assets/vend-menu-after-dark.webp" alt="The redesigned ad action menu in dark mode, with grouped actions, consistent icons and Delete in red at the bottom." width="1430" height="2829">
               <img class="case-theme-light" src="/assets/vend-menu-after-light.webp" alt="The redesigned ad action menu in light mode, with grouped actions, consistent icons and Delete in red at the bottom." width="1430" height="2829" hidden>
@@ -88,11 +95,13 @@
     <p>Related actions are grouped with dividers and destructive Delete sits in red at the bottom. The same component covers six use cases including ad actions, select, multiselect, status pickers and organisation switching and works in both light and dark mode.</p>
 
     <figure class="case-figure case-figure-theme" data-case-theme="dark">
-      <div class="case-theme-toggle" role="group" aria-label="Menu theme" hidden>
-        <button type="button" data-theme="dark" aria-pressed="true">Dark</button>
-        <button type="button" data-theme="light" aria-pressed="false">Light</button>
-      </div>
       <div class="case-stage case-stage-variants">
+        <div class="case-stage-head">
+          <div class="case-theme-toggle" role="group" aria-label="Menu theme" hidden>
+            <button type="button" data-theme="dark" aria-pressed="true">Dark</button>
+            <button type="button" data-theme="light" aria-pressed="false">Light</button>
+          </div>
+        </div>
         <img class="case-theme-dark" src="/assets/vend-menu-variants-dark.webp" alt="Six dark mode menu variants covering ad actions, select, multiselect, status choice and organisation selection." width="1500" height="777" loading="lazy" decoding="async">
         <img class="case-theme-light" src="/assets/vend-menu-variants-light.webp" alt="Six light mode menu variants covering ad actions, select, multiselect, status choice and organisation selection." width="1500" height="777" loading="lazy" decoding="async" hidden>
       </div>
