@@ -277,13 +277,13 @@
   .snav-stage .case-pan-shell::after { display: none; }
 }
 
-/* Figure 02. The lobby photo of the card-sort session. */
+/* Figure 02. The card-sort photo sits on the dark page with no light frame. */
 .case-figure-sort .snav-sort-frame {
   position: relative;
   overflow: hidden;
-  border: 1px solid rgba(0, 0, 0, 0.08);
-  border-radius: 16px;
-  background: #f2f3f6;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
 }
 
 .case-figure-sort img {
@@ -292,8 +292,9 @@
   height: auto;
   aspect-ratio: auto;
   object-fit: contain;
-  border-radius: 0;
-  background: #f2f3f6;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
 }
 
 .case-figure-sort .case-expand {
