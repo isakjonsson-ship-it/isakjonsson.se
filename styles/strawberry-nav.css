@@ -308,4 +308,6 @@
     outline: 1px solid var(--ink);
     outline-offset: 3px;
   }
+
+  .case-figure-sort .case-pan-shell::after { display: none; }
 }
