@@ -288,6 +288,12 @@ a:focus:not(:focus-visible) { outline: none; }
   margin-top: 36px;
 }
 
+/* Stacked quotes sit closer than a standalone pull quote so a run of
+   guest voices reads as one group without changing the first quote. */
+.case-quote + .case-quote {
+  margin-top: 28px;
+}
+
 .case-article ul,
 .case-article ol {
   margin: 20px 0 0;
@@ -733,6 +739,10 @@ a:focus:not(:focus-visible) { outline: none; }
 
   .case-article .case-quote + p {
     margin-top: 40px;
+  }
+
+  .case-quote + .case-quote {
+    margin-top: 32px;
   }
 
   .case-figure { margin-top: 64px; }
