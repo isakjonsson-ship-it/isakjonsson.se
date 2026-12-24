@@ -277,8 +277,7 @@
   .snav-stage .case-pan-shell::after { display: none; }
 }
 
-/* Figure 02. The card-sort mockup is a wide desktop window, so phones
-   keep it large enough to read and let the visitor pan across it. */
+/* Figure 02. The lobby photo of the card-sort session. */
 .case-figure-sort .snav-sort-frame {
   position: relative;
   overflow: hidden;
@@ -297,11 +296,6 @@
   background: #f2f3f6;
 }
 
-.case-article .snav-sort-hint {
-  display: none;
-  margin: 0;
-}
-
 .case-figure-sort .case-expand {
   border-color: rgba(15, 23, 42, 0.12);
   background: rgba(255, 255, 255, 0.86);
@@ -309,47 +303,8 @@
 }
 
 @media (max-width: 640px) {
-  .case-figure-sort .snav-sort-pan {
-    overflow-x: auto;
-    overflow-y: hidden;
-    -webkit-overflow-scrolling: touch;
-    overscroll-behavior-x: contain;
-    scrollbar-width: none;
-    padding: 0 0 2px;
-  }
-
-  .case-figure-sort .snav-sort-pan::-webkit-scrollbar { display: none; }
-
   .case-figure-sort .snav-sort-pan:focus-visible {
     outline: 1px solid var(--ink);
     outline-offset: 3px;
-  }
-
-  .case-figure-sort .snav-sort-pan img {
-    width: 780px;
-    max-width: none;
-    height: auto;
-  }
-
-  .case-figure-sort .case-pan-shell::after {
-    content: "";
-    position: absolute;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    width: 36px;
-    pointer-events: none;
-    background: linear-gradient(to right, rgba(242, 243, 246, 0), #f2f3f6);
-  }
-
-  .case-article .snav-sort-hint {
-    display: block;
-    margin: 10px 12px 12px;
-    color: rgba(15, 23, 42, 0.55);
-    font-weight: 500;
-    font-size: 11px;
-    line-height: 1;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
   }
 }
