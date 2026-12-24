@@ -276,3 +276,36 @@
 @media (max-width: 640px) {
   .snav-stage .case-pan-shell::after { display: none; }
 }
+
+/* Figure 02. The card-sort photo sits on the dark page with no light frame. */
+.case-figure-sort .snav-sort-frame {
+  position: relative;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+}
+
+.case-figure-sort img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: auto;
+  object-fit: contain;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+}
+
+.case-figure-sort .case-expand {
+  border-color: rgba(15, 23, 42, 0.12);
+  background: rgba(255, 255, 255, 0.86);
+  color: #16171a;
+}
+
+@media (max-width: 640px) {
+  .case-figure-sort .snav-sort-pan:focus-visible {
+    outline: 1px solid var(--ink);
+    outline-offset: 3px;
+  }
+}
