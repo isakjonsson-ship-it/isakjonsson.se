@@ -142,7 +142,7 @@
 
 .snav-bar-after .snav-end {
   color: #121110;
-  font-weight: 700;
+  font-weight: 500;
   letter-spacing: normal;
   gap: 8px;
 }
@@ -150,7 +150,7 @@
 .snav-bar-after .snav-signin {
   background: #ffd7d7;
   color: #5a0032;
-  font-weight: 700;
+  font-weight: 500;
   letter-spacing: normal;
   border-radius: 10px;
 }
