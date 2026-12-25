@@ -319,6 +319,22 @@ a:focus:not(:focus-visible) { outline: none; }
   background: var(--frame);
 }
 
+/* Wide session screenshots keep their native frame so the full
+   listings table and video overlay stay visible. */
+.case-figure img[src="/assets/vend-research-practice-1.webp"] {
+  aspect-ratio: 2000 / 677;
+  object-fit: contain;
+  background: var(--bg);
+}
+
+/* The check-in flow diagram is slightly taller than 16/10. Keep the
+   full drawing visible instead of cropping the start and end labels. */
+.case-figure img[src="/assets/strawberry-flow.webp"] {
+  aspect-ratio: 2000 / 1309;
+  object-fit: contain;
+  background: #dddddd;
+}
+
 .case-ph {
   display: flex;
   flex-direction: column;
@@ -362,6 +378,27 @@ a:focus:not(:focus-visible) { outline: none; }
   line-height: 1.55;
   letter-spacing: -0.006em;
   text-wrap: pretty;
+}
+
+/* Portrait prototype recording. Narrower than the wide figure measure so
+   a phone video stays readable without stretching across the page. */
+.case-figure-video {
+  width: min(340px, 100%);
+}
+
+.case-figure-video video {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 914 / 1858;
+  border: 0;
+  border-radius: var(--radius);
+  corner-shape: squircle;
+  background: var(--paper);
+}
+
+.case-figure-video figcaption {
+  width: 100%;
 }
 
 /* Theme figures. Dark is the default; Light swaps the menu shots and
@@ -861,6 +898,10 @@ a:focus:not(:focus-visible) { outline: none; }
   .case-figure figcaption {
     margin-top: 16px;
     font-size: 14px;
+  }
+
+  .case-figure-video {
+    width: min(360px, 100%);
   }
 
   .case-foot {

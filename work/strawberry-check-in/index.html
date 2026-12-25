@@ -60,17 +60,22 @@
     <h2>Showing the upgrade when the app opened</h2>
     <p>Our first improvement went straight after awareness and the upgrade trap. Whenever a guest opened the app with a booking eligible for check-in, a modal met them immediately, making it unmistakable that check-in was open.</p>
     <p>For Gold and Platinum members who had received a room upgrade, the modal surfaced that upgrade right away. That single detail removed the main reason to queue at reception. Waiting for the desk no longer felt like the safer bet, because the upgrade was already visible in the app.</p>
+    <p>We also designed a prototype to user test check-in, from the push notification on the lock screen through to the mobile key.</p>
+
+    <figure class="case-figure case-figure-video">
+      <video controls playsinline muted preload="metadata" poster="/assets/strawberry-prototype-poster.webp" width="914" height="1858" aria-label="A prototype of check-in, from the lock screen notification to the mobile key.">
+        <source src="/assets/strawberry-prototype.mp4" type="video/mp4">
+      </video>
+      <figcaption>A prototype built to user test check-in, from the lock screen notification to the mobile key.</figcaption>
+    </figure>
 
     <h2>Getting the modal live across Strawberry</h2>
     <p>The sheet itself was simple to design. Getting it live safely across Strawberry took more coordination. At app launch, several different messages compete for a guest's attention, so the check-in modal had to be synced and prioritised against other launch modals to make sure guests were never hit with stacked pop-ups.</p>
     <p>Surfacing upgrade information in the app was also more than a UI decision. Hotels across the chain had to be comfortable showing upgrades digitally rather than holding them for the front desk. That was a broader internal alignment effort I contributed to alongside the wider organisation before the change could go live.</p>
 
     <figure class="case-figure">
-      <div class="case-ph" role="img" aria-label="Placeholder for the app-launch modal priority logic and the Gold and Platinum upgrade state.">
-        <p class="case-ph-label">Image placeholder · 03</p>
-        <p class="case-ph-desc">The app-launch modal priority logic alongside the Gold and Platinum upgrade state that replaced the trip to reception.</p>
-      </div>
-      <figcaption>The system behind the screen. One prioritised message at launch, coordinated with the rest of the app and the hotels.</figcaption>
+      <img src="/assets/strawberry-flow.webp" alt="A flow diagram of the first check-in release, from the app-launch sheet through the upgrade note for guests who tapped Not now and on to the mobile key." width="2000" height="1309">
+      <figcaption>The first release flow, from the check-in sheet on app launch through the upgrade note for guests who tapped Not now and on to the mobile key.</figcaption>
     </figure>
 
     <h2>What changed, and what stayed open</h2>
