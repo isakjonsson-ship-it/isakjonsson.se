@@ -189,16 +189,12 @@
       stack.style.width = "";
       fit.style.height = "";
       fit.style.width = "";
-      var desktop = window.matchMedia("(min-width: 921px)").matches;
-      if (desktop) {
-        if (hint) hint.hidden = true;
-        return;
-      }
-      var natural = 640;
+      var natural = 960;
       var panStyle = window.getComputedStyle(pan);
       var avail = pan.clientWidth - (parseFloat(panStyle.paddingLeft) || 0) - (parseFloat(panStyle.paddingRight) || 0);
       stack.style.width = natural + "px";
       if (avail >= natural) {
+        stack.style.width = "";
         if (hint) hint.hidden = true;
         return;
       }
