@@ -2,16 +2,15 @@
    opens as a coarse 8×8 Bayer dither in the landing manta's own colours:
    ink #f5ecdb on paper #221a14. Precomputed Bayer mips then tighten
    from that coarse grid toward a 1px dither while the photograph's
-   own colours rise on the same eased timeline, ending on the photo. */
+   own colours rise on the same linear timeline, ending on the photo. */
 (function () {
   "use strict";
 
   var FALLBACK_INK = [0xf5, 0xec, 0xdb];
   var FALLBACK_PAPER = [0x22, 0x1a, 0x14];
-  var HOLD_MS = 280;
+  var HOLD_MS = 70;
   var REVEAL_MS = 2400;
   var FADE_MS = 180;
-  var COLOR_LAG = 0.08;
   var START_CELLS = 10;
   var MIP_COUNT = 9;
   var FINE_CELL = 1;
@@ -290,7 +289,7 @@
   }
 
   function colorAmount(t) {
-    return easeInOut(clamp01((clamp01(t) - COLOR_LAG) / (1 - COLOR_LAG)));
+    return clamp01(t);
   }
 
   function paintReveal(t) {
@@ -396,7 +395,7 @@
       beginFade();
       return;
     }
-    paintReveal(easeInOut(t));
+    paintReveal(t);
     raf = requestAnimationFrame(tick);
   }
 
