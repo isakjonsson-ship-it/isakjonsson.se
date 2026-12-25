@@ -20,6 +20,9 @@
   --close-ms: 140ms;
   --modal-ease: cubic-bezier(0.22, 1, 0.36, 1);
   --modal-lift: 4px;
+  --sheet-open-ms: 280ms;
+  --sheet-close-ms: 220ms;
+  --sheet-max: 86dvh;
 }
 
 * { box-sizing: border-box; }
@@ -355,6 +358,10 @@ dialog.overlay.is-open .modal {
     calc(var(--gutter) + env(safe-area-inset-left, 0px));
 }
 
+.sheet-handle {
+  display: none;
+}
+
 .modal-head {
   display: flex;
   align-items: center;
@@ -652,6 +659,76 @@ html.is-unlocked .case-lock { display: none; }
 .about-copy .about-contact {
   margin-top: 16px;
   color: var(--ink);
+}
+
+/* Mobile: Work cases stack, so a hairline keeps each caption with its image.
+   Modals become bottom sheets so the landing stays visible above them. */
+@media (max-width: 799px) {
+  .sheet-handle {
+    display: flex;
+    flex: none;
+    align-items: flex-start;
+    justify-content: center;
+    height: 18px;
+    margin: 0 0 6px;
+    padding-top: 6px;
+    touch-action: none;
+  }
+
+  .sheet-handle::after {
+    content: "";
+    width: 36px;
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(245, 236, 219, 0.28);
+    background: rgb(from var(--ink) r g b / 0.28);
+  }
+
+  .modal {
+    opacity: 1;
+    transform: translate3d(0, 100%, 0);
+    max-height: var(--sheet-max);
+    border-top: 1px solid rgba(245, 236, 219, 0.12);
+    border-top: 1px solid rgb(from var(--ink) r g b / 0.12);
+    border-radius: 20px 20px 0 0;
+    padding:
+      10px
+      calc(var(--gutter) + env(safe-area-inset-right, 0px))
+      calc(22px + env(safe-area-inset-bottom, 0px))
+      calc(var(--gutter) + env(safe-area-inset-left, 0px));
+    transition: transform var(--sheet-close-ms) var(--modal-ease);
+  }
+
+  dialog.overlay.is-open .modal {
+    opacity: 1;
+    transform: none;
+    transition-duration: var(--sheet-open-ms);
+  }
+
+  .modal.is-dragging {
+    transition: none;
+  }
+
+  .modal-head {
+    margin-bottom: 18px;
+    touch-action: none;
+  }
+
+  #work .modal {
+    padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px));
+  }
+
+  #work .cases {
+    gap: 0;
+    padding: 4px 0 8px;
+  }
+
+  #work .case + .case {
+    margin-top: 22px;
+    padding-top: 22px;
+    border-top: 1px solid rgba(245, 236, 219, 0.1);
+    border-top: 1px solid rgb(from var(--ink) r g b / 0.1);
+  }
 }
 
 @media (min-width: 800px) {
