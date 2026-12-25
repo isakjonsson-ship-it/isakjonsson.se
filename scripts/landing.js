@@ -392,10 +392,12 @@
       if (desktop.matches || modal.phase !== "open") return;
       if (event.touches && event.touches.length !== 1) return;
       var target = event.target;
-      var onChrome = target.closest && (target.closest(".sheet-handle") || target.closest(".modal-head"));
-      var onBody = target.closest && target.closest(".modal-body");
-      if (!onChrome && !onBody) return;
-      fromBody = !onChrome;
+      if (!shell.contains(target)) return;
+      /* Close stays a tap target. Every other point on the sheet can
+         start a dismiss drag, including padding and the chrome gaps. */
+      if (target.closest && target.closest(".modal-close")) return;
+      var onBody = !!(target.closest && target.closest(".modal-body"));
+      fromBody = onBody;
       if (fromBody && body && body.scrollTop > 0) return;
       var point = touchPoint(event);
       tracking = true;
@@ -468,11 +470,7 @@
   }
 
   function blockPageScroll(event) {
-    if (event.target.closest && (
-      event.target.closest(".modal-body") ||
-      event.target.closest(".modal-head") ||
-      event.target.closest(".sheet-handle")
-    )) return;
+    if (event.target.closest && event.target.closest(".modal")) return;
     event.preventDefault();
   }
 

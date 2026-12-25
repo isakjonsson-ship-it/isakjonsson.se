@@ -358,6 +358,8 @@ dialog.overlay.is-open .modal {
     calc(var(--gutter) + env(safe-area-inset-left, 0px));
 }
 
+.sheet-chrome { display: contents; }
+
 .sheet-handle {
   display: none;
 }
@@ -664,6 +666,19 @@ html.is-unlocked .case-lock { display: none; }
 /* Mobile: Work cases stack, so a hairline keeps each caption with its image.
    Modals become bottom sheets so the landing stays visible above them. */
 @media (max-width: 799px) {
+  .sheet-chrome {
+    display: block;
+    flex: none;
+    margin-left: calc(-1 * (var(--gutter) + env(safe-area-inset-left, 0px)));
+    margin-right: calc(-1 * (var(--gutter) + env(safe-area-inset-right, 0px)));
+    padding:
+      10px
+      calc(var(--gutter) + env(safe-area-inset-right, 0px))
+      0
+      calc(var(--gutter) + env(safe-area-inset-left, 0px));
+    touch-action: none;
+  }
+
   .sheet-handle {
     display: flex;
     flex: none;
@@ -692,7 +707,7 @@ html.is-unlocked .case-lock { display: none; }
     border-top: 1px solid rgb(from var(--ink) r g b / 0.12);
     border-radius: 20px 20px 0 0;
     padding:
-      10px
+      0
       calc(var(--gutter) + env(safe-area-inset-right, 0px))
       calc(22px + env(safe-area-inset-bottom, 0px))
       calc(var(--gutter) + env(safe-area-inset-left, 0px));
@@ -712,6 +727,10 @@ html.is-unlocked .case-lock { display: none; }
   .modal-head {
     margin-bottom: 18px;
     touch-action: none;
+  }
+
+  .modal-body {
+    touch-action: pan-y;
   }
 
   #work .modal {
