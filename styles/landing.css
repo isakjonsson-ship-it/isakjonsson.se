@@ -617,6 +617,49 @@ html.is-unlocked .case-lock { display: none; }
   padding: 6px 0 16px;
 }
 
+.about-intro {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 20px;
+}
+
+.about-portrait {
+  position: relative;
+  flex: none;
+  width: 128px;
+  height: 128px;
+  margin: 0;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--bg);
+  isolation: isolate;
+}
+
+.about-portrait img,
+.about-portrait canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.about-portrait img {
+  object-fit: cover;
+  background: var(--bg);
+}
+
+.about-portrait canvas {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: var(--paper);
+  image-rendering: auto;
+}
+
+.about-portrait.is-resolved canvas {
+  visibility: hidden;
+}
+
 .about-lead {
   margin: 0;
   max-width: 22em;
@@ -627,8 +670,8 @@ html.is-unlocked .case-lock { display: none; }
   text-wrap: pretty;
 }
 
-.about-copy p + p {
-  margin: 20px 0 0;
+.about-copy > p {
+  margin: 22px 0 0;
   max-width: 36em;
   color: rgba(245, 236, 219, 0.76);
   color: rgb(from var(--ink) r g b / 0.76);
@@ -797,9 +840,24 @@ html.is-unlocked .case-lock { display: none; }
     padding: 8px 8px 10px;
   }
 
+  .about-intro {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 28px;
+  }
+
+  .about-portrait {
+    width: 148px;
+    height: 148px;
+    margin-top: 4px;
+  }
+
   .about-lead {
+    flex: 1 1 auto;
+    min-width: 0;
     max-width: 24em;
     font-size: 30px;
+    padding-top: 2px;
   }
 }
 
@@ -811,6 +869,8 @@ html[data-open-modal] dialog.overlay.is-open::backdrop {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .about-portrait canvas { display: none; }
+
   .modal,
   dialog.overlay.is-open .modal,
   dialog.overlay::backdrop,
