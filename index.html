@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="sv">
+<html lang="sv" class="is-intro">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -7,16 +7,23 @@
 <meta name="description" content="Isak Jonsson. Bygg med mig.">
 <meta name="theme-color" content="#14100c">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%231c1510'/%3E%3C/svg%3E">
-<link rel="preload" href="/fonts/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/styles/type.css">
-<link rel="stylesheet" href="/styles/landing.css">
 <script>
   /* Open /#work and /#about before first paint, so a return from a case
-     never flashes the landing and then the modal. */
+     never flashes the landing and then the modal. Reduced motion skips
+     the fullscreen intro and paints the resting layout immediately. */
   (function () {
     var hash = location.hash;
-    if (hash === "#work" || hash === "#about") {
+    var skipIntro = hash === "#work" || hash === "#about";
+    if (skipIntro) {
       document.documentElement.setAttribute("data-open-modal", hash.slice(1));
+    }
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      skipIntro = true;
+    }
+    if (skipIntro) {
+      document.documentElement.classList.remove("is-intro");
+      document.documentElement.classList.add("is-settled");
+      document.documentElement.classList.add("buttons-ready");
     }
     if (document.cookie.split(";").some(function (part) {
       return part.trim() === "ij_unlocked=1";
@@ -25,15 +32,41 @@
     }
   })();
 </script>
+<link rel="preload" href="/fonts/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/styles/type.css">
+<link rel="stylesheet" href="/styles/landing.css">
 <noscript>
-  <style>html[data-open-modal] .viewport, html[data-open-modal] .skip { visibility: visible; }</style>
+  <style>
+    html[data-open-modal] .viewport, html[data-open-modal] .skip { visibility: visible; }
+    html.is-intro .stage {
+      position: relative;
+      top: auto;
+      left: auto;
+      width: 100%;
+      height: 100%;
+      border-radius: 17px;
+      z-index: auto;
+    }
+    html.is-intro .identity h1,
+    html.is-intro .identity p,
+    html.is-intro .dock,
+    html.is-intro .dock button {
+      opacity: 1;
+      transform: none;
+      clip-path: none;
+      visibility: visible;
+      pointer-events: auto;
+    }
+  </style>
 </noscript>
 </head>
 <body>
 <a class="skip" href="#nav">Skip to navigation</a>
 <div class="viewport" id="hero">
-  <div class="stage" id="stage">
-    <canvas id="gl" aria-hidden="true"></canvas>
+  <div class="stage-slot" id="stage-slot">
+    <div class="stage" id="stage">
+      <canvas id="gl" aria-hidden="true"></canvas>
+    </div>
   </div>
   <div class="aside">
   <header class="identity">

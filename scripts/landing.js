@@ -6,9 +6,27 @@
   "use strict";
 
   var stage = document.getElementById("stage");
+  var slot = document.getElementById("stage-slot");
   var canvas = document.getElementById("gl");
   var dock = document.getElementById("nav");
   var buttonsShown = false;
+  var introArmed = false;
+  var introStarted = false;
+  var introSettled = false;
+  var holdTimer = 0;
+  var uiTimer = 0;
+  var settleTimer = 0;
+  var settleFrame = 0;
+  var buttonFrame = 0;
+  var HOLD_MS = 520;
+  var SETTLE_MS = 1050;
+  var UI_DELAY_MS = 220;
+  var BUTTON_GAP = 16;
+  var BUTTON_MS = 720;
+  var STAGGER_MS = 85;
+
+  var reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+  var desktop = window.matchMedia("(min-width: 800px)");
 
   function showButtons() {
     if (buttonsShown) return;
@@ -17,8 +35,150 @@
     if (dock) dock.inert = false;
   }
 
-  window.addEventListener("bayer-manta-ready", showButtons);
-  window.setTimeout(showButtons, 3000);
+  function skipIntro() {
+    return reduced.matches
+      || document.documentElement.hasAttribute("data-open-modal")
+      || !document.documentElement.classList.contains("is-intro");
+  }
+
+  function viewportBox() {
+    return {
+      top: 0,
+      left: 0,
+      width: document.documentElement.clientWidth,
+      height: document.documentElement.clientHeight
+    };
+  }
+
+  function pinStage(box, radius) {
+    if (!stage) return;
+    stage.style.position = "fixed";
+    stage.style.top = box.top + "px";
+    stage.style.left = box.left + "px";
+    stage.style.width = box.width + "px";
+    stage.style.height = box.height + "px";
+    stage.style.borderRadius = radius;
+    stage.style.zIndex = "4";
+  }
+
+  function clearStagePin() {
+    if (!stage) return;
+    stage.style.position = "";
+    stage.style.top = "";
+    stage.style.left = "";
+    stage.style.width = "";
+    stage.style.height = "";
+    stage.style.borderRadius = "";
+    stage.style.zIndex = "";
+    stage.classList.remove("is-flying");
+  }
+
+  function revealHeader() {
+    document.documentElement.classList.add("ui-in");
+  }
+
+  function dockIsClear() {
+    if (!stage || !dock) return true;
+    var stageBox = stage.getBoundingClientRect();
+    var dockBox = dock.getBoundingClientRect();
+    return stageBox.bottom <= dockBox.top - BUTTON_GAP
+      || stageBox.right <= dockBox.left - BUTTON_GAP
+      || stageBox.left >= dockBox.right + BUTTON_GAP
+      || stageBox.top >= dockBox.bottom + BUTTON_GAP;
+  }
+
+  function revealButtons() {
+    if (buttonFrame) {
+      cancelAnimationFrame(buttonFrame);
+      buttonFrame = 0;
+    }
+    showButtons();
+  }
+
+  function watchButtonClear() {
+    if (introSettled || buttonsShown) return;
+    if (dockIsClear()) {
+      revealButtons();
+      return;
+    }
+    buttonFrame = requestAnimationFrame(watchButtonClear);
+  }
+
+  function finishIntro() {
+    if (introSettled) return;
+    introSettled = true;
+    window.clearTimeout(holdTimer);
+    window.clearTimeout(uiTimer);
+    window.clearTimeout(settleTimer);
+    if (settleFrame) {
+      cancelAnimationFrame(settleFrame);
+      settleFrame = 0;
+    }
+    if (buttonFrame) {
+      cancelAnimationFrame(buttonFrame);
+      buttonFrame = 0;
+    }
+    clearStagePin();
+    document.documentElement.classList.remove("is-intro");
+    document.documentElement.classList.remove("is-settling");
+    document.documentElement.classList.add("is-settled");
+    document.documentElement.classList.add("ui-in");
+    showButtons();
+  }
+
+  function startSettle() {
+    if (introStarted || introSettled) return;
+    if (skipIntro() || !stage || !slot) {
+      finishIntro();
+      return;
+    }
+    introStarted = true;
+    pinStage(viewportBox(), "0px");
+    stage.classList.add("is-flying");
+    document.documentElement.classList.add("is-settling");
+    void stage.offsetWidth;
+    var target = slot.getBoundingClientRect();
+    settleFrame = requestAnimationFrame(function () {
+      settleFrame = 0;
+      if (introSettled) return;
+      pinStage({
+        top: target.top,
+        left: target.left,
+        width: target.width,
+        height: target.height
+      }, "17px");
+    });
+    uiTimer = window.setTimeout(revealHeader, UI_DELAY_MS);
+    watchButtonClear();
+    /* Keep the intro class until the rising buttons have landed. */
+    settleTimer = window.setTimeout(finishIntro, SETTLE_MS + BUTTON_MS + STAGGER_MS);
+  }
+
+  function armIntro() {
+    if (introArmed || introSettled) return;
+    introArmed = true;
+    if (skipIntro()) {
+      finishIntro();
+      return;
+    }
+    holdTimer = window.setTimeout(startSettle, HOLD_MS);
+  }
+
+  window.addEventListener("resize", function () {
+    if (!introStarted || introSettled || !stage || !slot) return;
+    var target = slot.getBoundingClientRect();
+    pinStage({
+      top: target.top,
+      left: target.left,
+      width: target.width,
+      height: target.height
+    }, "17px");
+  });
+
+  window.addEventListener("bayer-manta-frame", armIntro);
+  window.setTimeout(function () {
+    if (!introSettled) finishIntro();
+  }, 3000);
 
   var mounted = null;
   if (canvas && stage && typeof window.mountBayerManta === "function") {
@@ -30,14 +190,12 @@
     });
     mounted = window.mountBayerManta(stage, canvas, stage, { params: look });
   }
-  if (!mounted || mounted.ok === false) showButtons();
+  if (!mounted || mounted.ok === false) finishIntro();
+  else if (skipIntro()) finishIntro();
 
   if (document.fonts && document.fonts.load) {
     document.fonts.load("600 16px \"DM Sans\"");
   }
-
-  var reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
-  var desktop = window.matchMedia("(min-width: 800px)");
   /* A little past the close duration, in case transitionend never fires. */
   var pending = null;
   /* Pointer and touch should not leave a visible ring on the trigger. */
