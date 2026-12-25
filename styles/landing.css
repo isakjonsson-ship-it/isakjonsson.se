@@ -632,7 +632,7 @@ html.is-unlocked .case-lock { display: none; }
   margin: 0;
   overflow: hidden;
   border-radius: 10px;
-  background: var(--bg);
+  background: var(--stage);
   isolation: isolate;
 }
 
@@ -645,14 +645,14 @@ html.is-unlocked .case-lock { display: none; }
 
 .about-portrait img {
   object-fit: cover;
-  background: var(--bg);
+  background: var(--stage);
 }
 
 .about-portrait canvas {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: var(--paper);
+  background: var(--stage);
   image-rendering: auto;
   opacity: 1;
 }

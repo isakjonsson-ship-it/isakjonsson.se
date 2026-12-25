@@ -1,18 +1,20 @@
 /* About-modal portrait. The resting photograph sits under a canvas that
-   opens as the same 8×8 Bayer matrix as the landing manta: --ink dots
-   on --paper. After a brief hold, every pixel continuously lerps from
-   that crisp dither toward the photograph, ordered by its Bayer value. */
+   opens as a coarse 8×8 Bayer dither in the landing manta's own colours:
+   ink #f5ecdb on paper #221a14. Precomputed Bayer mips then tighten
+   from that coarse grid to a 1px dither by cross-blending adjacent
+   levels, and the finest dither dissolves into the photograph. */
 (function () {
   "use strict";
 
-  var PAPER = [0x1c, 0x15, 0x10];
-  var INK = [0xf5, 0xec, 0xdb];
-  var HOLD_MS = 250;
-  var REVEAL_MS = 1100;
+  var FALLBACK_INK = [0xf5, 0xec, 0xdb];
+  var FALLBACK_PAPER = [0x22, 0x1a, 0x14];
+  var HOLD_MS = 280;
+  var TIGHTEN_MS = 2000;
+  var DISSOLVE_MS = 520;
   var FADE_MS = 180;
-  var CELL_CSS = 2;
-  var FEATHER_START = 0.45;
-  var FEATHER_WIDTH = 0.55;
+  var START_CELLS = 10;
+  var MIP_COUNT = 9;
+  var FINE_CELL = 1;
 
   var dialog = document.getElementById("about");
   var figure = document.querySelector(".about-portrait");
@@ -29,11 +31,10 @@
   var desktop = window.matchMedia ? window.matchMedia("(min-width: 800px)") : null;
 
   var source = null;
-  var dither = null;
   var photo = null;
-  var bayer = null;
-  var cols = 0;
-  var rows = 0;
+  var levels = null;
+  var ink = FALLBACK_INK.slice();
+  var paper = FALLBACK_PAPER.slice();
   var cssSize = 0;
   var dpr = 1;
   var raf = 0;
@@ -41,6 +42,7 @@
   var fadeStartedAt = 0;
   var playing = false;
   var fading = false;
+  var phase = "hold";
   var progress = 0;
   var gen = 0;
   var frame = null;
@@ -72,11 +74,6 @@
     return v < 0 ? 0 : v > 1 ? 1 : v;
   }
 
-  function smoothstep(edge0, edge1, x) {
-    var t = clamp01((x - edge0) / (edge1 - edge0 || 1));
-    return t * t * (3 - 2 * t);
-  }
-
   function easeInOut(t) {
     t = clamp01(t);
     return t * t * t * (t * (t * 6 - 15) + 10);
@@ -88,6 +85,37 @@
 
   function portraitSize() {
     return desktop && desktop.matches ? 148 : 128;
+  }
+
+  function parseRgb(css, fallback) {
+    var m = String(css || "").match(/rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)/i);
+    if (!m) return fallback.slice();
+    return [Math.round(+m[1]), Math.round(+m[2]), Math.round(+m[3])];
+  }
+
+  /* Landing manta reads paper from #stage background and ink from its colour. */
+  function readMantaColors() {
+    var stage = document.getElementById("stage");
+    var cs = stage ? getComputedStyle(stage) : null;
+    var look = window.mantaLanding;
+    if (cs) {
+      paper = parseRgb(cs.backgroundColor, FALLBACK_PAPER);
+      ink = parseRgb(cs.color, FALLBACK_INK);
+      return;
+    }
+    if (look && look.paper && look.ink) {
+      paper = hexRgb(look.paper, FALLBACK_PAPER);
+      ink = hexRgb(look.ink, FALLBACK_INK);
+      return;
+    }
+    paper = FALLBACK_PAPER.slice();
+    ink = FALLBACK_INK.slice();
+  }
+
+  function hexRgb(hex, fallback) {
+    var h = String(hex || "").replace("#", "");
+    if (h.length !== 6) return fallback.slice();
+    return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
   }
 
   function ensureSource(done) {
@@ -123,6 +151,7 @@
     figure.classList.add("is-resolved");
     playing = false;
     fading = false;
+    phase = "done";
     progress = 1;
     setCanvasOpacity(0);
     if (raf) {
@@ -139,8 +168,6 @@
   function layout() {
     cssSize = figure.clientWidth || portraitSize();
     dpr = Math.min(Math.max(window.devicePixelRatio || 1, 1), 3);
-    cols = Math.max(1, Math.round(cssSize / CELL_CSS));
-    rows = cols;
     var px = Math.max(1, Math.round(cssSize * dpr));
     if (canvas.width !== px || canvas.height !== px) {
       canvas.width = px;
@@ -152,31 +179,38 @@
     ctx.imageSmoothingEnabled = false;
   }
 
-  function sample() {
-    if (!source) return false;
-    layout();
-    var px = canvas.width;
-    var count = px * px;
+  function startCell() {
+    return Math.max(FINE_CELL + 0.5, cssSize / START_CELLS);
+  }
 
-    var photoCanvas = sample._photo || (sample._photo = document.createElement("canvas"));
-    photoCanvas.width = px;
-    photoCanvas.height = px;
-    var photoCtx = photoCanvas.getContext("2d", { willReadFrequently: true });
-    photoCtx.imageSmoothingEnabled = true;
-    photoCtx.imageSmoothingQuality = "high";
-    photoCtx.drawImage(source, 0, 0, px, px);
-    photo = photoCtx.getImageData(0, 0, px, px).data;
+  function buildCellSizes() {
+    var start = startCell();
+    var sizes = [];
+    var i;
+    for (i = 0; i < MIP_COUNT; i++) {
+      sizes.push(start * Math.pow(FINE_CELL / start, i / (MIP_COUNT - 1)));
+    }
+    sizes[0] = start;
+    sizes[MIP_COUNT - 1] = FINE_CELL;
+    return sizes;
+  }
 
-    dither = new Uint8ClampedArray(count * 3);
-    bayer = new Float32Array(count);
-
-    var x, y, cx, cy, x0, x1, y0, y1, i, n, r, g, b, L, thr, on, tone;
+  function buildMip(cellCss, px, buf) {
+    if (!buf || buf.length !== px * px * 3) buf = new Uint8ClampedArray(px * px * 3);
+    var cellPx = Math.max(dpr * FINE_CELL, cellCss * dpr);
+    var cols = Math.max(1, Math.ceil(px / cellPx));
+    var rows = cols;
+    var cx, cy, x, y, x0, x1, y0, y1, i, n, r, g, b, L, on, tone;
     for (cy = 0; cy < rows; cy++) {
-      y0 = Math.round(cy * px / rows);
-      y1 = Math.round((cy + 1) * px / rows);
+      y0 = Math.min(px, Math.floor(cy * cellPx));
+      y1 = Math.min(px, Math.floor((cy + 1) * cellPx));
+      if (y1 <= y0) y1 = Math.min(px, y0 + 1);
+      if (y1 <= y0) continue;
       for (cx = 0; cx < cols; cx++) {
-        x0 = Math.round(cx * px / cols);
-        x1 = Math.round((cx + 1) * px / cols);
+        x0 = Math.min(px, Math.floor(cx * cellPx));
+        x1 = Math.min(px, Math.floor((cx + 1) * cellPx));
+        if (x1 <= x0) x1 = Math.min(px, x0 + 1);
+        if (x1 <= x0) continue;
         r = 0;
         g = 0;
         b = 0;
@@ -194,56 +228,141 @@
         L = lumaOf(r / n, g / n, b / n);
         /* Lift midtones a touch so the face holds in 1-bit. */
         L = clamp01((L - 0.5) * 1.12 + 0.52);
-        thr = b8(cx, cy);
-        on = L > thr;
-        tone = on ? INK : PAPER;
+        on = L > b8(cx, cy);
+        tone = on ? ink : paper;
         for (y = y0; y < y1; y++) {
           for (x = x0; x < x1; x++) {
-            i = y * px + x;
-            dither[i * 3] = tone[0];
-            dither[i * 3 + 1] = tone[1];
-            dither[i * 3 + 2] = tone[2];
-            bayer[i] = thr;
+            i = (y * px + x) * 3;
+            buf[i] = tone[0];
+            buf[i + 1] = tone[1];
+            buf[i + 2] = tone[2];
           }
         }
       }
     }
+    return buf;
+  }
+
+  function sample() {
+    if (!source) return false;
+    layout();
+    readMantaColors();
+    var px = canvas.width;
+    var photoCanvas = sample._photo || (sample._photo = document.createElement("canvas"));
+    photoCanvas.width = px;
+    photoCanvas.height = px;
+    var photoCtx = photoCanvas.getContext("2d", { willReadFrequently: true });
+    photoCtx.imageSmoothingEnabled = true;
+    photoCtx.imageSmoothingQuality = "high";
+    photoCtx.drawImage(source, 0, 0, px, px);
+    photo = photoCtx.getImageData(0, 0, px, px).data;
+    var sizes = buildCellSizes();
+    levels = [];
+    for (var i = 0; i < sizes.length; i++) {
+      levels.push(buildMip(sizes[i], px));
+    }
     return true;
   }
 
-  function paint(p) {
-    if (!dither || !photo || !bayer) return;
+  function writeRgb(dst, n, i, r, g, b) {
+    dst[i] = r;
+    dst[i + 1] = g;
+    dst[i + 2] = b;
+    dst[i + 3] = 255;
+  }
+
+  function paintLevel(src) {
     var px = canvas.width;
     if (!frame || frame.width !== px) frame = ctx.createImageData(px, px);
     var dst = frame.data;
-    var t = clamp01(p);
-    var i, n, localT, inv, edge0, dr, dg, db;
-    progress = t;
-
-    if (t <= 0) {
-      for (n = 0, i = 0; n < px * px; n++, i += 4) {
-        dst[i] = dither[n * 3];
-        dst[i + 1] = dither[n * 3 + 1];
-        dst[i + 2] = dither[n * 3 + 2];
-        dst[i + 3] = 255;
-      }
-      ctx.putImageData(frame, 0, 0);
-      return;
-    }
-
+    var n, i;
     for (n = 0, i = 0; n < px * px; n++, i += 4) {
-      edge0 = bayer[n] * FEATHER_START;
-      localT = smoothstep(edge0, edge0 + FEATHER_WIDTH, t);
-      inv = 1 - localT;
-      dr = dither[n * 3];
-      dg = dither[n * 3 + 1];
-      db = dither[n * 3 + 2];
-      dst[i] = dr * inv + photo[i] * localT;
-      dst[i + 1] = dg * inv + photo[i + 1] * localT;
-      dst[i + 2] = db * inv + photo[i + 2] * localT;
-      dst[i + 3] = 255;
+      writeRgb(dst, n, i, src[n * 3], src[n * 3 + 1], src[n * 3 + 2]);
     }
     ctx.putImageData(frame, 0, 0);
+  }
+
+  function paintHold() {
+    if (!levels || !levels[0]) return;
+    phase = "hold";
+    progress = 0;
+    paintLevel(levels[0]);
+  }
+
+  function paintTighten(t) {
+    if (!levels || levels.length < 2) return;
+    var px = canvas.width;
+    if (!frame || frame.width !== px) frame = ctx.createImageData(px, px);
+    var dst = frame.data;
+    var u = clamp01(t) * (levels.length - 1);
+    var iLevel = Math.min(levels.length - 2, Math.floor(u));
+    var f = u - iLevel;
+    var inv = 1 - f;
+    var a = levels[iLevel];
+    var b = levels[iLevel + 1];
+    var n, i;
+    phase = "tighten";
+    progress = clamp01(t);
+    if (f <= 0) {
+      paintLevel(a);
+      return;
+    }
+    if (f >= 1) {
+      paintLevel(b);
+      return;
+    }
+    for (n = 0, i = 0; n < px * px; n++, i += 4) {
+      writeRgb(
+        dst,
+        n,
+        i,
+        a[n * 3] * inv + b[n * 3] * f,
+        a[n * 3 + 1] * inv + b[n * 3 + 1] * f,
+        a[n * 3 + 2] * inv + b[n * 3 + 2] * f
+      );
+    }
+    ctx.putImageData(frame, 0, 0);
+  }
+
+  function paintDissolve(t) {
+    if (!levels || !photo) return;
+    var px = canvas.width;
+    if (!frame || frame.width !== px) frame = ctx.createImageData(px, px);
+    var dst = frame.data;
+    var fine = levels[levels.length - 1];
+    var k = clamp01(t);
+    var inv = 1 - k;
+    var n, i;
+    phase = "dissolve";
+    progress = k;
+    if (k <= 0) {
+      paintLevel(fine);
+      return;
+    }
+    if (k >= 1) {
+      for (n = 0, i = 0; n < px * px; n++, i += 4) {
+        writeRgb(dst, n, i, photo[i], photo[i + 1], photo[i + 2]);
+      }
+    } else {
+      for (n = 0, i = 0; n < px * px; n++, i += 4) {
+        writeRgb(
+          dst,
+          n,
+          i,
+          fine[n * 3] * inv + photo[i] * k,
+          fine[n * 3 + 1] * inv + photo[i + 1] * k,
+          fine[n * 3 + 2] * inv + photo[i + 2] * k
+        );
+      }
+    }
+    ctx.putImageData(frame, 0, 0);
+  }
+
+  function paintCurrent() {
+    if (phase === "tighten") paintTighten(progress);
+    else if (phase === "dissolve") paintDissolve(progress);
+    else if (phase === "done") paintDissolve(1);
+    else paintHold();
   }
 
   function stop() {
@@ -264,7 +383,7 @@
       return;
     }
     if (!sample()) return;
-    paint(0);
+    paintHold();
   }
 
   function fadeTick(now) {
@@ -279,7 +398,7 @@
   }
 
   function beginFade() {
-    paint(1);
+    paintDissolve(1);
     fading = true;
     playing = true;
     fadeStartedAt = performance.now();
@@ -294,12 +413,18 @@
       raf = requestAnimationFrame(tick);
       return;
     }
-    var t = (elapsed - HOLD_MS) / REVEAL_MS;
-    if (t >= 1) {
+    var afterHold = elapsed - HOLD_MS;
+    if (afterHold < TIGHTEN_MS) {
+      paintTighten(easeInOut(afterHold / TIGHTEN_MS));
+      raf = requestAnimationFrame(tick);
+      return;
+    }
+    var dissolveT = (afterHold - TIGHTEN_MS) / DISSOLVE_MS;
+    if (dissolveT >= 1) {
       beginFade();
       return;
     }
-    paint(easeInOut(t));
+    paintDissolve(easeInOut(Math.max(0, dissolveT)));
     raf = requestAnimationFrame(tick);
   }
 
@@ -309,7 +434,7 @@
     fading = false;
     startedAt = performance.now();
     setCanvasOpacity(1);
-    paint(0);
+    paintHold();
     raf = requestAnimationFrame(tick);
   }
 
@@ -349,7 +474,7 @@
       hidePhotoCanvas();
       if (!sample()) return;
       var token = gen;
-      paint(0);
+      paintHold();
       whenVisible(function () {
         if (token !== gen) return;
         beginHold();
@@ -390,7 +515,7 @@
     if (prefersReduced()) return;
     if (playing && !fading) {
       sample();
-      paint(progress);
+      paintCurrent();
       return;
     }
     if (figure.classList.contains("is-resolved") || fading) {
