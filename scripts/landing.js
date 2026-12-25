@@ -17,9 +17,9 @@
   var uiTimer = 0;
   var settleTimer = 0;
   var settleFrame = 0;
-  var HOLD_MS = 400;
-  var SETTLE_MS = 820;
-  var UI_DELAY_MS = 160;
+  var HOLD_MS = 520;
+  var SETTLE_MS = 1050;
+  var UI_DELAY_MS = 220;
 
   var reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
   var desktop = window.matchMedia("(min-width: 800px)");
