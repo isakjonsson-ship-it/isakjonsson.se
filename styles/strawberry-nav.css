@@ -127,10 +127,32 @@
   letter-spacing: -0.016em;
 }
 
+.snav-bar-after .snav-brand {
+  color: #121110;
+}
+
 .snav-bar-after .snav-links {
   flex: 1 1 auto;
   justify-content: center;
-  gap: 11px;
+  gap: 26px;
+  color: #121110;
+  font-weight: 400;
+  letter-spacing: normal;
+}
+
+.snav-bar-after .snav-end {
+  color: #121110;
+  font-weight: 700;
+  letter-spacing: normal;
+  gap: 8px;
+}
+
+.snav-bar-after .snav-signin {
+  background: #ffd7d7;
+  color: #5a0032;
+  font-weight: 700;
+  letter-spacing: normal;
+  border-radius: 10px;
 }
 
 .snav-end {
@@ -237,6 +259,8 @@
   .snav-signin { font-size: 12px; }
 
   .snav-links { gap: 16px; }
+
+  .snav-bar-after .snav-links { gap: 28px; }
 
   .snav-signin { min-height: 30px; padding: 0 12px; }
 
