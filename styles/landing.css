@@ -125,7 +125,8 @@ dialog:focus:not(:focus-visible) {
   flex: 1 1 auto;
   min-height: 0;
   overflow: hidden;
-  border-radius: 12px;
+  border-radius: 17px;
+  corner-shape: squircle;
   background: var(--stage);
   color: var(--ink);
 }
@@ -168,7 +169,8 @@ html.buttons-ready .dock { visibility: visible; }
   margin: 0;
   padding: 0;
   border: 0;
-  border-radius: 12px;
+  border-radius: 17px;
+  corner-shape: squircle;
   background: var(--ink);
   color: var(--paper);
   cursor: pointer;
@@ -194,6 +196,7 @@ html.buttons-ready .dock button {
     transform var(--enter-ms) var(--spring),
     clip-path var(--enter-ms) var(--spring),
     border-radius 160ms ease-in-out,
+    corner-shape 160ms ease-in-out,
     background-color 160ms ease-in-out;
 }
 
@@ -211,6 +214,7 @@ html.buttons-ready .dock button:last-child { transition-delay: 0ms; }
 .dock button:active,
 .dock button[aria-expanded="true"] {
   border-radius: calc(var(--button-height) / 2);
+  corner-shape: round;
   background: #e4d8c4;
   background: color-mix(in srgb, var(--bg) 10%, var(--ink));
   transition-delay: 0ms;
@@ -224,6 +228,7 @@ html.buttons-ready .dock button:last-child { transition-delay: 0ms; }
 @media (hover: hover) and (pointer: fine) {
   .dock button:hover {
     border-radius: calc(var(--button-height) / 2);
+    corner-shape: round;
     background: #e4d8c4;
     background: color-mix(in srgb, var(--bg) 10%, var(--ink));
     transition-delay: 0ms;
@@ -389,15 +394,15 @@ dialog.overlay.is-open .modal {
   display: grid;
   place-items: center;
   flex: none;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   margin: 0;
   padding: 0;
-  border: 1px solid rgba(245, 236, 219, 0.55);
-  border: 1px solid rgb(from var(--ink) r g b / 0.55);
-  border-radius: 50%;
+  border: 0;
+  border-radius: 0;
   background: transparent;
   color: inherit;
+  opacity: 0.72;
   cursor: pointer;
   appearance: none;
   -webkit-appearance: none;
@@ -405,14 +410,14 @@ dialog.overlay.is-open .modal {
 
 .modal-close svg {
   display: block;
-  width: 13px;
-  height: 13px;
+  width: 22px;
+  height: 22px;
 }
 
 .modal-close path {
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.15;
+  stroke-width: 1.05;
   stroke-linecap: square;
   stroke-linejoin: miter;
 }
@@ -425,16 +430,12 @@ dialog.overlay.is-open .modal {
 }
 
 .modal-close:active {
-  background: rgba(245, 236, 219, 0.1);
-  background: rgb(from var(--ink) r g b / 0.1);
+  opacity: 1;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .modal-close:hover {
-    background: rgba(245, 236, 219, 0.08);
-    background: rgb(from var(--ink) r g b / 0.08);
-    border-color: rgba(245, 236, 219, 0.85);
-    border-color: rgb(from var(--ink) r g b / 0.85);
+    opacity: 1;
   }
 }
 
@@ -451,7 +452,8 @@ dialog.overlay.is-open .modal {
 .modal-body::-webkit-scrollbar { width: 8px; }
 
 .modal-body::-webkit-scrollbar-thumb {
-  border-radius: 8px;
+  border-radius: 12px;
+  corner-shape: squircle;
   background: rgba(245, 236, 219, 0.32);
 }
 
@@ -471,7 +473,8 @@ dialog.overlay.is-open .modal {
   display: block;
   color: inherit;
   text-decoration: none;
-  border-radius: 10px;
+  border-radius: 14px;
+  corner-shape: squircle;
 }
 
 .case-link:focus-visible {
@@ -529,7 +532,8 @@ dialog.overlay.is-open .modal {
 .case-thumb {
   position: relative;
   aspect-ratio: 3 / 2;
-  border-radius: 10px;
+  border-radius: 14px;
+  corner-shape: squircle;
   background: #43382f;
   background: color-mix(in srgb, var(--ink) 12%, var(--frame));
   overflow: hidden;
@@ -631,7 +635,8 @@ html.is-unlocked .case-lock { display: none; }
   height: 128px;
   margin: 0;
   overflow: hidden;
-  border-radius: 10px;
+  border-radius: 14px;
+  corner-shape: squircle;
   background: var(--stage);
   isolation: isolate;
 }
@@ -696,7 +701,8 @@ html.is-unlocked .case-lock { display: none; }
 .about-copy a:focus-visible {
   outline: 1px solid var(--ink);
   outline-offset: 3px;
-  border-radius: 4px;
+  border-radius: 6px;
+  corner-shape: squircle;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -752,7 +758,8 @@ html.is-unlocked .case-lock { display: none; }
     max-height: var(--sheet-max);
     border-top: 1px solid rgba(245, 236, 219, 0.12);
     border-top: 1px solid rgb(from var(--ink) r g b / 0.12);
-    border-radius: 20px 20px 0 0;
+    border-radius: 28px 28px 0 0;
+    corner-shape: squircle;
     padding:
       0
       calc(var(--gutter) + env(safe-area-inset-right, 0px))
@@ -802,18 +809,14 @@ html.is-unlocked .case-lock { display: none; }
 
 @media (min-width: 800px) {
   .modal {
-    border-radius: 14px;
+    border-radius: 22px;
+    corner-shape: squircle;
     padding: 26px 32px 32px;
   }
 
   .modal-head { margin-bottom: 26px; }
 
   .modal-head h2 { font-size: 22px; }
-
-  .modal-close {
-    width: 36px;
-    height: 36px;
-  }
 
   .cases {
     grid-template-columns: repeat(2, minmax(0, 1fr));

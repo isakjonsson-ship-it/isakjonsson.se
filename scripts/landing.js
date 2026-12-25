@@ -40,6 +40,8 @@
   var desktop = window.matchMedia("(min-width: 800px)");
   /* A little past the close duration, in case transitionend never fires. */
   var pending = null;
+  /* Pointer and touch should not leave a visible ring on the trigger. */
+  var keyboardFocus = false;
 
   function closeFallbackMs() {
     return desktop.matches ? 230 : 320;
@@ -119,7 +121,7 @@
         left: 0,
         width: window.innerWidth,
         height: 0,
-        radius: "20px 20px 0 0",
+        radius: "28px 28px 0 0",
         sheet: true
       };
     }
@@ -137,7 +139,7 @@
       left: safe.left + Math.round((innerW - width) / 2),
       width: width,
       height: height,
-      radius: "14px"
+      radius: "22px"
     };
     if (!modal || !modal.shell || !modal.dialog || modal.dialog.id !== "work") return rect;
     /* Same width as About. Height drops to the case grid. */
@@ -178,6 +180,18 @@
 
   function focusDialog(dialog) {
     if (dialog && dialog.focus) dialog.focus({ preventScroll: true });
+  }
+
+  function restoreTriggerFocus(button) {
+    if (!button || typeof button.focus !== "function") return;
+    if (keyboardFocus) {
+      button.focus({ preventScroll: true });
+      return;
+    }
+    button.focus({ preventScroll: true, focusVisible: false });
+    if (button.matches && button.matches(":focus-visible") && typeof button.blur === "function") {
+      button.blur();
+    }
   }
 
   function anyOpen() {
@@ -342,7 +356,12 @@
       modal.dialog.classList.remove("is-open");
       if (!anyOpen() && !pending) {
         writeHash("");
-        modal.button.focus({ preventScroll: true });
+        /* Dialog close restores the previous focus after this event.
+           Run after that so a pointer close cannot keep a visible ring. */
+        restoreTriggerFocus(modal.button);
+        requestAnimationFrame(function () {
+          restoreTriggerFocus(modal.button);
+        });
       }
     });
 
@@ -557,7 +576,16 @@
   window.addEventListener("wheel", blockPageScroll, { passive: false });
   window.addEventListener("touchmove", blockPageScroll, { passive: false });
 
+  window.addEventListener("pointerdown", function () {
+    keyboardFocus = false;
+  }, true);
+
+  window.addEventListener("touchstart", function () {
+    keyboardFocus = false;
+  }, true);
+
   window.addEventListener("keydown", function (event) {
+    keyboardFocus = true;
     if (event.target.closest && event.target.closest("dialog")) return;
     var key = event.key;
     if (key === "ArrowDown" || key === "ArrowUp" || key === "PageDown" || key === "PageUp" || key === " " || key === "Spacebar") {
