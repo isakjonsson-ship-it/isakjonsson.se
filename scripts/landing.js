@@ -19,11 +19,16 @@
   var settleFrame = 0;
   var buttonFrame = 0;
   var HOLD_MS = 520;
+  var DESKTOP_HOLD_MS = 1000;
   var SETTLE_MS = 1050;
   var UI_DELAY_MS = 220;
   var BUTTON_GAP = 16;
   var BUTTON_MS = 720;
   var STAGGER_MS = 85;
+  var INTRO_FALLBACK_MS = 3000;
+  /* Desktop holds the fullscreen manta for a second. The fallback has to
+     outlast that hold and the settle that follows. */
+  var DESKTOP_INTRO_FALLBACK_MS = 4500;
 
   var reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
   var desktop = window.matchMedia("(min-width: 800px)");
@@ -156,12 +161,13 @@
 
   function armIntro() {
     if (introArmed || introSettled) return;
-    introArmed = true;
     if (skipIntro()) {
+      introArmed = true;
       finishIntro();
       return;
     }
-    holdTimer = window.setTimeout(startSettle, HOLD_MS);
+    introArmed = true;
+    holdTimer = window.setTimeout(startSettle, desktop.matches ? DESKTOP_HOLD_MS : HOLD_MS);
   }
 
   window.addEventListener("resize", function () {
@@ -178,7 +184,7 @@
   window.addEventListener("bayer-manta-frame", armIntro);
   window.setTimeout(function () {
     if (!introSettled) finishIntro();
-  }, 3000);
+  }, desktop.matches ? DESKTOP_INTRO_FALLBACK_MS : INTRO_FALLBACK_MS);
 
   var mounted = null;
   if (canvas && stage && typeof window.mountBayerManta === "function") {
@@ -272,6 +278,28 @@
     return Math.ceil(height) + 2;
   }
 
+  function aboutHeight(shell, width) {
+    var head = shell.querySelector(".modal-head");
+    var copy = shell.querySelector(".about-copy");
+    if (!head || !copy) return 0;
+    var prevWidth = shell.style.width;
+    var prevHeight = shell.style.height;
+    shell.style.width = width + "px";
+    shell.style.height = "2400px";
+    var shellCss = getComputedStyle(shell);
+    var headCss = getComputedStyle(head);
+    var height = (parseFloat(shellCss.borderTopWidth) || 0)
+      + (parseFloat(shellCss.borderBottomWidth) || 0)
+      + (parseFloat(shellCss.paddingTop) || 0)
+      + (parseFloat(shellCss.paddingBottom) || 0)
+      + head.getBoundingClientRect().height
+      + (parseFloat(headCss.marginBottom) || 0)
+      + copy.getBoundingClientRect().height;
+    shell.style.width = prevWidth;
+    shell.style.height = prevHeight;
+    return Math.ceil(height) + 2;
+  }
+
   function targetRect(modal) {
     if (!desktop.matches) {
       return {
@@ -299,12 +327,27 @@
       height: height,
       radius: "22px"
     };
+    if (modal && modal.shell && modal.dialog && modal.dialog.id === "about") {
+      var aboutWidth = Math.round(width);
+      var aboutFitted = aboutHeight(modal.shell, aboutWidth);
+      if (aboutFitted < 240) return rect;
+      var aboutInset = Math.max(28, Math.round(innerH * 0.035));
+      var aboutMax = Math.max(280, innerH - aboutInset * 2);
+      var aboutH = Math.min(Math.max(aboutFitted, height), aboutMax);
+      rect.width = aboutWidth;
+      rect.height = aboutH;
+      rect.left = safe.left + Math.round((innerW - aboutWidth) / 2);
+      rect.top = safe.top + Math.round((innerH - aboutH) / 2);
+      return rect;
+    }
     if (!modal || !modal.shell || !modal.dialog || modal.dialog.id !== "work") return rect;
-    /* Same width as About. Height drops to the case grid. */
+    /* Same width as About. Height drops to the case grid, and the
+       vertical inset stays tight enough that a two-row grid can fit. */
     var workWidth = Math.round(width);
     var fitted = workHeight(modal.shell, workWidth);
     if (fitted < 240) return rect;
-    var maxH = Math.max(280, innerH - gutterY * 2);
+    var workInset = Math.max(28, Math.round(innerH * 0.035));
+    var maxH = Math.max(280, innerH - workInset * 2);
     var nextH = Math.min(fitted, maxH);
     rect.width = workWidth;
     rect.height = nextH;
@@ -475,7 +518,7 @@
     };
     requestAnimationFrame(function () { requestAnimationFrame(reveal); });
     modal.timer = window.setTimeout(reveal, 64);
-    if (document.fonts && document.fonts.ready && modal.dialog.id === "work") {
+    if (document.fonts && document.fonts.ready && (modal.dialog.id === "work" || modal.dialog.id === "about")) {
       document.fonts.ready.then(function () {
         if (modal.phase !== "open" && modal.phase !== "opening") return;
         place(modal.shell, targetRect(modal));
