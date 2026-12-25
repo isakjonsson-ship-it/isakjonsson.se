@@ -839,7 +839,7 @@ html.is-unlocked .case-lock { display: none; }
     max-height: var(--sheet-max);
     border-top: 1px solid rgba(245, 236, 219, 0.12);
     border-top: 1px solid rgb(from var(--ink) r g b / 0.12);
-    border-radius: 28px 28px 0 0;
+    border-radius: 40px 40px 0 0;
     corner-shape: squircle;
     padding:
       0
