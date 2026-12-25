@@ -279,7 +279,7 @@
         left: 0,
         width: window.innerWidth,
         height: 0,
-        radius: "28px 28px 0 0",
+        radius: "40px 40px 0 0",
         sheet: true
       };
     }
