@@ -394,15 +394,15 @@ dialog.overlay.is-open .modal {
   display: grid;
   place-items: center;
   flex: none;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   margin: 0;
   padding: 0;
-  border: 1px solid rgba(245, 236, 219, 0.55);
-  border: 1px solid rgb(from var(--ink) r g b / 0.55);
-  border-radius: 50%;
+  border: 0;
+  border-radius: 0;
   background: transparent;
   color: inherit;
+  opacity: 0.72;
   cursor: pointer;
   appearance: none;
   -webkit-appearance: none;
@@ -430,16 +430,12 @@ dialog.overlay.is-open .modal {
 }
 
 .modal-close:active {
-  background: rgba(245, 236, 219, 0.1);
-  background: rgb(from var(--ink) r g b / 0.1);
+  opacity: 1;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .modal-close:hover {
-    background: rgba(245, 236, 219, 0.08);
-    background: rgb(from var(--ink) r g b / 0.08);
-    border-color: rgba(245, 236, 219, 0.85);
-    border-color: rgb(from var(--ink) r g b / 0.85);
+    opacity: 1;
   }
 }
 
@@ -821,11 +817,6 @@ html.is-unlocked .case-lock { display: none; }
   .modal-head { margin-bottom: 26px; }
 
   .modal-head h2 { font-size: 22px; }
-
-  .modal-close {
-    width: 36px;
-    height: 36px;
-  }
 
   .cases {
     grid-template-columns: repeat(2, minmax(0, 1fr));
