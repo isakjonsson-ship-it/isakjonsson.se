@@ -319,6 +319,14 @@ a:focus:not(:focus-visible) { outline: none; }
   background: var(--frame);
 }
 
+/* Wide session screenshots keep their native frame so the full
+   listings table and video overlay stay visible. */
+.case-figure img[src="/assets/vend-research-practice-1.webp"] {
+  aspect-ratio: 2000 / 677;
+  object-fit: contain;
+  background: var(--bg);
+}
+
 /* The check-in flow diagram is slightly taller than 16/10. Keep the
    full drawing visible instead of cropping the start and end labels. */
 .case-figure img[src="/assets/strawberry-flow.webp"] {
