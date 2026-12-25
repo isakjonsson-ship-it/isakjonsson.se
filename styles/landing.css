@@ -22,7 +22,9 @@
   --modal-lift: 4px;
   --sheet-open-ms: 280ms;
   --sheet-close-ms: 220ms;
-  --sheet-max: 86dvh;
+  --sheet-rest: 86dvh;
+  --sheet-expand: 97dvh;
+  --sheet-max: 97dvh;
 }
 
 * { box-sizing: border-box; }
@@ -711,7 +713,10 @@ html.is-unlocked .case-lock { display: none; }
       calc(var(--gutter) + env(safe-area-inset-right, 0px))
       calc(22px + env(safe-area-inset-bottom, 0px))
       calc(var(--gutter) + env(safe-area-inset-left, 0px));
-    transition: transform var(--sheet-close-ms) var(--modal-ease);
+    transition:
+      transform var(--sheet-close-ms) var(--modal-ease),
+      height var(--sheet-open-ms) var(--modal-ease),
+      max-height var(--sheet-open-ms) var(--modal-ease);
   }
 
   dialog.overlay.is-open .modal {

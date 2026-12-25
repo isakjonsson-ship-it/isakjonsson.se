@@ -55,7 +55,8 @@
         phase: "closed",
         gen: 0,
         timer: 0,
-        fallback: 0
+        fallback: 0,
+        expanded: false
       };
     }
   );
@@ -162,10 +163,11 @@
     el.style.width = box.width + "px";
     el.style.borderRadius = box.radius;
     if (rect.sheet) {
+      var expanded = el.classList.contains("is-expanded");
       el.style.top = "auto";
       el.style.bottom = "0";
-      el.style.height = "86dvh";
-      el.style.maxHeight = "86dvh";
+      el.style.height = expanded ? "97dvh" : "86dvh";
+      el.style.maxHeight = expanded ? "97dvh" : "86dvh";
       return;
     }
     el.style.top = box.top + "px";
@@ -228,7 +230,9 @@
     modal.dialog.classList.remove("is-open");
     if (modal.shell) {
       modal.shell.classList.remove("is-dragging");
+      modal.shell.classList.remove("is-expanded");
       modal.shell.style.transform = "";
+      modal.expanded = false;
     }
     var next = pending;
     pending = null;
@@ -273,7 +277,9 @@
     modal.button.setAttribute("aria-expanded", "true");
     modal.dialog.classList.remove("is-open");
     modal.shell.classList.remove("is-dragging");
+    modal.shell.classList.remove("is-expanded");
     modal.shell.style.transform = "";
+    modal.expanded = false;
     var body = modal.shell.querySelector(".modal-body");
     if (body) body.scrollTop = 0;
     /* Show before measuring. A closed dialog is display:none, so Work
@@ -361,17 +367,35 @@
     });
   });
 
+  function viewportHeight() {
+    if (window.visualViewport && window.visualViewport.height) return window.visualViewport.height;
+    return window.innerHeight;
+  }
+
+  function setSheetExpanded(modal, expanded) {
+    modal.expanded = !!expanded;
+    if (!modal.shell) return;
+    modal.shell.classList.toggle("is-expanded", modal.expanded);
+    if (desktop.matches) return;
+    var height = modal.expanded ? "97dvh" : "86dvh";
+    modal.shell.style.height = height;
+    modal.shell.style.maxHeight = height;
+  }
+
   function bindSheetDrag(modal) {
     var shell = modal.shell;
     var body = shell.querySelector(".modal-body");
     var tracking = false;
     var dragging = false;
+    var expanding = false;
     var fromBody = false;
     var startY = 0;
     var startX = 0;
     var lastY = 0;
     var lastT = 0;
     var velocity = 0;
+    var restPx = 0;
+    var expandPx = 0;
 
     function touchPoint(event) {
       if (event.touches && event.touches[0]) return event.touches[0];
@@ -382,10 +406,12 @@
     function resetDrag() {
       tracking = false;
       dragging = false;
+      expanding = false;
       fromBody = false;
       velocity = 0;
       shell.classList.remove("is-dragging");
       shell.style.transform = "";
+      setSheetExpanded(modal, modal.expanded);
     }
 
     function onStart(event) {
@@ -402,10 +428,13 @@
       var point = touchPoint(event);
       tracking = true;
       dragging = false;
+      expanding = false;
       startY = lastY = point.clientY;
       startX = point.clientX;
       lastT = event.timeStamp;
       velocity = 0;
+      restPx = Math.round(viewportHeight() * 0.86);
+      expandPx = Math.round(viewportHeight() * 0.97);
     }
 
     function onMove(event) {
@@ -418,18 +447,32 @@
       lastY = point.clientY;
       lastT = event.timeStamp;
 
-      if (!dragging) {
+      if (!dragging && !expanding) {
         if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) {
           tracking = false;
           return;
         }
-        if (fromBody && (dy <= 0 || (body && body.scrollTop > 0))) {
-          tracking = false;
-          return;
+        if (!fromBody && dy <= -10 && !modal.expanded) {
+          expanding = true;
+          shell.classList.add("is-dragging");
+        } else {
+          if (fromBody && (dy <= 0 || (body && body.scrollTop > 0))) {
+            tracking = false;
+            if (dy < 0) setSheetExpanded(modal, true);
+            return;
+          }
+          if (dy < 10) return;
+          dragging = true;
+          shell.classList.add("is-dragging");
         }
-        if (dy < 10) return;
-        dragging = true;
-        shell.classList.add("is-dragging");
+      }
+
+      if (expanding) {
+        if (event.cancelable) event.preventDefault();
+        var next = Math.max(restPx, Math.min(expandPx, restPx - dy));
+        shell.style.height = next + "px";
+        shell.style.maxHeight = next + "px";
+        return;
       }
 
       if (event.cancelable) event.preventDefault();
@@ -439,17 +482,47 @@
     function onEnd(event) {
       if (!tracking) return;
       var dragged = dragging;
+      var grew = expanding;
       var point = touchPoint(event);
       var dy = point.clientY - startY;
       var flick = velocity;
       tracking = false;
       dragging = false;
+      expanding = false;
       fromBody = false;
+      if (grew) {
+        shell.classList.remove("is-dragging");
+        var lifted = restPx - dy;
+        if (lifted > restPx + (expandPx - restPx) * 0.35 || flick < -0.45) {
+          setSheetExpanded(modal, true);
+        } else {
+          setSheetExpanded(modal, false);
+        }
+        return;
+      }
       if (!dragged) {
         resetDrag();
         return;
       }
-      var limit = Math.min(128, Math.round(shell.getBoundingClientRect().height * 0.2));
+      var height = shell.getBoundingClientRect().height;
+      if (modal.expanded) {
+        var dismissLimit = Math.min(150, Math.round(height * 0.22));
+        var collapseLimit = Math.min(56, Math.round(height * 0.08));
+        if (dy > dismissLimit || flick > 0.75) {
+          shell.classList.remove("is-dragging");
+          closeModal(modal);
+          requestAnimationFrame(function () {
+            if (modal.phase === "closing") shell.style.transform = "";
+          });
+          return;
+        }
+        shell.classList.remove("is-dragging");
+        shell.style.transform = "";
+        if (dy > collapseLimit || flick > 0.35) setSheetExpanded(modal, false);
+        else setSheetExpanded(modal, true);
+        return;
+      }
+      var limit = Math.min(128, Math.round(height * 0.2));
       if (dy > limit || flick > 0.55) {
         shell.classList.remove("is-dragging");
         closeModal(modal);
@@ -461,6 +534,13 @@
         return;
       }
       resetDrag();
+    }
+
+    if (body) {
+      body.addEventListener("scroll", function () {
+        if (desktop.matches || modal.phase !== "open") return;
+        if (body.scrollTop > 0) setSheetExpanded(modal, true);
+      }, { passive: true });
     }
 
     shell.addEventListener("touchstart", onStart, { passive: true });
