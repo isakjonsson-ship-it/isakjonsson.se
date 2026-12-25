@@ -792,7 +792,74 @@ html.is-unlocked .case-lock { display: none; }
   }
 }
 
+.about-experience {
+  margin: 28px 0 0;
+  max-width: 36em;
+}
+
+.about-experience h3 {
+  margin: 0 0 10px;
+  color: rgba(245, 236, 219, 0.52);
+  color: rgb(from var(--ink) r g b / 0.52);
+  font-weight: 560;
+  font-size: 13px;
+  line-height: 1.2;
+  letter-spacing: 0.02em;
+}
+
+.about-timeline {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid rgba(245, 236, 219, 0.1);
+  border-top: 1px solid rgb(from var(--ink) r g b / 0.1);
+}
+
+.about-timeline li {
+  display: grid;
+  grid-template-columns: 4ch minmax(0, 1fr);
+  column-gap: 14px;
+  row-gap: 2px;
+  align-items: baseline;
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(245, 236, 219, 0.1);
+  border-bottom: 1px solid rgb(from var(--ink) r g b / 0.1);
+}
+
+.about-year {
+  grid-row: 1 / span 2;
+  color: rgba(245, 236, 219, 0.48);
+  color: rgb(from var(--ink) r g b / 0.48);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  font-weight: 500;
+  font-size: 14px;
+  line-height: 1.35;
+  letter-spacing: 0.01em;
+}
+
+.about-org {
+  color: var(--ink);
+  font-weight: 520;
+  font-size: 15px;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+}
+
+.about-role {
+  color: rgba(245, 236, 219, 0.62);
+  color: rgb(from var(--ink) r g b / 0.62);
+  font-weight: 400;
+  font-size: 14px;
+  line-height: 1.35;
+  letter-spacing: -0.006em;
+}
+
 .about-copy .about-contact {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 20px;
   margin-top: 16px;
   color: var(--ink);
 }
@@ -944,6 +1011,27 @@ html.is-unlocked .case-lock { display: none; }
     max-width: 24em;
     font-size: 30px;
     padding-top: 2px;
+  }
+
+  .about-experience { margin-top: 32px; }
+
+  .about-timeline li {
+    grid-template-columns: 4ch minmax(7.5rem, 0.85fr) minmax(0, 1.25fr);
+    column-gap: 18px;
+    row-gap: 0;
+    padding: 11px 0;
+  }
+
+  .about-year {
+    grid-row: auto;
+    font-size: 14px;
+  }
+
+  .about-org { font-size: 15px; }
+
+  .about-role {
+    justify-self: start;
+    font-size: 15px;
   }
 }
 
