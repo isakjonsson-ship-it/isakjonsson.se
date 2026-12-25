@@ -124,7 +124,7 @@ dialog:focus:not(:focus-visible) {
 
 .identity p {
   margin: 8px 0 0;
-  max-width: 22em;
+  max-width: 15.5em;
   color: rgba(245, 236, 219, 0.62);
   font-weight: 400;
   font-size: 16px;
