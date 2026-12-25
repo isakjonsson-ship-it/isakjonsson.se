@@ -96,6 +96,7 @@ a:focus:not(:focus-visible) { outline: none; }
   outline: 1px solid var(--ink);
   outline-offset: 3px;
   border-radius: 4px;
+  corner-shape: squircle;
 }
 
 @media (hover: hover) and (pointer: fine) {

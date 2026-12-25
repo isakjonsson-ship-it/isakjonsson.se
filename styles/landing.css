@@ -126,6 +126,7 @@ dialog:focus:not(:focus-visible) {
   min-height: 0;
   overflow: hidden;
   border-radius: 12px;
+  corner-shape: squircle;
   background: var(--stage);
   color: var(--ink);
 }
@@ -169,6 +170,7 @@ html.buttons-ready .dock { visibility: visible; }
   padding: 0;
   border: 0;
   border-radius: 12px;
+  corner-shape: squircle;
   background: var(--ink);
   color: var(--paper);
   cursor: pointer;
@@ -194,6 +196,7 @@ html.buttons-ready .dock button {
     transform var(--enter-ms) var(--spring),
     clip-path var(--enter-ms) var(--spring),
     border-radius 160ms ease-in-out,
+    corner-shape 160ms ease-in-out,
     background-color 160ms ease-in-out;
 }
 
@@ -211,6 +214,7 @@ html.buttons-ready .dock button:last-child { transition-delay: 0ms; }
 .dock button:active,
 .dock button[aria-expanded="true"] {
   border-radius: calc(var(--button-height) / 2);
+  corner-shape: round;
   background: #e4d8c4;
   background: color-mix(in srgb, var(--bg) 10%, var(--ink));
   transition-delay: 0ms;
@@ -224,6 +228,7 @@ html.buttons-ready .dock button:last-child { transition-delay: 0ms; }
 @media (hover: hover) and (pointer: fine) {
   .dock button:hover {
     border-radius: calc(var(--button-height) / 2);
+    corner-shape: round;
     background: #e4d8c4;
     background: color-mix(in srgb, var(--bg) 10%, var(--ink));
     transition-delay: 0ms;
@@ -452,6 +457,7 @@ dialog.overlay.is-open .modal {
 
 .modal-body::-webkit-scrollbar-thumb {
   border-radius: 8px;
+  corner-shape: squircle;
   background: rgba(245, 236, 219, 0.32);
 }
 
@@ -472,6 +478,7 @@ dialog.overlay.is-open .modal {
   color: inherit;
   text-decoration: none;
   border-radius: 10px;
+  corner-shape: squircle;
 }
 
 .case-link:focus-visible {
@@ -530,6 +537,7 @@ dialog.overlay.is-open .modal {
   position: relative;
   aspect-ratio: 3 / 2;
   border-radius: 10px;
+  corner-shape: squircle;
   background: #43382f;
   background: color-mix(in srgb, var(--ink) 12%, var(--frame));
   overflow: hidden;
@@ -632,6 +640,7 @@ html.is-unlocked .case-lock { display: none; }
   margin: 0;
   overflow: hidden;
   border-radius: 10px;
+  corner-shape: squircle;
   background: var(--stage);
   isolation: isolate;
 }
@@ -697,6 +706,7 @@ html.is-unlocked .case-lock { display: none; }
   outline: 1px solid var(--ink);
   outline-offset: 3px;
   border-radius: 4px;
+  corner-shape: squircle;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -753,6 +763,7 @@ html.is-unlocked .case-lock { display: none; }
     border-top: 1px solid rgba(245, 236, 219, 0.12);
     border-top: 1px solid rgb(from var(--ink) r g b / 0.12);
     border-radius: 20px 20px 0 0;
+    corner-shape: squircle;
     padding:
       0
       calc(var(--gutter) + env(safe-area-inset-right, 0px))
@@ -803,6 +814,7 @@ html.is-unlocked .case-lock { display: none; }
 @media (min-width: 800px) {
   .modal {
     border-radius: 14px;
+    corner-shape: squircle;
     padding: 26px 32px 32px;
   }
 

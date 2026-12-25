@@ -82,6 +82,7 @@ input:focus:not(:focus-visible) { outline: none; }
   background: var(--paper);
   border: 1px solid var(--frame);
   border-radius: 14px;
+  corner-shape: squircle;
   padding: 22px;
   margin-bottom: 18px;
 }
@@ -102,6 +103,7 @@ input[type="password"] {
   padding: 12px 14px;
   border: 1px solid var(--frame);
   border-radius: 10px;
+  corner-shape: squircle;
   background: var(--bg);
 }
 
@@ -132,6 +134,7 @@ button[type="submit"],
   padding: 0 16px;
   border: 0;
   border-radius: 10px;
+  corner-shape: squircle;
   background: var(--ink);
   color: var(--paper);
   font-weight: 600;
@@ -143,6 +146,7 @@ button[type="submit"],
   padding: 0 14px;
   border: 1px solid var(--frame);
   border-radius: 10px;
+  corner-shape: squircle;
   background: transparent;
 }
 
@@ -156,6 +160,7 @@ button[type="submit"],
   margin: 8px 0 28px;
   padding: 16px;
   border-radius: 12px;
+  corner-shape: squircle;
   background: var(--frame);
 }
 
@@ -181,6 +186,7 @@ button[type="submit"],
   padding: 16px;
   border: 1px solid var(--frame);
   border-radius: 12px;
+  corner-shape: squircle;
   background: var(--bg);
 }
 
