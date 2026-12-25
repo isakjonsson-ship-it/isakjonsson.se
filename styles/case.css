@@ -131,28 +131,19 @@ a:focus:not(:focus-visible) { outline: none; }
 
 .case-back { color: var(--ink); }
 
-.case-back svg,
-.case-foot a svg {
+.case-back svg {
   display: block;
   width: 14px;
   height: 14px;
   flex: none;
 }
 
-.case-back path,
-.case-foot path {
+.case-back path {
   fill: none;
   stroke: currentColor;
   stroke-width: 1.2;
   stroke-linecap: square;
   stroke-linejoin: miter;
-}
-
-.case-nav-end {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  min-width: 0;
 }
 
 .case-home {
@@ -634,65 +625,175 @@ a:focus:not(:focus-visible) { outline: none; }
   margin-top: 8px;
 }
 
+/* Closing next-case block. The whole card is the link. Copy sits first
+   on small screens; from 800px the Work thumbnail shares a two-column
+   split. The last study loops back to the first. */
 .case-foot {
-  margin-top: 72px;
+  margin-top: 80px;
   padding:
-    28px
+    0
     calc(var(--gutter) + env(safe-area-inset-right, 0px))
-    calc(36px + env(safe-area-inset-bottom, 0px))
+    calc(40px + env(safe-area-inset-bottom, 0px))
     calc(var(--gutter) + env(safe-area-inset-left, 0px));
-  border-top: 1px solid var(--hairline);
 }
 
-.case-foot-nav {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px 24px;
+.case-next {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 22px;
   width: min(var(--wide), 100%);
   margin: 0 auto;
+  padding: 22px 20px 20px;
+  border-radius: 18px;
+  background: var(--paper);
+  color: inherit;
+  text-decoration: none;
 }
 
-.case-foot a {
+.case-next:focus:not(:focus-visible) { outline: none; }
+
+.case-next:focus-visible {
+  outline: 1px solid var(--ink);
+  outline-offset: 4px;
+}
+
+.case-next-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.case-next-label {
+  color: var(--faint);
+  font-weight: 500;
+  font-size: 12px;
+  line-height: 1;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.case-next-title {
+  margin: 14px 0 0;
+  max-width: 22em;
+  color: var(--ink);
+  font-weight: 600;
+  font-size: 22px;
+  line-height: 1.28;
+  letter-spacing: -0.02em;
+  text-wrap: pretty;
+}
+
+.case-next-go {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 22px;
+  color: var(--muted);
+  font-weight: 500;
+  font-size: 14px;
+  line-height: 1;
+  letter-spacing: -0.016em;
+}
+
+.case-next-go svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+  flex: none;
+  transition: transform 180ms ease;
+}
+
+.case-next-go path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.2;
+  stroke-linecap: square;
+  stroke-linejoin: miter;
+}
+
+.case-next-media {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  aspect-ratio: 3 / 2;
+  border-radius: 12px;
+  background: var(--frame);
+}
+
+.case-next-media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border: 0;
+  background: var(--frame);
+}
+
+.case-next-media::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.28);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms ease;
+}
+
+.case-foot-back {
+  width: min(var(--wide), 100%);
+  margin: 28px auto 0;
+}
+
+.case-all {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   min-height: 40px;
   color: var(--muted);
   font-weight: 500;
-  font-size: 15px;
+  font-size: 14px;
   line-height: 1;
   letter-spacing: -0.016em;
   text-decoration: none;
 }
 
-.case-foot a:focus-visible {
+.case-all svg {
+  display: block;
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+
+.case-all path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.2;
+  stroke-linecap: square;
+  stroke-linejoin: miter;
+}
+
+.case-all:focus-visible {
   outline: 1px solid var(--ink);
   outline-offset: 3px;
   border-radius: 4px;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .case-foot a:hover { color: var(--ink); }
+  .case-next:hover .case-next-go { color: var(--ink); }
+
+  .case-next:hover .case-next-go svg {
+    transform: translateX(4px);
+  }
+
+  .case-next:hover .case-next-media::after { opacity: 1; }
+
+  .case-all:hover { color: var(--ink); }
 }
 
-.case-foot-end {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 18px 22px;
-}
-
-.case-all { color: var(--ink); }
-
-/* Slot for the following study. Leave the node out until that case exists.
-   When it ships, drop this in as the last child of .case-foot-end:
-   <a class="case-next" href="/work/<slug>/">Next case</a> */
-.case-foot a.case-next {
-  color: var(--ink);
-  line-height: 1.35;
-  white-space: normal;
+.case-next:active .case-next-media::after,
+.case-next:focus-visible .case-next-media::after {
+  opacity: 1;
 }
 
 @media (min-width: 800px) {
@@ -788,10 +889,29 @@ a:focus:not(:focus-visible) { outline: none; }
   }
 
   .case-foot {
-    margin-top: 96px;
-    padding-top: 32px;
-    padding-bottom: calc(48px + env(safe-area-inset-bottom, 0px));
+    margin-top: 112px;
+    padding-bottom: calc(56px + env(safe-area-inset-bottom, 0px));
   }
+
+  .case-next {
+    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+    align-items: center;
+    gap: 40px 48px;
+    padding: 28px 28px 28px 36px;
+  }
+
+  .case-next-title {
+    margin-top: 16px;
+    font-size: 28px;
+    line-height: 1.26;
+  }
+
+  .case-next-go {
+    margin-top: 28px;
+    font-size: 15px;
+  }
+
+  .case-foot-back { margin-top: 32px; }
 }
 
 @media (max-width: 799px) {
@@ -894,11 +1014,13 @@ a:focus:not(:focus-visible) { outline: none; }
 }
 
 @media (max-width: 420px) {
-  .case-nav-end { gap: 14px; }
-
   .case-home { font-size: 13px; }
 
   .case-nav a { font-size: 13px; }
+
+  .case-next { padding: 20px 16px 16px; }
+
+  .case-next-title { font-size: 20px; }
 }
 
 /* Expand control and full-resolution lightbox for case study images. */
@@ -1048,4 +1170,9 @@ a:focus:not(:focus-visible) { outline: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .case-nav { transition: none; }
+
+  .case-next-go svg,
+  .case-next-media::after { transition: none; }
+
+  .case-next:hover .case-next-go svg { transform: none; }
 }
