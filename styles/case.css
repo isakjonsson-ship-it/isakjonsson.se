@@ -319,6 +319,14 @@ a:focus:not(:focus-visible) { outline: none; }
   background: var(--frame);
 }
 
+/* Wide session screenshots keep their native frame so the full
+   listings table and video overlay stay visible. */
+.case-figure img[src="/assets/vend-research-practice-1.webp"] {
+  aspect-ratio: 2000 / 677;
+  object-fit: contain;
+  background: var(--bg);
+}
+
 .case-ph {
   display: flex;
   flex-direction: column;
