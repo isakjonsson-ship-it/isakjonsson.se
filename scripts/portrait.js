@@ -8,9 +8,9 @@
 
   var FALLBACK_INK = [0xf5, 0xec, 0xdb];
   var FALLBACK_PAPER = [0x22, 0x1a, 0x14];
-  var HOLD_MS = 70;
-  var REVEAL_MS = 2400;
-  var FADE_MS = 180;
+  var HOLD_MS = 40;
+  var REVEAL_MS = 1100;
+  var FADE_MS = 120;
   var START_CELLS = 10;
   var MIP_COUNT = 9;
   var FINE_CELL = 1;
