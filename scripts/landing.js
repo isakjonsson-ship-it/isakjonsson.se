@@ -121,7 +121,7 @@
         left: 0,
         width: window.innerWidth,
         height: 0,
-        radius: "20px 20px 0 0",
+        radius: "28px 28px 0 0",
         sheet: true
       };
     }
@@ -139,7 +139,7 @@
       left: safe.left + Math.round((innerW - width) / 2),
       width: width,
       height: height,
-      radius: "14px"
+      radius: "22px"
     };
     if (!modal || !modal.shell || !modal.dialog || modal.dialog.id !== "work") return rect;
     /* Same width as About. Height drops to the case grid. */

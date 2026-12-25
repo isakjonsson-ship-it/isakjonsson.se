@@ -7,7 +7,7 @@
   overflow: hidden;
   padding: 18px 16px 20px;
   border: 1px solid rgba(0, 0, 0, 0.08);
-  border-radius: 16px;
+  border-radius: 22px;
   corner-shape: squircle;
   background-color: #f2f3f6;
   background-image: radial-gradient(rgba(0, 0, 0, 0.055) 1px, transparent 1px);
@@ -30,7 +30,7 @@
   overflow: hidden;
   width: 100%;
   border: 1px solid #dadce2;
-  border-radius: 14px;
+  border-radius: 20px;
   corner-shape: squircle;
   background: #ffffff;
   box-shadow:
@@ -152,7 +152,7 @@
   justify-content: center;
   min-height: 26px;
   padding: 0 10px;
-  border-radius: 8px;
+  border-radius: 12px;
   corner-shape: squircle;
   background: #f8dce0;
   color: #3f1d24;
@@ -208,7 +208,7 @@
   right: 8%;
   bottom: -14px;
   height: 58px;
-  border-radius: 16px 16px 0 0;
+  border-radius: 22px 22px 0 0;
   corner-shape: squircle;
   background:
     radial-gradient(ellipse 40% 80% at 22% 70%, rgba(176, 112, 78, 0.38), transparent 70%),

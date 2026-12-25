@@ -81,7 +81,7 @@ input:focus:not(:focus-visible) { outline: none; }
 .panel {
   background: var(--paper);
   border: 1px solid var(--frame);
-  border-radius: 14px;
+  border-radius: 20px;
   corner-shape: squircle;
   padding: 22px;
   margin-bottom: 18px;
@@ -102,7 +102,7 @@ input[type="password"] {
   margin: 8px 0 16px;
   padding: 12px 14px;
   border: 1px solid var(--frame);
-  border-radius: 10px;
+  border-radius: 14px;
   corner-shape: squircle;
   background: var(--bg);
 }
@@ -133,7 +133,7 @@ button[type="submit"],
   min-height: 40px;
   padding: 0 16px;
   border: 0;
-  border-radius: 10px;
+  border-radius: 14px;
   corner-shape: squircle;
   background: var(--ink);
   color: var(--paper);
@@ -145,7 +145,7 @@ button[type="submit"],
   min-height: 40px;
   padding: 0 14px;
   border: 1px solid var(--frame);
-  border-radius: 10px;
+  border-radius: 14px;
   corner-shape: squircle;
   background: transparent;
 }
@@ -159,7 +159,7 @@ button[type="submit"],
 .created {
   margin: 8px 0 28px;
   padding: 16px;
-  border-radius: 12px;
+  border-radius: 17px;
   corner-shape: squircle;
   background: var(--frame);
 }
@@ -185,7 +185,7 @@ button[type="submit"],
 .link-card {
   padding: 16px;
   border: 1px solid var(--frame);
-  border-radius: 12px;
+  border-radius: 17px;
   corner-shape: squircle;
   background: var(--bg);
 }

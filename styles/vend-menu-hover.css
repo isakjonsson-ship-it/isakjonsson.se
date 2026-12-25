@@ -53,7 +53,7 @@
   width: min(500px, 100%);
   padding: 8px;
   border: 1px solid var(--menu-border);
-  border-radius: 16px;
+  border-radius: 22px;
   corner-shape: squircle;
   background: var(--menu-bg);
   box-shadow: var(--menu-shadow);
@@ -72,7 +72,7 @@
   margin: 0;
   padding: 0 14px;
   border: 0;
-  border-radius: 12px;
+  border-radius: 17px;
   corner-shape: squircle;
   background: transparent;
   color: inherit;
@@ -209,7 +209,7 @@
     min-height: 64px;
     padding: 0 16px;
     gap: 16px;
-    border-radius: 12px;
+    border-radius: 17px;
     corner-shape: squircle;
   }
 
