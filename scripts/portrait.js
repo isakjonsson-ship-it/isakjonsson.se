@@ -1,15 +1,18 @@
 /* About-modal portrait. The resting photograph sits under a canvas that
    opens as the same 8×8 Bayer matrix as the landing manta: --ink dots
-   on --paper, held long enough to read as that visual language, then
-   resolved through warm multi-tone dither into the real picture. */
+   on --paper. After a brief hold, every pixel continuously lerps from
+   that crisp dither toward the photograph, ordered by its Bayer value. */
 (function () {
   "use strict";
 
   var PAPER = [0x1c, 0x15, 0x10];
   var INK = [0xf5, 0xec, 0xdb];
-  var HOLD_MS = 320;
+  var HOLD_MS = 250;
   var REVEAL_MS = 1100;
+  var FADE_MS = 180;
   var CELL_CSS = 2;
+  var FEATHER_START = 0.45;
+  var FEATHER_WIDTH = 0.55;
 
   var dialog = document.getElementById("about");
   var figure = document.querySelector(".about-portrait");
@@ -26,16 +29,21 @@
   var desktop = window.matchMedia ? window.matchMedia("(min-width: 800px)") : null;
 
   var source = null;
-  var cells = null;
+  var dither = null;
   var photo = null;
+  var bayer = null;
   var cols = 0;
   var rows = 0;
   var cssSize = 0;
   var dpr = 1;
   var raf = 0;
   var startedAt = 0;
+  var fadeStartedAt = 0;
   var playing = false;
+  var fading = false;
+  var progress = 0;
   var gen = 0;
+  var frame = null;
 
   function prefersReduced() {
     return !!(reduced && reduced.matches);
@@ -69,24 +77,13 @@
     return t * t * (3 - 2 * t);
   }
 
-  function smoother(t) {
+  function easeInOut(t) {
     t = clamp01(t);
     return t * t * t * (t * (t * 6 - 15) + 10);
   }
 
-  function mix(a, b, t) {
-    return a + (b - a) * t;
-  }
-
   function lumaOf(r, g, b) {
     return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
-  }
-
-  function warmTone(t, out, i) {
-    t = clamp01(t);
-    out[i] = mix(PAPER[0], INK[0], t);
-    out[i + 1] = mix(PAPER[1], INK[1], t);
-    out[i + 2] = mix(PAPER[2], INK[2], t);
   }
 
   function portraitSize() {
@@ -118,9 +115,16 @@
     img.addEventListener("error", onFail);
   }
 
+  function setCanvasOpacity(value) {
+    canvas.style.opacity = String(value);
+  }
+
   function showPhoto() {
     figure.classList.add("is-resolved");
     playing = false;
+    fading = false;
+    progress = 1;
+    setCanvasOpacity(0);
     if (raf) {
       cancelAnimationFrame(raf);
       raf = 0;
@@ -129,6 +133,7 @@
 
   function hidePhotoCanvas() {
     figure.classList.remove("is-resolved");
+    setCanvasOpacity(1);
   }
 
   function layout() {
@@ -144,37 +149,14 @@
     canvas.style.width = cssSize + "px";
     canvas.style.height = cssSize + "px";
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = "high";
+    ctx.imageSmoothingEnabled = false;
   }
 
   function sample() {
     if (!source) return false;
     layout();
     var px = canvas.width;
-
-    var cellCanvas = sample._cell || (sample._cell = document.createElement("canvas"));
-    cellCanvas.width = cols;
-    cellCanvas.height = rows;
-    var cellCtx = cellCanvas.getContext("2d", { willReadFrequently: true });
-    cellCtx.imageSmoothingEnabled = true;
-    cellCtx.imageSmoothingQuality = "high";
-    cellCtx.drawImage(source, 0, 0, cols, rows);
-    var cellData = cellCtx.getImageData(0, 0, cols, rows).data;
-
-    cells = new Float32Array(cols * rows * 4);
-    for (var i = 0, p = 0; i < cols * rows; i++, p += 4) {
-      var r = cellData[p];
-      var g = cellData[p + 1];
-      var b = cellData[p + 2];
-      var L = lumaOf(r, g, b);
-      /* Lift midtones a touch so the face holds in 1-bit. */
-      L = clamp01((L - 0.5) * 1.12 + 0.52);
-      cells[i * 4] = L;
-      cells[i * 4 + 1] = r;
-      cells[i * 4 + 2] = g;
-      cells[i * 4 + 3] = b;
-    }
+    var count = px * px;
 
     var photoCanvas = sample._photo || (sample._photo = document.createElement("canvas"));
     photoCanvas.width = px;
@@ -183,102 +165,90 @@
     photoCtx.imageSmoothingEnabled = true;
     photoCtx.imageSmoothingQuality = "high";
     photoCtx.drawImage(source, 0, 0, px, px);
-    photo = photoCtx.getImageData(0, 0, px, px);
+    photo = photoCtx.getImageData(0, 0, px, px).data;
+
+    dither = new Uint8ClampedArray(count * 3);
+    bayer = new Float32Array(count);
+
+    var x, y, cx, cy, x0, x1, y0, y1, i, n, r, g, b, L, thr, on, tone;
+    for (cy = 0; cy < rows; cy++) {
+      y0 = Math.round(cy * px / rows);
+      y1 = Math.round((cy + 1) * px / rows);
+      for (cx = 0; cx < cols; cx++) {
+        x0 = Math.round(cx * px / cols);
+        x1 = Math.round((cx + 1) * px / cols);
+        r = 0;
+        g = 0;
+        b = 0;
+        n = 0;
+        for (y = y0; y < y1; y++) {
+          for (x = x0; x < x1; x++) {
+            i = (y * px + x) * 4;
+            r += photo[i];
+            g += photo[i + 1];
+            b += photo[i + 2];
+            n += 1;
+          }
+        }
+        if (!n) n = 1;
+        L = lumaOf(r / n, g / n, b / n);
+        /* Lift midtones a touch so the face holds in 1-bit. */
+        L = clamp01((L - 0.5) * 1.12 + 0.52);
+        thr = b8(cx, cy);
+        on = L > thr;
+        tone = on ? INK : PAPER;
+        for (y = y0; y < y1; y++) {
+          for (x = x0; x < x1; x++) {
+            i = y * px + x;
+            dither[i * 3] = tone[0];
+            dither[i * 3 + 1] = tone[1];
+            dither[i * 3 + 2] = tone[2];
+            bayer[i] = thr;
+          }
+        }
+      }
+    }
     return true;
   }
 
-  function quantize(value, levels, threshold) {
-    if (levels <= 2) return value > threshold ? 1 : 0;
-    var scaled = value * (levels - 1);
-    var lo = Math.floor(scaled);
-    var frac = scaled - lo;
-    var q = frac > threshold ? lo + 1 : lo;
-    if (q > levels - 1) q = levels - 1;
-    return q / (levels - 1);
-  }
-
-  var frame = null;
-  var cellPaint = null;
-
-  function paint(progress) {
-    if (!cells || !photo) return;
+  function paint(p) {
+    if (!dither || !photo || !bayer) return;
     var px = canvas.width;
     if (!frame || frame.width !== px) frame = ctx.createImageData(px, px);
     var dst = frame.data;
-    var src = photo.data;
-    var cellPx = px / cols;
-    var p = clamp01(progress);
-    var count = cols * rows;
-    if (!cellPaint || cellPaint.length !== count * 4) cellPaint = new Float32Array(count * 4);
+    var t = clamp01(p);
+    var i, n, localT, inv, edge0, dr, dg, db;
+    progress = t;
 
-    /* 0.00–0.42: 1-bit paper/ink grows into a warm multi-tone Bayer.
-       0.42–1.00: the same threshold softens and the photograph
-       emerges cell by cell, low Bayer values first. */
-    var toneT = smoothstep(0, 0.42, p);
-    var levels = p <= 0 ? 2 : Math.round(mix(2, 8, toneT));
-    if (levels < 2) levels = 2;
-    var dissolve = smoothstep(0.42, 1, p);
-    var softness = dissolve * 0.55;
-    var finish = smoothstep(0.86, 1, p);
-    var tone = [0, 0, 0];
-    var n, cx, cy, L, thr, q, local, photoAmt;
-
-    for (cy = 0; cy < rows; cy++) {
-      for (cx = 0; cx < cols; cx++) {
-        n = cy * cols + cx;
-        L = cells[n * 4];
-        thr = b8(cx, cy);
-        q = quantize(L, levels, thr);
-        if (softness > 0.001) q = mix(q, L, softness);
-        warmTone(q, tone, 0);
-        local = dissolve <= 0 ? 0 : smoothstep(thr * 0.35, thr * 0.35 + 0.65, dissolve);
-        photoAmt = Math.max(local, finish);
-        cellPaint[n * 4] = tone[0];
-        cellPaint[n * 4 + 1] = tone[1];
-        cellPaint[n * 4 + 2] = tone[2];
-        cellPaint[n * 4 + 3] = photoAmt;
-      }
-    }
-
-    var x, y, i, dr, dg, db, pr, pg, pb, warm;
-    for (y = 0; y < px; y++) {
-      cy = Math.min(rows - 1, Math.floor(y / cellPx));
-      for (x = 0; x < px; x++) {
-        cx = Math.min(cols - 1, Math.floor(x / cellPx));
-        n = (cy * cols + cx) * 4;
-        i = (y * px + x) * 4;
-        photoAmt = cellPaint[n + 3];
-        dr = cellPaint[n];
-        dg = cellPaint[n + 1];
-        db = cellPaint[n + 2];
-        if (photoAmt <= 0.001) {
-          dst[i] = dr;
-          dst[i + 1] = dg;
-          dst[i + 2] = db;
-          dst[i + 3] = 255;
-          continue;
-        }
-        pr = src[i];
-        pg = src[i + 1];
-        pb = src[i + 2];
-        if (photoAmt < 0.999) {
-          warm = (1 - photoAmt) * 0.22;
-          pr = mix(pr, INK[0], warm);
-          pg = mix(pg, INK[1], warm);
-          pb = mix(pb, INK[2], warm);
-        }
-        dst[i] = mix(dr, pr, photoAmt);
-        dst[i + 1] = mix(dg, pg, photoAmt);
-        dst[i + 2] = mix(db, pb, photoAmt);
+    if (t <= 0) {
+      for (n = 0, i = 0; n < px * px; n++, i += 4) {
+        dst[i] = dither[n * 3];
+        dst[i + 1] = dither[n * 3 + 1];
+        dst[i + 2] = dither[n * 3 + 2];
         dst[i + 3] = 255;
       }
+      ctx.putImageData(frame, 0, 0);
+      return;
     }
 
+    for (n = 0, i = 0; n < px * px; n++, i += 4) {
+      edge0 = bayer[n] * FEATHER_START;
+      localT = smoothstep(edge0, edge0 + FEATHER_WIDTH, t);
+      inv = 1 - localT;
+      dr = dither[n * 3];
+      dg = dither[n * 3 + 1];
+      db = dither[n * 3 + 2];
+      dst[i] = dr * inv + photo[i] * localT;
+      dst[i + 1] = dg * inv + photo[i + 1] * localT;
+      dst[i + 2] = db * inv + photo[i + 2] * localT;
+      dst[i + 3] = 255;
+    }
     ctx.putImageData(frame, 0, 0);
   }
 
   function stop() {
     playing = false;
+    fading = false;
     gen += 1;
     if (raf) {
       cancelAnimationFrame(raf);
@@ -297,8 +267,28 @@
     paint(0);
   }
 
+  function fadeTick(now) {
+    if (!fading) return;
+    var t = clamp01((now - fadeStartedAt) / FADE_MS);
+    setCanvasOpacity(1 - easeInOut(t));
+    if (t >= 1) {
+      showPhoto();
+      return;
+    }
+    raf = requestAnimationFrame(fadeTick);
+  }
+
+  function beginFade() {
+    paint(1);
+    fading = true;
+    playing = true;
+    fadeStartedAt = performance.now();
+    setCanvasOpacity(1);
+    raf = requestAnimationFrame(fadeTick);
+  }
+
   function tick(now) {
-    if (!playing) return;
+    if (!playing || fading) return;
     var elapsed = now - startedAt;
     if (elapsed < HOLD_MS) {
       raf = requestAnimationFrame(tick);
@@ -306,18 +296,19 @@
     }
     var t = (elapsed - HOLD_MS) / REVEAL_MS;
     if (t >= 1) {
-      paint(1);
-      showPhoto();
+      beginFade();
       return;
     }
-    paint(smoother(t));
+    paint(easeInOut(t));
     raf = requestAnimationFrame(tick);
   }
 
   function beginHold() {
     if (!dialog.open || prefersReduced()) return;
     playing = true;
+    fading = false;
     startedAt = performance.now();
+    setCanvasOpacity(1);
     paint(0);
     raf = requestAnimationFrame(tick);
   }
@@ -397,11 +388,12 @@
       return;
     }
     if (prefersReduced()) return;
-    if (playing) {
+    if (playing && !fading) {
       sample();
+      paint(progress);
       return;
     }
-    if (figure.classList.contains("is-resolved")) {
+    if (figure.classList.contains("is-resolved") || fading) {
       layout();
       return;
     }

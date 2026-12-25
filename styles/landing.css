@@ -654,10 +654,12 @@ html.is-unlocked .case-lock { display: none; }
   pointer-events: none;
   background: var(--paper);
   image-rendering: auto;
+  opacity: 1;
 }
 
 .about-portrait.is-resolved canvas {
   visibility: hidden;
+  opacity: 0;
 }
 
 .about-lead {
