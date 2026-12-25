@@ -21,6 +21,7 @@
   --intro-ui-delay-ms: 220ms;
   --intro-stagger-ms: 85ms;
   --intro-ui-ms: 720ms;
+  --intro-button-rise: 40px;
   --intro-ease: cubic-bezier(0.16, 1, 0.3, 1);
   --stage-radius: 17px;
   /* Ease-out with no overshoot: fast start, soft settle. */
@@ -242,38 +243,44 @@ html.is-intro .dock { visibility: visible; }
   opacity: 0;
   pointer-events: none;
   transform: translateY(10px);
+  clip-path: inset(100% 0 0 0);
+}
+
+html.is-intro .dock button {
+  transform: translateY(var(--intro-button-rise));
+  clip-path: inset(100% 0 0 0);
 }
 
 html.buttons-ready .dock button {
   opacity: 1;
   pointer-events: auto;
   transform: none;
+  clip-path: inset(0);
   transition:
     opacity var(--enter-ms) var(--spring),
     transform var(--enter-ms) var(--spring),
+    clip-path var(--enter-ms) var(--spring),
     border-radius 160ms ease-in-out,
     corner-shape 160ms ease-in-out,
     background-color 160ms ease-in-out;
 }
 
-html.ui-in .dock button {
-  opacity: 1;
-  pointer-events: auto;
-  transform: none;
+html.is-intro.buttons-ready .dock button {
   transition:
     opacity var(--intro-ui-ms) var(--intro-ease),
     transform var(--intro-ui-ms) var(--intro-ease),
+    clip-path var(--intro-ui-ms) var(--intro-ease),
     border-radius 160ms ease-in-out,
     corner-shape 160ms ease-in-out,
     background-color 160ms ease-in-out;
 }
 
-html.ui-in .dock button:first-child { transition-delay: 0ms; }
-html.ui-in .dock button:last-child { transition-delay: var(--intro-stagger-ms); }
-
 /* Mobile stack is bottom-up: the lower block leads. */
-html.buttons-ready:not(.ui-in) .dock button:first-child { transition-delay: 70ms; }
-html.buttons-ready:not(.ui-in) .dock button:last-child { transition-delay: 0ms; }
+html.buttons-ready .dock button:first-child { transition-delay: 70ms; }
+html.buttons-ready .dock button:last-child { transition-delay: 0ms; }
+
+html.is-intro.buttons-ready .dock button:first-child { transition-delay: var(--intro-stagger-ms); }
+html.is-intro.buttons-ready .dock button:last-child { transition-delay: 0ms; }
 
 .dock button:focus-visible {
   outline: 1px solid var(--ink);
@@ -365,8 +372,11 @@ html.buttons-ready:not(.ui-in) .dock button:last-child { transition-delay: 0ms; 
 
   .stage-slot { order: 0; }
 
-  html.buttons-ready:not(.ui-in) .dock button:first-child { transition-delay: 0ms; }
-  html.buttons-ready:not(.ui-in) .dock button:last-child { transition-delay: 70ms; }
+  html.buttons-ready .dock button:first-child { transition-delay: 0ms; }
+  html.buttons-ready .dock button:last-child { transition-delay: 70ms; }
+
+  html.is-intro.buttons-ready .dock button:first-child { transition-delay: 0ms; }
+  html.is-intro.buttons-ready .dock button:last-child { transition-delay: var(--intro-stagger-ms); }
 }
 
 /* Modal shells use the landing --bg. Thumbs step toward --ink,
@@ -969,16 +979,18 @@ html[data-open-modal] dialog.overlay.is-open::backdrop {
 
   .dock button {
     transform: none;
+    clip-path: none;
   }
 
   html.buttons-ready .dock button,
-  html.ui-in .dock button,
+  html.is-intro.buttons-ready .dock button,
   html.ui-in .identity h1,
   html.ui-in .identity p,
   .identity h1,
   .identity p {
     opacity: 1;
     transform: none;
+    clip-path: none;
     transition: none;
     transition-delay: 0ms;
   }

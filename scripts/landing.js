@@ -17,9 +17,13 @@
   var uiTimer = 0;
   var settleTimer = 0;
   var settleFrame = 0;
+  var buttonFrame = 0;
   var HOLD_MS = 520;
   var SETTLE_MS = 1050;
   var UI_DELAY_MS = 220;
+  var BUTTON_GAP = 16;
+  var BUTTON_MS = 720;
+  var STAGGER_MS = 85;
 
   var reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
   var desktop = window.matchMedia("(min-width: 800px)");
@@ -69,9 +73,35 @@
     stage.classList.remove("is-flying");
   }
 
-  function revealUi() {
+  function revealHeader() {
     document.documentElement.classList.add("ui-in");
+  }
+
+  function dockIsClear() {
+    if (!stage || !dock) return true;
+    var stageBox = stage.getBoundingClientRect();
+    var dockBox = dock.getBoundingClientRect();
+    return stageBox.bottom <= dockBox.top - BUTTON_GAP
+      || stageBox.right <= dockBox.left - BUTTON_GAP
+      || stageBox.left >= dockBox.right + BUTTON_GAP
+      || stageBox.top >= dockBox.bottom + BUTTON_GAP;
+  }
+
+  function revealButtons() {
+    if (buttonFrame) {
+      cancelAnimationFrame(buttonFrame);
+      buttonFrame = 0;
+    }
     showButtons();
+  }
+
+  function watchButtonClear() {
+    if (introSettled || buttonsShown) return;
+    if (dockIsClear()) {
+      revealButtons();
+      return;
+    }
+    buttonFrame = requestAnimationFrame(watchButtonClear);
   }
 
   function finishIntro() {
@@ -83,6 +113,10 @@
     if (settleFrame) {
       cancelAnimationFrame(settleFrame);
       settleFrame = 0;
+    }
+    if (buttonFrame) {
+      cancelAnimationFrame(buttonFrame);
+      buttonFrame = 0;
     }
     clearStagePin();
     document.documentElement.classList.remove("is-intro");
@@ -114,8 +148,10 @@
         height: target.height
       }, "17px");
     });
-    uiTimer = window.setTimeout(revealUi, UI_DELAY_MS);
-    settleTimer = window.setTimeout(finishIntro, SETTLE_MS + 48);
+    uiTimer = window.setTimeout(revealHeader, UI_DELAY_MS);
+    watchButtonClear();
+    /* Keep the intro class until the rising buttons have landed. */
+    settleTimer = window.setTimeout(finishIntro, SETTLE_MS + BUTTON_MS + STAGGER_MS);
   }
 
   function armIntro() {
