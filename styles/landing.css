@@ -124,12 +124,17 @@ dialog:focus:not(:focus-visible) {
 
 .identity p {
   margin: 8px 0 0;
-  max-width: 22em;
+  max-width: 100%;
   color: rgba(245, 236, 219, 0.62);
   font-weight: 400;
   font-size: 16px;
   line-height: 1.35;
   letter-spacing: -0.01em;
+}
+
+/* Below this width the line cannot stay intact, so wrap after the comma. */
+@media (max-width: 397px) {
+  .identity p { max-width: 15.5em; }
 }
 
 .stage-slot {
