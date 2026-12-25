@@ -15,6 +15,14 @@
   /* Dock entrance only. The modals use the shorter tokens below. */
   --enter-ms: 370ms;
   --spring: linear(0.0000, 0.0420, 0.1411, 0.2666, 0.3980, 0.5228, 0.6341, 0.7286, 0.8059, 0.8669, 0.9135, 0.9480, 0.9725, 0.9893, 1.0001, 1.0065, 1.0098, 1.0110, 1.0109, 1.0100, 1.0087, 1.0072, 1.0058, 1.0045, 1.0034, 1.0024, 1.0017, 1.0000);
+  /* Fullscreen intro: hold, then settle the stage while the UI frames it. */
+  --intro-hold-ms: 400ms;
+  --intro-settle-ms: 820ms;
+  --intro-ui-delay-ms: 160ms;
+  --intro-stagger-ms: 68ms;
+  --intro-ui-ms: 580ms;
+  --intro-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --stage-radius: 17px;
   /* Ease-out with no overshoot: fast start, soft settle. */
   --open-ms: 170ms;
   --close-ms: 140ms;
@@ -99,7 +107,11 @@ dialog:focus:not(:focus-visible) {
 
 .aside { display: contents; }
 
-.identity { order: 1; }
+.identity {
+  order: 1;
+  position: relative;
+  z-index: 5;
+}
 
 .identity h1 {
   margin: 0;
@@ -119,17 +131,63 @@ dialog:focus:not(:focus-visible) {
   letter-spacing: -0.01em;
 }
 
-.stage {
+.stage-slot {
   order: 2;
   position: relative;
   flex: 1 1 auto;
+  min-width: 0;
   min-height: 0;
+}
+
+.stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
   overflow: hidden;
-  border-radius: 17px;
+  border-radius: var(--stage-radius);
   corner-shape: squircle;
   background: var(--stage);
   color: var(--ink);
 }
+
+/* First paint: the manta fills the viewport and the copy stays hidden,
+   so the framed card never flashes before the intro. */
+html.is-intro .stage {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 4;
+  width: 100%;
+  height: 100dvh;
+  border-radius: 0;
+}
+
+html.is-intro .identity h1,
+html.is-intro .identity p {
+  opacity: 0;
+  transform: translateY(-8px);
+}
+
+html.is-intro.is-settling .stage {
+  transition:
+    top var(--intro-settle-ms) var(--intro-ease),
+    left var(--intro-settle-ms) var(--intro-ease),
+    width var(--intro-settle-ms) var(--intro-ease),
+    height var(--intro-settle-ms) var(--intro-ease),
+    border-radius var(--intro-settle-ms) var(--intro-ease);
+}
+
+html.ui-in .identity h1,
+html.ui-in .identity p {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity var(--intro-ui-ms) var(--intro-ease),
+    transform var(--intro-ui-ms) var(--intro-ease);
+}
+
+html.ui-in .identity h1 { transition-delay: 0ms; }
+html.ui-in .identity p { transition-delay: var(--intro-stagger-ms); }
 
 canvas {
   position: absolute;
@@ -154,7 +212,7 @@ canvas {
 
 .dock {
   order: 3;
-  z-index: 3;
+  z-index: 5;
   display: flex;
   flex-direction: column;
   gap: 20px;
@@ -162,7 +220,8 @@ canvas {
   touch-action: manipulation;
 }
 
-html.buttons-ready .dock { visibility: visible; }
+html.buttons-ready .dock,
+html.is-intro .dock { visibility: visible; }
 
 .dock button {
   position: relative;
@@ -183,26 +242,38 @@ html.buttons-ready .dock { visibility: visible; }
   opacity: 0;
   pointer-events: none;
   transform: translateY(10px);
-  clip-path: inset(100% 0 0 0);
 }
 
 html.buttons-ready .dock button {
   opacity: 1;
   pointer-events: auto;
   transform: none;
-  clip-path: inset(0);
   transition:
     opacity var(--enter-ms) var(--spring),
     transform var(--enter-ms) var(--spring),
-    clip-path var(--enter-ms) var(--spring),
     border-radius 160ms ease-in-out,
     corner-shape 160ms ease-in-out,
     background-color 160ms ease-in-out;
 }
 
+html.ui-in .dock button {
+  opacity: 1;
+  pointer-events: auto;
+  transform: none;
+  transition:
+    opacity var(--intro-ui-ms) var(--intro-ease),
+    transform var(--intro-ui-ms) var(--intro-ease),
+    border-radius 160ms ease-in-out,
+    corner-shape 160ms ease-in-out,
+    background-color 160ms ease-in-out;
+}
+
+html.ui-in .dock button:first-child { transition-delay: 0ms; }
+html.ui-in .dock button:last-child { transition-delay: var(--intro-stagger-ms); }
+
 /* Mobile stack is bottom-up: the lower block leads. */
-html.buttons-ready .dock button:first-child { transition-delay: 70ms; }
-html.buttons-ready .dock button:last-child { transition-delay: 0ms; }
+html.buttons-ready:not(.ui-in) .dock button:first-child { transition-delay: 70ms; }
+html.buttons-ready:not(.ui-in) .dock button:last-child { transition-delay: 0ms; }
 
 .dock button:focus-visible {
   outline: 1px solid var(--ink);
@@ -292,10 +363,10 @@ html.buttons-ready .dock button:last-child { transition-delay: 0ms; }
 
   .identity h1 { font-size: 32px; }
 
-  .stage { order: 0; }
+  .stage-slot { order: 0; }
 
-  html.buttons-ready .dock button:first-child { transition-delay: 0ms; }
-  html.buttons-ready .dock button:last-child { transition-delay: 70ms; }
+  html.buttons-ready:not(.ui-in) .dock button:first-child { transition-delay: 0ms; }
+  html.buttons-ready:not(.ui-in) .dock button:last-child { transition-delay: 70ms; }
 }
 
 /* Modal shells use the landing --bg. Thumbs step toward --ink,
@@ -889,13 +960,26 @@ html[data-open-modal] dialog.overlay.is-open::backdrop {
   .case-link .case-thumb,
   .case-thumb::after { transition: none; }
 
-  .dock button {
-    transform: none;
-    clip-path: none;
+  html.is-intro .stage,
+  html.is-intro .identity h1,
+  html.is-intro .identity p,
+  html.is-intro .dock button {
+    transition: none;
   }
 
-  html.buttons-ready .dock button {
-    transition: opacity 180ms ease;
+  .dock button {
+    transform: none;
+  }
+
+  html.buttons-ready .dock button,
+  html.ui-in .dock button,
+  html.ui-in .identity h1,
+  html.ui-in .identity p,
+  .identity h1,
+  .identity p {
+    opacity: 1;
+    transform: none;
+    transition: none;
     transition-delay: 0ms;
   }
 

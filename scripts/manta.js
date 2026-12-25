@@ -741,6 +741,7 @@ void main(){
     let raf = 0;
     let revealStart = null;
     let introDone = false;
+    let frameSignaled = false;
     let forceReveal = false;
     let plainFadeStarted = false;
     const FADE_MS = 280;
@@ -751,6 +752,11 @@ void main(){
       if (introDone) return;
       introDone = true;
       window.dispatchEvent(new CustomEvent("bayer-manta-ready"));
+    }
+    function signalFrame() {
+      if (frameSignaled) return;
+      frameSignaled = true;
+      window.dispatchEvent(new CustomEvent("bayer-manta-frame"));
     }
     let probe;
 
@@ -857,7 +863,7 @@ void main(){
 
     function draw(now) {
       if (now === undefined) now = performance.now();
-      if (live) resize();
+      resize();
       if (live && live.paper) readLiveTheme();
       else if (frame % THEME_REFRESH === 0) readTheme();
       frame++;
@@ -906,6 +912,7 @@ void main(){
       gl.uniform1f(U.spark, prefersReduced() ? 0 : spark);
       gl.uniform2f(U.clearTo, -1, -1);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
+      signalFrame();
       if (reveal >= 1 && !(prefersReduced() && !forceReveal)) signalIntro();
     }
 
