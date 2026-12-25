@@ -1,17 +1,17 @@
 /* About-modal portrait. The resting photograph sits under a canvas that
    opens as a coarse 8×8 Bayer dither in the landing manta's own colours:
    ink #f5ecdb on paper #221a14. Precomputed Bayer mips then tighten
-   from that coarse grid to a 1px dither by cross-blending adjacent
-   levels, and the finest dither dissolves into the photograph. */
+   from that coarse grid toward a 1px dither while the photograph's
+   own colours rise on the same eased timeline, ending on the photo. */
 (function () {
   "use strict";
 
   var FALLBACK_INK = [0xf5, 0xec, 0xdb];
   var FALLBACK_PAPER = [0x22, 0x1a, 0x14];
   var HOLD_MS = 280;
-  var TIGHTEN_MS = 2000;
-  var DISSOLVE_MS = 520;
+  var REVEAL_MS = 2400;
   var FADE_MS = 180;
+  var COLOR_LAG = 0.08;
   var START_CELLS = 10;
   var MIP_COUNT = 9;
   var FINE_CELL = 1;
@@ -289,79 +289,57 @@
     paintLevel(levels[0]);
   }
 
-  function paintTighten(t) {
-    if (!levels || levels.length < 2) return;
+  function colorAmount(t) {
+    return easeInOut(clamp01((clamp01(t) - COLOR_LAG) / (1 - COLOR_LAG)));
+  }
+
+  function paintReveal(t) {
+    if (!levels || levels.length < 2 || !photo) return;
     var px = canvas.width;
     if (!frame || frame.width !== px) frame = ctx.createImageData(px, px);
     var dst = frame.data;
-    var u = clamp01(t) * (levels.length - 1);
+    var p = clamp01(t);
+    var u = p * (levels.length - 1);
     var iLevel = Math.min(levels.length - 2, Math.floor(u));
     var f = u - iLevel;
     var inv = 1 - f;
     var a = levels[iLevel];
     var b = levels[iLevel + 1];
-    var n, i;
-    phase = "tighten";
-    progress = clamp01(t);
-    if (f <= 0) {
-      paintLevel(a);
-      return;
-    }
-    if (f >= 1) {
-      paintLevel(b);
-      return;
-    }
-    for (n = 0, i = 0; n < px * px; n++, i += 4) {
-      writeRgb(
-        dst,
-        n,
-        i,
-        a[n * 3] * inv + b[n * 3] * f,
-        a[n * 3 + 1] * inv + b[n * 3 + 1] * f,
-        a[n * 3 + 2] * inv + b[n * 3 + 2] * f
-      );
-    }
-    ctx.putImageData(frame, 0, 0);
-  }
-
-  function paintDissolve(t) {
-    if (!levels || !photo) return;
-    var px = canvas.width;
-    if (!frame || frame.width !== px) frame = ctx.createImageData(px, px);
-    var dst = frame.data;
-    var fine = levels[levels.length - 1];
-    var k = clamp01(t);
-    var inv = 1 - k;
-    var n, i;
-    phase = "dissolve";
-    progress = k;
-    if (k <= 0) {
-      paintLevel(fine);
+    var k = colorAmount(p);
+    var keep = 1 - k;
+    var n, i, dr, dg, db;
+    phase = "reveal";
+    progress = p;
+    if (p <= 0) {
+      paintHold();
       return;
     }
     if (k >= 1) {
       for (n = 0, i = 0; n < px * px; n++, i += 4) {
         writeRgb(dst, n, i, photo[i], photo[i + 1], photo[i + 2]);
       }
-    } else {
-      for (n = 0, i = 0; n < px * px; n++, i += 4) {
-        writeRgb(
-          dst,
-          n,
-          i,
-          fine[n * 3] * inv + photo[i] * k,
-          fine[n * 3 + 1] * inv + photo[i + 1] * k,
-          fine[n * 3 + 2] * inv + photo[i + 2] * k
-        );
-      }
+      ctx.putImageData(frame, 0, 0);
+      return;
+    }
+    for (n = 0, i = 0; n < px * px; n++, i += 4) {
+      dr = a[n * 3] * inv + b[n * 3] * f;
+      dg = a[n * 3 + 1] * inv + b[n * 3 + 1] * f;
+      db = a[n * 3 + 2] * inv + b[n * 3 + 2] * f;
+      writeRgb(
+        dst,
+        n,
+        i,
+        dr * keep + photo[i] * k,
+        dg * keep + photo[i + 1] * k,
+        db * keep + photo[i + 2] * k
+      );
     }
     ctx.putImageData(frame, 0, 0);
   }
 
   function paintCurrent() {
-    if (phase === "tighten") paintTighten(progress);
-    else if (phase === "dissolve") paintDissolve(progress);
-    else if (phase === "done") paintDissolve(1);
+    if (phase === "reveal") paintReveal(progress);
+    else if (phase === "done") paintReveal(1);
     else paintHold();
   }
 
@@ -398,7 +376,7 @@
   }
 
   function beginFade() {
-    paintDissolve(1);
+    paintReveal(1);
     fading = true;
     playing = true;
     fadeStartedAt = performance.now();
@@ -413,18 +391,12 @@
       raf = requestAnimationFrame(tick);
       return;
     }
-    var afterHold = elapsed - HOLD_MS;
-    if (afterHold < TIGHTEN_MS) {
-      paintTighten(easeInOut(afterHold / TIGHTEN_MS));
-      raf = requestAnimationFrame(tick);
-      return;
-    }
-    var dissolveT = (afterHold - TIGHTEN_MS) / DISSOLVE_MS;
-    if (dissolveT >= 1) {
+    var t = (elapsed - HOLD_MS) / REVEAL_MS;
+    if (t >= 1) {
       beginFade();
       return;
     }
-    paintDissolve(easeInOut(Math.max(0, dissolveT)));
+    paintReveal(easeInOut(t));
     raf = requestAnimationFrame(tick);
   }
 
