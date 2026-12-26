@@ -39,7 +39,8 @@ button {
 }
 
 button:focus:not(:focus-visible),
-textarea:focus:not(:focus-visible),
+textarea:focus,
+textarea:focus-visible,
 a:focus:not(:focus-visible) { outline: none; }
 
 .sr {
@@ -121,8 +122,7 @@ a:focus:not(:focus-visible) { outline: none; }
 .back:focus-visible,
 .ghost:focus-visible,
 .starter:focus-visible,
-.send:focus-visible,
-textarea:focus-visible {
+.send:focus-visible {
   outline: 1px solid var(--ink);
   outline-offset: 2px;
 }
@@ -142,6 +142,8 @@ textarea:focus-visible {
   min-height: 0;
   overflow: auto;
   padding-bottom: 12px;
+  display: flex;
+  flex-direction: column;
 }
 
 .intro {
@@ -219,7 +221,7 @@ h1 {
 
 .thread {
   list-style: none;
-  margin: 18px 0 0;
+  margin: auto 0 0;
   padding: 0;
   display: grid;
   gap: 12px;
@@ -300,6 +302,11 @@ h1 {
   border: 1px solid var(--frame);
   border-radius: 22px;
   corner-shape: squircle;
+}
+
+.composer:focus-within {
+  outline: 1px solid var(--ink);
+  outline-offset: 2px;
 }
 
 textarea {
