@@ -1,6 +1,7 @@
 (function () {
   var thread = document.getElementById("thread");
   var intro = document.getElementById("intro");
+  var stage = document.getElementById("stage");
   var form = document.getElementById("composer");
   var field = document.getElementById("prompt");
   var sendBtn = document.getElementById("send-btn");
@@ -9,6 +10,8 @@
   var starters = document.getElementById("starters");
   var messages = [];
   var busy = false;
+  var stickToBottom = true;
+  var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   function setBusy(next) {
     busy = next;
@@ -22,17 +25,142 @@
     field.style.height = Math.min(field.scrollHeight, 160) + "px";
   }
 
-  function scrollToEnd() {
-    var stage = document.getElementById("stage");
-    stage.scrollTop = stage.scrollHeight;
+  function nearBottom() {
+    return stage.scrollHeight - stage.scrollTop - stage.clientHeight < 88;
+  }
+
+  function scrollToEnd(force) {
+    if (!force && !stickToBottom) return;
+    var top = stage.scrollHeight;
+    if (reduceMotion || force === "instant") {
+      stage.scrollTop = top;
+      return;
+    }
+    stage.scrollTo({ top: top, behavior: "smooth" });
+  }
+
+  function escapeHtml(value) {
+    return String(value)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function safeHref(raw) {
+    var href = String(raw || "").trim();
+    if (/^https?:\/\//i.test(href) || /^mailto:/i.test(href)) return href;
+    return "";
+  }
+
+  function renderInline(escaped) {
+    var slots = [];
+    function stash(html) {
+      slots.push(html);
+      return "\u0000" + (slots.length - 1) + "\u0000";
+    }
+
+    var text = escaped.replace(/`([^`]+)`/g, function (_, code) {
+      return stash("<code>" + code + "</code>");
+    });
+
+    text = text.replace(/\[([^\]]+)\]\(([^)]+)\)/g, function (_, label, href) {
+      var safe = safeHref(href.replace(/&amp;/g, "&"));
+      if (!safe) return label;
+      return stash(
+        '<a href="' + escapeHtml(safe) + '" rel="noopener noreferrer" target="_blank">' + label + "</a>"
+      );
+    });
+
+    text = text.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+    text = text.replace(/__([^_]+)__/g, "<strong>$1</strong>");
+    text = text.replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, "$1<em>$2</em>");
+    text = text.replace(/(^|[^_])_([^_\n]+)_(?!_)/g, "$1<em>$2</em>");
+
+    return text.replace(/\u0000(\d+)\u0000/g, function (_, index) {
+      return slots[Number(index)];
+    });
+  }
+
+  function renderMarkdown(source) {
+    var escaped = escapeHtml(source).replace(/\r\n/g, "\n");
+    var lines = escaped.split("\n");
+    var html = [];
+    var i = 0;
+
+    function flushParagraph(buffer) {
+      if (!buffer.length) return;
+      html.push("<p>" + renderInline(buffer.join(" ")) + "</p>");
+      buffer.length = 0;
+    }
+
+    while (i < lines.length) {
+      var line = lines[i];
+      var trimmed = line.trim();
+
+      if (!trimmed) {
+        i += 1;
+        continue;
+      }
+
+      var heading = /^(#{1,3})\s+(.+)$/.exec(trimmed);
+      if (heading) {
+        var level = heading[1].length + 1;
+        html.push("<h" + level + ">" + renderInline(heading[2]) + "</h" + level + ">");
+        i += 1;
+        continue;
+      }
+
+      if (/^[-*]\s+/.test(trimmed)) {
+        html.push("<ul>");
+        while (i < lines.length && /^[-*]\s+/.test(lines[i].trim())) {
+          html.push("<li>" + renderInline(lines[i].trim().replace(/^[-*]\s+/, "")) + "</li>");
+          i += 1;
+        }
+        html.push("</ul>");
+        continue;
+      }
+
+      if (/^\d+\.\s+/.test(trimmed)) {
+        html.push("<ol>");
+        while (i < lines.length && /^\d+\.\s+/.test(lines[i].trim())) {
+          html.push("<li>" + renderInline(lines[i].trim().replace(/^\d+\.\s+/, "")) + "</li>");
+          i += 1;
+        }
+        html.push("</ol>");
+        continue;
+      }
+
+      var paragraph = [trimmed];
+      i += 1;
+      while (i < lines.length) {
+        var next = lines[i].trim();
+        if (!next || /^(#{1,3})\s+/.test(next) || /^[-*]\s+/.test(next) || /^\d+\.\s+/.test(next)) break;
+        paragraph.push(next);
+        i += 1;
+      }
+      flushParagraph(paragraph);
+    }
+
+    return html.join("");
+  }
+
+  function setMessageContent(item, role, text) {
+    if (role === "assistant") {
+      item.innerHTML = renderMarkdown(text);
+      return;
+    }
+    item.textContent = text;
   }
 
   function addBubble(role, text) {
     var item = document.createElement("li");
     item.className = "msg " + role;
-    item.textContent = text;
+    setMessageContent(item, role, text);
     thread.appendChild(item);
-    scrollToEnd();
+    stickToBottom = true;
+    scrollToEnd(true);
     return item;
   }
 
@@ -48,7 +176,8 @@
     dots.appendChild(document.createElement("span"));
     item.appendChild(dots);
     thread.appendChild(item);
-    scrollToEnd();
+    stickToBottom = true;
+    scrollToEnd(true);
     return item;
   }
 
@@ -64,6 +193,8 @@
     starters.hidden = false;
     field.value = "";
     autosize();
+    stickToBottom = true;
+    stage.scrollTop = 0;
     field.focus();
   }
 
@@ -120,6 +251,7 @@
     setBusy(true);
     var pending = addPending();
     var reply = "";
+    var started = false;
 
     try {
       var response = await fetch("/api/aisak", {
@@ -144,10 +276,6 @@
       var buffer = "";
       var failed = "";
 
-      pending.classList.remove("pending");
-      pending.removeAttribute("aria-label");
-      pending.textContent = "";
-
       while (true) {
         var chunk = await reader.read();
         if (chunk.done) break;
@@ -156,7 +284,12 @@
           if (event.error) failed = event.error;
           if (event.delta) {
             reply += event.delta;
-            pending.textContent = reply;
+            if (!started) {
+              started = true;
+              pending.classList.remove("pending");
+              pending.removeAttribute("aria-label");
+            }
+            pending.innerHTML = renderMarkdown(reply);
             scrollToEnd();
           }
         });
@@ -174,7 +307,9 @@
         addBubble("error", "AIsak did not return a reply. Try again.");
         return;
       }
+      pending.innerHTML = renderMarkdown(reply);
       messages.push({ role: "assistant", content: reply });
+      scrollToEnd();
     } catch (err) {
       pending.remove();
       messages.pop();
@@ -184,6 +319,10 @@
       field.focus();
     }
   }
+
+  stage.addEventListener("scroll", function () {
+    stickToBottom = nearBottom();
+  }, { passive: true });
 
   form.addEventListener("submit", function (event) {
     event.preventDefault();
