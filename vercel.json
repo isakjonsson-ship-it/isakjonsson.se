@@ -3,6 +3,12 @@
   "rewrites": [
     { "source": "/s/:slug", "destination": "/api/s/:slug" }
   ],
+  "functions": {
+    "api/aisak.js": {
+      "includeFiles": "data/aisak-brain.md",
+      "maxDuration": 60
+    }
+  },
   "headers": [
     {
       "source": "/admin",
