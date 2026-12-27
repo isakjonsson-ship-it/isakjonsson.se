@@ -1,10 +1,22 @@
-// Vercel Web Analytics initialization
-// This script loads and injects Vercel Analytics for the site
-// Learn more: https://vercel.com/docs/analytics/quickstart
+// Vercel Web Analytics for this static, no-bundler site.
+// Production hosts load /_vercel/insights/script.js asynchronously.
+// Local and preview hosts skip the request so a missing insights route
+// never logs a console error.
+(function () {
+  "use strict";
 
-import { inject } from '@vercel/analytics';
+  var host = location.hostname;
+  if (host !== "isakjonsson.se" && host !== "www.isakjonsson.se") return;
 
-// Inject analytics with auto mode
-// - 'production' mode sends events to Vercel when deployed
-// - 'development' mode logs events to console locally
-inject({ mode: 'auto' });
+  window.va = window.va || function () {
+    (window.vaq = window.vaq || []).push(arguments);
+  };
+
+  if (document.querySelector('script[src="/_vercel/insights/script.js"]')) return;
+
+  var script = document.createElement("script");
+  script.src = "/_vercel/insights/script.js";
+  script.async = true;
+  script.addEventListener("error", function () {});
+  (document.head || document.documentElement).appendChild(script);
+})();

@@ -691,6 +691,7 @@ void main(){
 
     function compile(type, source) {
       const shader = gl.createShader(type);
+      if (!shader) return null;
       gl.shaderSource(shader, source);
       gl.compileShader(shader);
       if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
@@ -700,34 +701,64 @@ void main(){
       return shader;
     }
 
-    const vs = compile(gl.VERTEX_SHADER, VERT);
-    const fs = compile(gl.FRAGMENT_SHADER, FRAG);
-    const prog = gl.createProgram();
-    if (!vs || !fs) return { ok: false };
-    gl.attachShader(prog, vs);
-    gl.attachShader(prog, fs);
-    gl.linkProgram(prog);
-    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
-      console.error("Program link error:", gl.getProgramInfoLog(prog));
-      return { ok: false };
-    }
-    gl.useProgram(prog);
-
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-    const loc = gl.getAttribLocation(prog, "p");
-    gl.enableVertexAttribArray(loc);
-    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-
-    const U = {};
-    ["t", "r", "m", "paper", "ink", "reveal", "spark", "clearTo",
+    const UNIFORMS = ["t", "r", "m", "paper", "ink", "reveal", "spark", "clearTo",
       "uLive", "uBayer", "uDither", "uContrast", "uGamma", "uExposure",
       "uFloor", "uKey", "uRim", "uRimPow", "uShaft", "uHaze", "uKeyDir", "uDist",
       "uForm", "uSpan", "uSweep", "uTip", "uWing", "uDisc", "uWave", "uWaveLen",
       "uLobe", "uCurl", "uWidth", "uLength", "uTail", "uWhip", "uAnhedral"
-    ].forEach(function (name) {
-      U[name] = gl.getUniformLocation(prog, name);
-    });
+    ];
+    const U = {};
+    let prog = null;
+    let buffer = null;
+    let loc = -1;
+    let glReady = false;
+    let contextLost = false;
+
+    function contextIsLost() {
+      return contextLost || (typeof gl.isContextLost === "function" && gl.isContextLost());
+    }
+
+    function initGL() {
+      if (contextIsLost()) {
+        glReady = false;
+        return false;
+      }
+      const vs = compile(gl.VERTEX_SHADER, VERT);
+      const fs = compile(gl.FRAGMENT_SHADER, FRAG);
+      if (!vs || !fs) {
+        glReady = false;
+        return false;
+      }
+      prog = gl.createProgram();
+      if (!prog) {
+        glReady = false;
+        return false;
+      }
+      gl.attachShader(prog, vs);
+      gl.attachShader(prog, fs);
+      gl.linkProgram(prog);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+        console.error("Program link error:", gl.getProgramInfoLog(prog));
+        glReady = false;
+        return false;
+      }
+      gl.useProgram(prog);
+
+      buffer = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+      loc = gl.getAttribLocation(prog, "p");
+      gl.enableVertexAttribArray(loc);
+      gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+
+      UNIFORMS.forEach(function (name) {
+        U[name] = gl.getUniformLocation(prog, name);
+      });
+      glReady = true;
+      return true;
+    }
+
+    if (!initGL()) return { ok: false };
 
     const reduced = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
     const ptr = { x: 0.5, y: 0.5, tx: 0.5, ty: 0.5 };
@@ -796,6 +827,7 @@ void main(){
     let bh = 0;
     let usedBlock = 0;
     function resize() {
+      if (contextIsLost()) return false;
       const cssBlock = blockSize();
       const dpr = Math.min(Math.max(window.devicePixelRatio || 1, 1), 2);
       const px = Math.max(1, Math.round(cssBlock * dpr));
@@ -837,19 +869,6 @@ void main(){
 
     function plainFade() {
       const t0 = performance.now();
-      function step(t) {
-        const u = Math.min(1, (t - t0) / FADE_MS);
-        const k = u * u * (3 - 2 * u);
-        canvas.style.opacity = String(k);
-        if (u < 1) requestAnimationFrame(step);
-        else signalIntro();
-      }
-      canvas.style.opacity = "0";
-      requestAnimationFrame(step);
-    }
-
-    function plainFade() {
-      const t0 = performance.now();
       function step(now) {
         const u = Math.min(1, (now - t0) / FADE_MS);
         const k = u * u * (3 - 2 * u);
@@ -862,6 +881,7 @@ void main(){
     }
 
     function draw(now) {
+      if (!glReady || contextIsLost()) return;
       if (now === undefined) now = performance.now();
       resize();
       if (live && live.paper) readLiveTheme();
@@ -911,12 +931,20 @@ void main(){
       gl.uniform1f(U.reveal, reveal);
       gl.uniform1f(U.spark, prefersReduced() ? 0 : spark);
       gl.uniform2f(U.clearTo, -1, -1);
+      gl.useProgram(prog);
+      gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+      gl.enableVertexAttribArray(loc);
+      gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       signalFrame();
       if (reveal >= 1 && !(prefersReduced() && !forceReveal)) signalIntro();
     }
 
     function tick(now) {
+      if (contextIsLost()) {
+        raf = 0;
+        return;
+      }
       let speed = LOOK.speed;
       if (live) speed = live.paused ? 0 : num(live.speed, LOOK.speed);
       time += ((now - last) / 1000) * speed;
@@ -932,6 +960,7 @@ void main(){
 
     function start() {
       stop();
+      if (contextIsLost() || !glReady) return;
       const hidden = document.visibilityState === "hidden";
       if (hidden) {
         if (!keepAnimating) {
@@ -978,6 +1007,42 @@ void main(){
 
     document.addEventListener("visibilitychange", start);
     if (reduced && reduced.addEventListener) reduced.addEventListener("change", start);
+
+    canvas.addEventListener("webglcontextlost", function (event) {
+      event.preventDefault();
+      contextLost = true;
+      glReady = false;
+      stop();
+    }, false);
+
+    canvas.addEventListener("webglcontextrestored", function () {
+      contextLost = false;
+      if (!initGL()) return;
+      bw = 0;
+      bh = 0;
+      usedBlock = 0;
+      resize();
+      if (live) readLiveTheme();
+      else readTheme();
+      start();
+    }, false);
+
+    window.addEventListener("pageshow", function (event) {
+      if (!event.persisted) return;
+      if (gl.isContextLost()) {
+        contextLost = true;
+        glReady = false;
+        stop();
+        return;
+      }
+      contextLost = false;
+      if (!glReady && !initGL()) return;
+      bw = 0;
+      bh = 0;
+      usedBlock = 0;
+      resize();
+      start();
+    });
 
     new ResizeObserver(function () {
       if (resize() && !raf) draw();
