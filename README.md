@@ -10,7 +10,9 @@ Statisk sida för isakjonsson.se. Inget byggsteg krävs — filerna kan publicer
 ├── locked/index.html           # visas när ett case saknar giltig share-länk
 ├── admin/index.html            # privat yta för att skapa och återkalla share-länkar
 ├── middleware.js               # låser /work/* utan giltig ij_access-cookie
-├── api/                        # share-länk, admin-login och länk-API
+├── api/                        # share-länk, admin-login, länk-API och AIsak
+├── data/aisak-brain.md         # systemprompt och kunskapsbas för AIsak
+├── lib/aisak.js                # prompt, guardrails och LLM-anrop för AIsak
 ├── vercel.json                 # rewrite /s/:slug till share-endpointen
 ├── work/
 │   ├── strawberry-check-in/
@@ -25,6 +27,8 @@ Statisk sida för isakjonsson.se. Inget byggsteg krävs — filerna kan publicer
 │       └── index.html          # femte caset; samma mall
 ├── experiments/
 │   ├── index.html              # översikt över aktiva experiment
+│   ├── aisak/
+│   │   └── index.html          # Get AIsak's opinion
 │   ├── bayer-jellyfish/
 │   │   └── index.html          # fristående 1-bit WebGL-manet
 │   └── fading-merging-ascii-animations/
@@ -42,6 +46,7 @@ Statisk sida för isakjonsson.se. Inget byggsteg krävs — filerna kan publicer
 
 ## Aktiva experiment
 
+- **Get AIsak's opinion** (`/experiments/aisak/`) — samtalsyta för rekryterare och design managers. Sidan anropar `/api/aisak`, som läser `data/aisak-brain.md`. Promptlogiken ligger i `lib/aisak.js` så att samma kunskapsbas senare kan exponeras via MCP.
 - **Bayer Jellyfish** (`/experiments/bayer-jellyfish/`) — fristående 1-bit, 8×8 Bayer, raymarchad manet. Samma shader ligger bakom startsidans hero: helskärm tills "Let's go" eller en scroll nedåt, sedan ett band högst upp.
 - **ASCII** under `/experiments/fading-merging-ascii-animations/`:
   - **Crossfade** (`index.html`) — Mariefred, Stockholm, Shanghai och Rio de Janeiro tonar in i varandra.
@@ -85,5 +90,16 @@ Sätt dessa miljövariabler i Vercel för production och preview:
 - `SUPABASE_SERVICE_ROLE_KEY`
 - `SHARE_COOKIE_SECRET`
 - `ADMIN_PASSWORD`
+
+AIsak behöver en modellnyckel. Sätt i första hand:
+
+- `AI_GATEWAY_API_KEY`
+
+Valfritt:
+
+- `AISAK_MODEL` (standard `anthropic/claude-sonnet-4.5`)
+- `OPENAI_API_KEY` eller `ANTHROPIC_API_KEY` som fallback om gateway-nyckeln saknas
+
+På Vercel kan `VERCEL_OIDC_TOKEN` också autentisera mot AI Gateway.
 
 När React/Vite läggs till senare kan Vercel identifiera ramverket utifrån det nya projektet, och experimenten kan ligga kvar som statiska sidor under `/experiments/`.
