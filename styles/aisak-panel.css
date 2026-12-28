@@ -1,0 +1,732 @@
+/* Ask AI-me. Hidden until html.is-aisak, so production visitors without
+   case access never see the trigger. Desktop opens a right panel that
+   pushes the page. Phones use the same bottom sheet as Work and About. */
+
+:root {
+  --aisak-panel: 400px;
+  --aisak-push-ms: 320ms;
+  --aisak-push-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html:not(.is-aisak) .aisak-trigger,
+html:not(.is-aisak) .aisak-panel,
+html:not(.is-aisak) .aisak-sheet {
+  display: none !important;
+}
+
+.aisak-shell {
+  min-width: 0;
+}
+
+.aisak-chat-slot,
+.aisak-chat {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+}
+
+.aisak-trigger {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0 14px;
+  min-height: 40px;
+  border: 1px solid rgba(245, 236, 219, 0.28);
+  border: 1px solid rgb(from var(--ink) r g b / 0.28);
+  border-radius: 14px;
+  corner-shape: squircle;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  font: 560 14px/1 "DM Sans", sans-serif;
+  letter-spacing: -0.016em;
+  white-space: nowrap;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html.is-aisak .aisak-trigger {
+  display: inline-flex;
+}
+
+.aisak-trigger svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.aisak-trigger:focus:not(:focus-visible) { outline: none; }
+
+.aisak-trigger:focus-visible {
+  outline: 1px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.aisak-trigger[aria-expanded="true"] {
+  background: rgba(245, 236, 219, 0.08);
+  background: rgb(from var(--ink) r g b / 0.08);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .aisak-trigger:hover {
+    background: rgba(245, 236, 219, 0.08);
+    background: rgb(from var(--ink) r g b / 0.08);
+  }
+}
+
+.aisak-trigger-compact .aisak-icon { display: none; }
+
+.aisak-close {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  opacity: 0.72;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.aisak-close svg {
+  display: block;
+  width: 22px;
+  height: 22px;
+}
+
+.aisak-close path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.05;
+  stroke-linecap: square;
+  stroke-linejoin: miter;
+}
+
+.aisak-close:focus:not(:focus-visible) { outline: none; }
+
+.aisak-close:focus-visible {
+  outline: 1px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.aisak-close:active { opacity: 1; }
+
+@media (hover: hover) and (pointer: fine) {
+  .aisak-close:hover { opacity: 1; }
+}
+
+/* Landing placement. Mobile sits beside the name. Desktop sits in the
+   bottom-right of the right column. */
+.identity-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.identity-top h1 { min-width: 0; }
+
+.landing-aisak-desktop { display: none !important; }
+
+html.is-aisak .landing-aisak-mobile {
+  margin-top: 2px;
+}
+
+html.is-intro:not(.ui-in) .landing-aisak-mobile,
+html.is-intro:not(.buttons-ready) .landing-aisak-desktop {
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (min-width: 800px) {
+  .landing-aisak-mobile { display: none !important; }
+
+  html.is-aisak .landing-aisak-desktop {
+    display: inline-flex !important;
+    position: absolute;
+    right: 0;
+    bottom: 0;
+  }
+
+  .aside { position: relative; }
+
+  .aisak-sheet { display: none !important; }
+
+  .aisak-panel.is-idle {
+    display: none;
+  }
+}
+
+@media (min-width: 800px) and (max-width: 1099px) {
+  .aisak-panel {
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    top: 0;
+    right: 0;
+    z-index: 20;
+    width: min(360px, 100vw);
+    height: 100dvh;
+    overflow: hidden;
+    visibility: hidden;
+    pointer-events: none;
+    background: var(--bg, #14100c);
+    color: var(--ink);
+    box-shadow: -16px 0 40px rgba(0, 0, 0, 0.28);
+    transform: translate3d(100%, 0, 0);
+    transition:
+      transform var(--aisak-push-ms) var(--aisak-push-ease),
+      visibility var(--aisak-push-ms) var(--aisak-push-ease);
+  }
+
+  html.aisak-open .aisak-panel {
+    visibility: visible;
+    pointer-events: auto;
+    transform: none;
+  }
+}
+
+@media (min-width: 1100px) {
+  html.is-aisak,
+  html.is-aisak body.aisak-hosted {
+    overflow-x: hidden;
+  }
+
+  html.is-aisak body.aisak-hosted {
+    display: flex;
+    flex-direction: row;
+    align-items: stretch;
+    width: 100%;
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  html.is-aisak body.aisak-hosted .aisak-shell {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 100dvh;
+  }
+
+  .aisak-panel {
+    display: flex;
+    flex-direction: column;
+    flex: 0 0 0;
+    width: 0;
+    min-width: 0;
+    height: 100dvh;
+    overflow: hidden;
+    overflow: clip;
+    visibility: hidden;
+    pointer-events: none;
+    background: var(--bg, #14100c);
+    color: var(--ink);
+    box-shadow: inset 1px 0 0 transparent;
+    transition:
+      flex-basis var(--aisak-push-ms) var(--aisak-push-ease),
+      width var(--aisak-push-ms) var(--aisak-push-ease),
+      box-shadow var(--aisak-push-ms) var(--aisak-push-ease);
+  }
+
+  html:not(.aisak-open) .aisak-panel-inner {
+    padding: 0;
+  }
+
+  html.aisak-open .aisak-panel {
+    flex-basis: var(--aisak-panel);
+    width: var(--aisak-panel);
+    visibility: visible;
+    pointer-events: auto;
+    box-shadow: inset 1px 0 0 rgba(245, 236, 219, 0.12);
+    box-shadow: inset 1px 0 0 rgb(from var(--ink) r g b / 0.12);
+  }
+}
+
+@media (max-width: 799px) {
+  .aisak-panel { display: none !important; }
+
+  .landing-aisak-desktop { display: none !important; }
+}
+
+.aisak-panel-inner,
+.aisak-sheet-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+}
+
+.aisak-panel-inner {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  padding:
+    calc(16px + env(safe-area-inset-top, 0px))
+    18px
+    calc(16px + env(safe-area-inset-bottom, 0px));
+}
+
+.aisak-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex: none;
+  margin: 0 0 14px;
+}
+
+.aisak-head h2 {
+  margin: 0;
+  font-weight: 640;
+  font-size: 20px;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+
+.aisak-stage {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+  padding: 2px 2px 16px;
+}
+
+.aisak-intro {
+  padding: 4px 2px 8px;
+}
+
+.aisak-lede {
+  margin: 0;
+  color: rgba(245, 236, 219, 0.78);
+  color: rgb(from var(--ink) r g b / 0.78);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.aisak-note {
+  margin: 14px 0 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  corner-shape: squircle;
+  background: var(--stage, #221a14);
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.aisak-starters { margin-top: 18px; }
+
+.aisak-starter-list {
+  display: grid;
+  gap: 8px;
+}
+
+.aisak-starter {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  text-align: left;
+  padding: 12px 13px;
+  border: 1px solid var(--frame, #2d221a);
+  border-radius: 16px;
+  corner-shape: squircle;
+  background: var(--stage, #221a14);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.aisak-starter:focus:not(:focus-visible) { outline: none; }
+
+.aisak-starter:focus-visible {
+  outline: 1px solid var(--ink);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .aisak-starter:hover {
+    border-color: rgb(from var(--ink) r g b / 0.28);
+  }
+}
+
+.aisak-thread {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 4px;
+  display: grid;
+  gap: 12px;
+}
+
+.aisak-thread:empty { display: none; }
+
+.aisak-msg {
+  max-width: 100%;
+  padding: 13px 14px 14px;
+  border-radius: 18px;
+  corner-shape: squircle;
+  line-height: 1.55;
+  font-size: 15px;
+  letter-spacing: -0.011em;
+  overflow-wrap: anywhere;
+}
+
+.aisak-msg.user {
+  justify-self: end;
+  max-width: min(100%, 34rem);
+  background: var(--ink);
+  color: var(--paper, #1c1510);
+  white-space: pre-wrap;
+}
+
+.aisak-msg.assistant {
+  justify-self: stretch;
+  background: var(--paper, #1c1510);
+  border: 1px solid var(--frame, #2d221a);
+}
+
+.aisak-msg.error {
+  background: var(--stage, #221a14);
+  border: 1px solid var(--frame, #2d221a);
+  color: #f0c2b0;
+  white-space: pre-wrap;
+}
+
+.aisak-msg.pending {
+  color: rgba(245, 236, 219, 0.62);
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+}
+
+.aisak-msg.assistant p,
+.aisak-msg.assistant ul,
+.aisak-msg.assistant ol,
+.aisak-msg.assistant h2,
+.aisak-msg.assistant h3,
+.aisak-msg.assistant h4 { margin: 0; }
+
+.aisak-msg.assistant p + p,
+.aisak-msg.assistant p + ul,
+.aisak-msg.assistant p + ol,
+.aisak-msg.assistant ul + p,
+.aisak-msg.assistant ol + p,
+.aisak-msg.assistant h2 + p,
+.aisak-msg.assistant h3 + p,
+.aisak-msg.assistant h4 + p { margin-top: 0.8em; }
+
+.aisak-msg.assistant h2,
+.aisak-msg.assistant h3,
+.aisak-msg.assistant h4 {
+  font-size: 1em;
+  font-weight: 640;
+  letter-spacing: -0.02em;
+  line-height: 1.35;
+}
+
+.aisak-msg.assistant ul,
+.aisak-msg.assistant ol { padding-left: 1.2em; }
+
+.aisak-msg.assistant li + li { margin-top: 0.35em; }
+
+.aisak-msg.assistant strong { font-weight: 640; }
+
+.aisak-msg.assistant em { font-style: italic; }
+
+.aisak-msg.assistant code {
+  font-family: "DM Sans", sans-serif;
+  font-size: 0.92em;
+  font-weight: 560;
+  padding: 0.08em 0.38em;
+  border-radius: 7px;
+  corner-shape: squircle;
+  background: var(--stage, #221a14);
+}
+
+.aisak-msg.assistant a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+
+.aisak-dots {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  min-height: 1.2em;
+}
+
+.aisak-dots span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.35;
+  animation: aisak-pulse 1s ease-in-out infinite;
+}
+
+.aisak-dots span:nth-child(2) { animation-delay: 0.15s; }
+.aisak-dots span:nth-child(3) { animation-delay: 0.3s; }
+
+@keyframes aisak-pulse {
+  0%, 100% { opacity: 0.28; }
+  50% { opacity: 1; }
+}
+
+.aisak-composer {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  align-items: end;
+  flex: none;
+  margin-top: 8px;
+  padding: 6px;
+  background: var(--paper, #1c1510);
+  border: 1px solid var(--frame, #2d221a);
+  border-radius: 22px;
+  corner-shape: squircle;
+}
+
+.aisak-composer:focus-within {
+  outline: 1px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.aisak-composer textarea {
+  display: block;
+  width: 100%;
+  resize: none;
+  box-sizing: border-box;
+  min-height: 40px;
+  height: 40px;
+  max-height: 120px;
+  padding: 10px 8px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-family: "DM Sans", sans-serif;
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 20px;
+  overflow-y: auto;
+}
+
+@media (max-width: 799px) {
+  .aisak-composer textarea {
+    /* iOS zooms focused fields under 16px and can leave the page zoomed. */
+    font-size: 16px;
+  }
+}
+
+.aisak-composer textarea:focus,
+.aisak-composer textarea:focus-visible { outline: none; }
+
+.aisak-send {
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 14px;
+  corner-shape: squircle;
+  background: var(--ink);
+  color: var(--paper, #1c1510);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.aisak-send svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.aisak-send:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.aisak-send:focus:not(:focus-visible) { outline: none; }
+
+.aisak-send:focus-visible {
+  outline: 1px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.aisak-reset {
+  margin: 0;
+  padding: 0 8px;
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: rgba(245, 236, 219, 0.62);
+  color: rgb(from var(--ink) r g b / 0.62);
+  font: 560 13px/1 "DM Sans", sans-serif;
+  cursor: pointer;
+}
+
+.aisak-reset[hidden] { display: none; }
+
+.aisak-reset:focus:not(:focus-visible) { outline: none; }
+
+.aisak-reset:focus-visible {
+  outline: 1px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.aisak-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+dialog.aisak-sheet {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  overflow: hidden;
+}
+
+dialog.aisak-sheet::backdrop {
+  background: rgba(0, 0, 0, 0.64);
+  opacity: 0;
+  transition: opacity 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+dialog.aisak-sheet.is-open::backdrop {
+  opacity: 1;
+  transition-duration: 280ms;
+}
+
+dialog.aisak-sheet:focus { outline: none; }
+
+.aisak-panel:focus { outline: none; }
+
+.aisak-sheet-shell {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 86dvh;
+  height: 86svh;
+  max-height: 97dvh;
+  max-height: 97svh;
+  overflow: hidden;
+  background: var(--bg, #14100c);
+  color: var(--ink);
+  border-top: 1px solid rgba(245, 236, 219, 0.12);
+  border-top: 1px solid rgb(from var(--ink) r g b / 0.12);
+  border-radius: 40px 40px 0 0;
+  corner-shape: squircle;
+  padding:
+    0
+    calc(16px + env(safe-area-inset-right, 0px))
+    calc(12px + env(safe-area-inset-bottom, 0px))
+    calc(16px + env(safe-area-inset-left, 0px));
+  transform: translate3d(0, 100%, 0);
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    height 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+dialog.aisak-sheet.is-open .aisak-sheet-shell {
+  transform: none;
+  transition-duration: 280ms;
+}
+
+.aisak-sheet-shell.is-dragging {
+  transition: none;
+}
+
+.aisak-sheet-chrome {
+  flex: none;
+  margin-left: calc(-1 * (16px + env(safe-area-inset-left, 0px)));
+  margin-right: calc(-1 * (16px + env(safe-area-inset-right, 0px)));
+  padding:
+    10px
+    calc(16px + env(safe-area-inset-right, 0px))
+    0
+    calc(16px + env(safe-area-inset-left, 0px));
+  touch-action: none;
+}
+
+.aisak-sheet-handle {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  height: 18px;
+  margin: 0 0 6px;
+  padding-top: 6px;
+  touch-action: none;
+}
+
+.aisak-sheet-handle::after {
+  content: "";
+  width: 36px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(245, 236, 219, 0.28);
+  background: rgb(from var(--ink) r g b / 0.28);
+}
+
+.aisak-sheet .aisak-head {
+  margin-bottom: 12px;
+  touch-action: none;
+}
+
+.aisak-sheet .aisak-stage {
+  touch-action: pan-y;
+}
+
+.aisak-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aisak-panel,
+  .aisak-sheet-shell,
+  dialog.aisak-sheet::backdrop,
+  .aisak-dots span {
+    transition: none;
+    animation: none;
+  }
+}

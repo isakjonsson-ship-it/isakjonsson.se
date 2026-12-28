@@ -46,7 +46,7 @@ Statisk sida för isakjonsson.se. Inget byggsteg krävs — filerna kan publicer
 
 ## Aktiva experiment
 
-- **Get AIsak's opinion** (`/experiments/aisak/`) — samtalsyta för rekryterare och design managers. Sidan anropar `/api/aisak`, som läser `data/aisak-brain.md`. Promptlogiken ligger i `lib/aisak.js` så att samma kunskapsbas senare kan exponeras via MCP.
+- **Get AIsak's opinion** (`/experiments/aisak/`) — samtalsyta för rekryterare och design managers. I production kräver sidan samma case-åtkomst som `/work/*`. Sidan anropar `/api/aisak`, som läser `data/aisak-brain.md`. Promptlogiken ligger i `lib/aisak.js` så att samma kunskapsbas senare kan exponeras via MCP.
 - **Bayer Jellyfish** (`/experiments/bayer-jellyfish/`) — fristående 1-bit, 8×8 Bayer, raymarchad manet. Samma shader ligger bakom startsidans hero: helskärm tills "Let's go" eller en scroll nedåt, sedan ett band högst upp.
 - **ASCII** under `/experiments/fading-merging-ascii-animations/`:
   - **Crossfade** (`index.html`) — Mariefred, Stockholm, Shanghai och Rio de Janeiro tonar in i varandra.
@@ -83,6 +83,8 @@ npx serve .
 Repot publiceras på Vercel. Statiska filer serveras från projektroten. `package.json` finns bara för `@vercel/functions` i middleware och API. Inget byggkommando behövs.
 
 Case-sidor under `/work/` kräver en giltig share-länk i production. En besökare öppnar `/s/<slug>`, får cookien `ij_access` och skickas till `/`. Saknad, utgången eller återkallad åtkomst går till `/locked/`. På Vercel preview- och development-deployments släpper middleware igenom `/work/*` utan share-länk. Adminytan ligger på `/admin/`.
+
+Ask AI-me på startsidan syns bara när besökaren har case-åtkomst. Knappen och panelen återanvänder `/api/aisak`. I production kräver både `/api/aisak` och `/experiments/aisak/` samma share-cookie som `/work/*`. Preview och lokal utveckling släpper igenom, precis som `/work/*`.
 
 Sätt dessa miljövariabler i Vercel för production och preview:
 

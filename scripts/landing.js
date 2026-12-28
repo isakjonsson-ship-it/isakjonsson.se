@@ -770,7 +770,7 @@
   }
 
   function blockPageScroll(event) {
-    if (event.target.closest && event.target.closest(".modal")) return;
+    if (event.target.closest && event.target.closest(".modal, .aisak-panel, .aisak-sheet, .aisak-chat")) return;
     event.preventDefault();
   }
 
@@ -787,7 +787,7 @@
 
   window.addEventListener("keydown", function (event) {
     keyboardFocus = true;
-    if (event.target.closest && event.target.closest("dialog")) return;
+    if (event.target.closest && event.target.closest("dialog, .aisak-panel, .aisak-chat, textarea")) return;
     var key = event.key;
     if (key === "ArrowDown" || key === "ArrowUp" || key === "PageDown" || key === "PageUp" || key === " " || key === "Spacebar") {
       if (event.target.closest && event.target.closest("button, a")) return;
