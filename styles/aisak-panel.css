@@ -153,23 +153,6 @@ html.is-intro:not(.buttons-ready) .landing-aisak-desktop {
   pointer-events: none;
 }
 
-.case-aisak-desktop { display: none !important; }
-
-html.is-aisak .case-aisak-mobile {
-  margin-left: auto;
-}
-
-.modal-aisak { display: none !important; }
-
-html.is-aisak .modal-aisak {
-  display: inline-flex !important;
-  margin-left: auto;
-}
-
-.modal-head .modal-aisak + .modal-close {
-  margin-left: 0;
-}
-
 @media (min-width: 800px) {
   html.is-aisak,
   html.is-aisak body.aisak-hosted {
@@ -189,11 +172,6 @@ html.is-aisak .modal-aisak {
     flex: 1 1 auto;
     min-width: 0;
     height: 100dvh;
-  }
-
-  html.is-aisak body.aisak-case .aisak-shell {
-    overflow: auto;
-    overscroll-behavior: contain;
   }
 
   .aisak-panel {
@@ -233,33 +211,13 @@ html.is-aisak .modal-aisak {
     box-shadow: inset 1px 0 0 rgb(from var(--ink) r g b / 0.12);
   }
 
-  .landing-aisak-mobile,
-  .case-aisak-mobile,
-  .modal-aisak { display: none !important; }
+  .landing-aisak-mobile { display: none !important; }
 
   html.is-aisak .landing-aisak-desktop {
     display: inline-flex !important;
     position: absolute;
     right: 0;
     bottom: 0;
-  }
-
-  html.is-aisak .case-aisak-desktop {
-    display: inline-flex !important;
-    position: fixed;
-    right: calc(24px + env(safe-area-inset-right, 0px));
-    bottom: calc(24px + env(safe-area-inset-bottom, 0px));
-    z-index: 12;
-    background: var(--bg, #14100c);
-    transition: right var(--aisak-push-ms) var(--aisak-push-ease);
-  }
-
-  html.aisak-open .case-aisak-desktop {
-    right: calc(var(--aisak-panel) + 24px + env(safe-area-inset-right, 0px));
-  }
-
-  html.is-aisak body.aisak-case .case-foot {
-    padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
   }
 
   .aside { position: relative; }
@@ -270,18 +228,7 @@ html.is-aisak .modal-aisak {
 @media (max-width: 799px) {
   .aisak-panel { display: none !important; }
 
-  .landing-aisak-desktop,
-  .case-aisak-desktop { display: none !important; }
-
-  html.is-aisak .case-nav {
-    gap: 10px;
-  }
-
-  html.is-aisak .case-aisak-mobile {
-    min-height: 36px;
-    padding: 0 12px;
-    font-size: 13px;
-  }
+  .landing-aisak-desktop { display: none !important; }
 }
 
 .aisak-panel-inner,
@@ -327,6 +274,7 @@ html.is-aisak .modal-aisak {
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
+  touch-action: pan-y;
   -webkit-overflow-scrolling: touch;
   padding: 2px 2px 16px;
 }
@@ -675,6 +623,10 @@ dialog.aisak-sheet.is-open .aisak-sheet-shell {
   transition-duration: 280ms;
 }
 
+.aisak-sheet-shell.is-dragging {
+  transition: none;
+}
+
 .aisak-sheet-chrome {
   flex: none;
   margin-left: calc(-1 * (16px + env(safe-area-inset-left, 0px)));
@@ -694,6 +646,7 @@ dialog.aisak-sheet.is-open .aisak-sheet-shell {
   height: 18px;
   margin: 0 0 6px;
   padding-top: 6px;
+  touch-action: none;
 }
 
 .aisak-sheet-handle::after {
@@ -705,7 +658,14 @@ dialog.aisak-sheet.is-open .aisak-sheet-shell {
   background: rgb(from var(--ink) r g b / 0.28);
 }
 
-.aisak-sheet .aisak-head { margin-bottom: 12px; }
+.aisak-sheet .aisak-head {
+  margin-bottom: 12px;
+  touch-action: none;
+}
+
+.aisak-sheet .aisak-stage {
+  touch-action: pan-y;
+}
 
 .aisak-sr {
   position: absolute;
@@ -723,7 +683,6 @@ dialog.aisak-sheet.is-open .aisak-sheet-shell {
   .aisak-panel,
   .aisak-sheet-shell,
   dialog.aisak-sheet::backdrop,
-  .case-aisak-desktop,
   .aisak-dots span {
     transition: none;
     animation: none;

@@ -84,7 +84,7 @@ Repot publiceras på Vercel. Statiska filer serveras från projektroten. `packag
 
 Case-sidor under `/work/` kräver en giltig share-länk i production. En besökare öppnar `/s/<slug>`, får cookien `ij_access` och skickas till `/`. Saknad, utgången eller återkallad åtkomst går till `/locked/`. På Vercel preview- och development-deployments släpper middleware igenom `/work/*` utan share-länk. Adminytan ligger på `/admin/`.
 
-Ask AI-me på startsidan, i Work/About och på case-sidorna syns bara när besökaren har case-åtkomst. Knappen och panelen återanvänder `/api/aisak`. I production kräver API:t samma share-cookie, utom anrop från `/experiments/aisak/` som lämnas orörda. Preview och lokal utveckling släpper igenom, precis som `/work/*`.
+Ask AI-me på startsidan syns bara när besökaren har case-åtkomst. Knappen och panelen återanvänder `/api/aisak`. I production kräver API:t samma share-cookie, utom anrop från `/experiments/aisak/` som lämnas orörda. Preview och lokal utveckling släpper igenom, precis som `/work/*`.
 
 Sätt dessa miljövariabler i Vercel för production och preview:
 

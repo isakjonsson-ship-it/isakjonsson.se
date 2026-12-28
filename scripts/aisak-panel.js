@@ -194,7 +194,6 @@
 
   function mountChrome() {
     document.body.classList.add("aisak-hosted");
-    if (document.querySelector(".case-nav")) document.body.classList.add("aisak-case");
 
     var shell = document.querySelector(".aisak-shell");
     if (!shell) {
@@ -567,7 +566,6 @@
         if (sheetPhase !== "opening") return;
         ui.sheet.classList.add("is-open");
         sheetPhase = "open";
-        ui.field.focus({ preventScroll: true });
       });
     });
   }
@@ -599,11 +597,23 @@
     placeChat();
     window.clearTimeout(panelIdleTimer);
     ui.panel.classList.remove("is-idle");
-    document.documentElement.classList.add("aisak-open");
     ui.panel.setAttribute("aria-hidden", "false");
-    window.setTimeout(function () {
-      if (open) ui.field.focus({ preventScroll: true });
-    }, reduced.matches ? 0 : 80);
+    /* display:none skips the width transition. Paint the closed
+       zero-width panel first, then open on the next frame so the
+       push matches the close animation. */
+    void ui.panel.offsetWidth;
+    if (reduced.matches) {
+      document.documentElement.classList.add("aisak-open");
+      ui.field.focus({ preventScroll: true });
+      return;
+    }
+    requestAnimationFrame(function () {
+      if (!open || !desktop.matches) return;
+      document.documentElement.classList.add("aisak-open");
+      window.setTimeout(function () {
+        if (open) ui.field.focus({ preventScroll: true });
+      }, 80);
+    });
   }
 
   function closePanel() {
@@ -710,9 +720,12 @@
 
   function bindSheetDrag() {
     var shell = ui.sheetShell;
+    var body = ui.stage;
     var tracking = false;
     var dragging = false;
+    var fromBody = false;
     var startY = 0;
+    var startX = 0;
     var lastY = 0;
     var lastT = 0;
     var velocity = 0;
@@ -723,57 +736,97 @@
       return event;
     }
 
-    shell.addEventListener("touchstart", function (event) {
+    function resetDrag() {
+      tracking = false;
+      dragging = false;
+      fromBody = false;
+      velocity = 0;
+      shell.classList.remove("is-dragging");
+      shell.style.transform = "";
+    }
+
+    function onStart(event) {
       if (desktop.matches || sheetPhase !== "open") return;
       if (event.touches && event.touches.length !== 1) return;
-      if (event.target.closest && (event.target.closest(".aisak-close") || event.target.closest("textarea") || event.target.closest("button"))) return;
-      var onBody = !!(event.target.closest && event.target.closest(".aisak-stage"));
-      if (onBody && ui.stage.scrollTop > 0) return;
+      var target = event.target;
+      if (!shell.contains(target)) return;
+      /* Close and the composer stay tap and type targets.
+         Starter questions can still start a dismiss drag, like case cards. */
+      if (target.closest && target.closest(".aisak-close, .aisak-composer, textarea")) return;
+      var onBody = !!(target.closest && target.closest(".aisak-stage"));
+      fromBody = onBody;
+      if (fromBody && body && body.scrollTop > 0) return;
       var p = point(event);
       tracking = true;
       dragging = false;
       startY = lastY = p.clientY;
+      startX = p.clientX;
       lastT = event.timeStamp;
       velocity = 0;
-    }, { passive: true });
+    }
 
-    shell.addEventListener("touchmove", function (event) {
+    function onMove(event) {
       if (!tracking) return;
       var p = point(event);
       var dy = p.clientY - startY;
+      var dx = p.clientX - startX;
       var dt = Math.max(1, event.timeStamp - lastT);
       velocity = (p.clientY - lastY) / dt;
       lastY = p.clientY;
       lastT = event.timeStamp;
+
       if (!dragging) {
+        if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) {
+          tracking = false;
+          fromBody = false;
+          return;
+        }
+        if (fromBody && (dy <= 0 || (body && body.scrollTop > 0))) {
+          tracking = false;
+          fromBody = false;
+          return;
+        }
         if (dy < 10) return;
         dragging = true;
+        shell.classList.add("is-dragging");
       }
+
       if (event.cancelable) event.preventDefault();
       shell.style.transform = "translate3d(0," + Math.max(0, dy) + "px,0)";
-    }, { passive: false });
-
-    function end(event) {
-      if (!tracking) return;
-      var p = point(event);
-      var dy = p.clientY - startY;
-      var flicked = velocity;
-      tracking = false;
-      if (!dragging) {
-        shell.style.transform = "";
-        return;
-      }
-      dragging = false;
-      var height = shell.getBoundingClientRect().height;
-      if (dy > Math.min(128, Math.round(height * 0.2)) || flicked > 0.55) {
-        closeAisak();
-        return;
-      }
-      shell.style.transform = "";
     }
 
-    shell.addEventListener("touchend", end);
-    shell.addEventListener("touchcancel", end);
+    function onEnd(event) {
+      if (!tracking) return;
+      var dragged = dragging;
+      var p = point(event);
+      var dy = p.clientY - startY;
+      var flick = velocity;
+      tracking = false;
+      dragging = false;
+      fromBody = false;
+      if (!dragged) {
+        resetDrag();
+        return;
+      }
+      var height = shell.getBoundingClientRect().height;
+      var limit = Math.min(128, Math.round(height * 0.2));
+      if (dy > limit || flick > 0.55) {
+        shell.classList.remove("is-dragging");
+        closeAisak();
+        /* Drop the inline drag offset after close starts, so the sheet
+           continues from the finger instead of snapping back first. */
+        requestAnimationFrame(function () {
+          if (sheetPhase === "closing") shell.style.transform = "";
+        });
+        return;
+      }
+      resetDrag();
+    }
+
+    shell.addEventListener("touchstart", onStart, { passive: true });
+    shell.addEventListener("touchmove", onMove, { passive: false });
+    shell.addEventListener("touchend", onEnd);
+    shell.addEventListener("touchcancel", onEnd);
   }
 
   function start() {
