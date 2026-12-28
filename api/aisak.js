@@ -1,3 +1,4 @@
+import { canUsePortfolioAisak } from "../lib/case-access.js";
 import { json, readJson } from "../lib/share-auth.js";
 import {
   MISSING_KEY_ERROR,
@@ -32,7 +33,14 @@ function encodeSse(payload) {
   return "data: " + JSON.stringify(payload) + "\n\n";
 }
 
-export async function GET() {
+async function denyWithoutAccess(request) {
+  if (await canUsePortfolioAisak(request)) return null;
+  return json({ error: "AIsak is available with access to the case studies." }, 403);
+}
+
+export async function GET(request) {
+  const denied = await denyWithoutAccess(request);
+  if (denied) return denied;
   const config = resolveLlmConfig();
   if (!config) {
     return json({ ready: false, error: MISSING_KEY_ERROR }, 503);
@@ -41,6 +49,9 @@ export async function GET() {
 }
 
 export async function POST(request) {
+  const denied = await denyWithoutAccess(request);
+  if (denied) return denied;
+
   const limited = checkRateLimit(clientIp(request));
   if (!limited.ok) {
     return json(

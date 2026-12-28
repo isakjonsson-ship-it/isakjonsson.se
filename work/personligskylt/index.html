@@ -10,9 +10,12 @@
 <link rel="preload" href="/fonts/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/styles/type.css">
 <link rel="stylesheet" href="/styles/case.css">
+<link rel="stylesheet" href="/styles/aisak-panel.css">
+<script src="/scripts/aisak-boot.js"></script>
 <script type="module" src="/scripts/analytics.js"></script>
 </head>
 <body>
+<div class="aisak-shell">
 <a class="skip" href="#case">Skip to the case</a>
 
 <!-- Shared case chrome. Copy this header, footer, and stylesheet link
@@ -25,6 +28,9 @@
     Work
   </a>
   <a class="case-home" href="/">Isak Jonsson</a>
+  <button type="button" class="aisak-trigger aisak-trigger-compact case-aisak-mobile" aria-expanded="false">
+    Ask AI-me
+  </button>
 </header>
 
 <main class="case-main" id="case">
@@ -86,6 +92,16 @@
   </p>
 </footer>
 
+<button type="button" class="aisak-trigger case-aisak-desktop" aria-expanded="false">
+  <svg class="aisak-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+    <rect x="2.2" y="3.1" width="11.6" height="9.8" rx="1.6"/>
+    <path d="M10.15 3.1v9.8"/>
+  </svg>
+  Ask AI-me
+</button>
+</div>
+
 <script src="/scripts/case.js" defer></script>
+<script src="/scripts/aisak-panel.js" defer></script>
 </body>
 </html>

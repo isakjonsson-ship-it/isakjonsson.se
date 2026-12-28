@@ -35,6 +35,8 @@
 <link rel="preload" href="/fonts/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/styles/type.css">
 <link rel="stylesheet" href="/styles/landing.css">
+<link rel="stylesheet" href="/styles/aisak-panel.css">
+<script src="/scripts/aisak-boot.js"></script>
 <script type="module" src="/scripts/analytics.js"></script>
 <noscript>
   <style>
@@ -62,6 +64,7 @@
 </noscript>
 </head>
 <body>
+<div class="aisak-shell">
 <a class="skip" href="#nav">Skip to navigation</a>
 <div class="viewport" id="hero">
   <div class="stage-slot" id="stage-slot">
@@ -71,7 +74,12 @@
   </div>
   <div class="aside">
   <header class="identity">
-    <h1>Isak Jonsson</h1>
+    <div class="identity-top">
+      <h1>Isak Jonsson</h1>
+      <button type="button" class="aisak-trigger aisak-trigger-compact landing-aisak-mobile" aria-expanded="false">
+        Ask AI-me
+      </button>
+    </div>
     <p>Product designer for 10+ years, builder and a father of two</p>
   </header>
   <nav class="dock" id="nav" aria-label="Sidor" inert>
@@ -86,6 +94,13 @@
       </span>
     </button>
   </nav>
+  <button type="button" class="aisak-trigger landing-aisak-desktop" aria-expanded="false">
+    <svg class="aisak-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+      <rect x="2.2" y="3.1" width="11.6" height="9.8" rx="1.6"/>
+      <path d="M10.15 3.1v9.8"/>
+    </svg>
+    Ask AI-me
+  </button>
   </div>
 </div>
 
@@ -95,6 +110,9 @@
       <div class="sheet-handle" aria-hidden="true"></div>
       <header class="modal-head">
         <h2 id="work-title">Work</h2>
+        <button type="button" class="aisak-trigger aisak-trigger-compact modal-aisak" aria-expanded="false">
+          Ask AI-me
+        </button>
         <button type="button" class="modal-close" data-close aria-label="Close">
           <svg viewBox="0 0 14 14" aria-hidden="true" focusable="false">
             <path d="M3.35 3.35 10.65 10.65M10.65 3.35 3.35 10.65"/>
@@ -196,6 +214,9 @@
       <div class="sheet-handle" aria-hidden="true"></div>
       <header class="modal-head">
         <h2 id="about-title">About me</h2>
+        <button type="button" class="aisak-trigger aisak-trigger-compact modal-aisak" aria-expanded="false">
+          Ask AI-me
+        </button>
         <button type="button" class="modal-close" data-close aria-label="Close">
           <svg viewBox="0 0 14 14" aria-hidden="true" focusable="false">
             <path d="M3.35 3.35 10.65 10.65M10.65 3.35 3.35 10.65"/>
@@ -286,9 +307,11 @@
     </div>
   </div>
 </dialog>
+</div>
 
 <script src="/scripts/manta.js" defer></script>
 <script src="/scripts/landing.js" defer></script>
 <script src="/scripts/portrait.js" defer></script>
+<script src="/scripts/aisak-panel.js" defer></script>
 </body>
 </html>
