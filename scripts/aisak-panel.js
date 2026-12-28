@@ -224,6 +224,7 @@
     sheet.id = "aisak-sheet";
     sheet.setAttribute("aria-modal", "true");
     sheet.setAttribute("aria-labelledby", "aisak-sheet-title");
+    sheet.setAttribute("tabindex", "-1");
     sheet.innerHTML =
       '<div class="aisak-sheet-shell">' +
         '<div class="aisak-sheet-chrome">' +
@@ -558,6 +559,9 @@
     sheetPhase = "opening";
     clearSheetFit();
     if (!ui.sheet.open) ui.sheet.showModal();
+    /* showModal() focuses the first control, which is the close button.
+       Work and About focus the dialog itself so a tap open never rings X. */
+    if (ui.sheet.focus) ui.sheet.focus({ preventScroll: true });
     fitSheetToViewport();
     ui.sheet.classList.remove("is-open");
     void ui.sheetShell.offsetWidth;
