@@ -154,6 +154,54 @@ html.is-intro:not(.buttons-ready) .landing-aisak-desktop {
 }
 
 @media (min-width: 800px) {
+  .landing-aisak-mobile { display: none !important; }
+
+  html.is-aisak .landing-aisak-desktop {
+    display: inline-flex !important;
+    position: absolute;
+    right: 0;
+    bottom: 0;
+  }
+
+  .aside { position: relative; }
+
+  .aisak-sheet { display: none !important; }
+
+  .aisak-panel.is-idle {
+    display: none;
+  }
+}
+
+@media (min-width: 800px) and (max-width: 1099px) {
+  .aisak-panel {
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    top: 0;
+    right: 0;
+    z-index: 20;
+    width: min(360px, 100vw);
+    height: 100dvh;
+    overflow: hidden;
+    visibility: hidden;
+    pointer-events: none;
+    background: var(--bg, #14100c);
+    color: var(--ink);
+    box-shadow: -16px 0 40px rgba(0, 0, 0, 0.28);
+    transform: translate3d(100%, 0, 0);
+    transition:
+      transform var(--aisak-push-ms) var(--aisak-push-ease),
+      visibility var(--aisak-push-ms) var(--aisak-push-ease);
+  }
+
+  html.aisak-open .aisak-panel {
+    visibility: visible;
+    pointer-events: auto;
+    transform: none;
+  }
+}
+
+@media (min-width: 1100px) {
   html.is-aisak,
   html.is-aisak body.aisak-hosted {
     overflow-x: hidden;
@@ -198,10 +246,6 @@ html.is-intro:not(.buttons-ready) .landing-aisak-desktop {
     padding: 0;
   }
 
-  .aisak-panel.is-idle {
-    display: none;
-  }
-
   html.aisak-open .aisak-panel {
     flex-basis: var(--aisak-panel);
     width: var(--aisak-panel);
@@ -210,19 +254,6 @@ html.is-intro:not(.buttons-ready) .landing-aisak-desktop {
     box-shadow: inset 1px 0 0 rgba(245, 236, 219, 0.12);
     box-shadow: inset 1px 0 0 rgb(from var(--ink) r g b / 0.12);
   }
-
-  .landing-aisak-mobile { display: none !important; }
-
-  html.is-aisak .landing-aisak-desktop {
-    display: inline-flex !important;
-    position: absolute;
-    right: 0;
-    bottom: 0;
-  }
-
-  .aside { position: relative; }
-
-  .aisak-sheet { display: none !important; }
 }
 
 @media (max-width: 799px) {

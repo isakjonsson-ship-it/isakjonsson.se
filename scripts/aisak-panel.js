@@ -354,7 +354,7 @@
   }
 
   function syncReset() {
-    var show = messages.length > 0;
+    var show = messages.length > 0 || !!(ui.thread && ui.thread.querySelector(".aisak-msg"));
     document.querySelectorAll("#aisak-reset, [data-aisak-reset]").forEach(function (button) {
       button.hidden = !show;
     });
@@ -416,15 +416,27 @@
     return "AIsak could not answer just now. Try again in a moment.";
   }
 
+  function failSend(pending, content, message) {
+    if (pending) pending.remove();
+    if (messages.length && messages[messages.length - 1].role === "user") messages.pop();
+    saveThread();
+    ui.field.value = content;
+    autosize();
+    addBubble("error", message);
+    syncReset();
+  }
+
   async function send(text) {
     var content = String(text || "").trim();
     if (!content || busy) return;
     if (content.length > 2000) {
       addBubble("error", "Keep each message under 2000 characters.");
+      syncReset();
       return;
     }
     if (messages.length >= 20) {
       addBubble("error", "This conversation is long enough. Start a new one to keep going.");
+      syncReset();
       return;
     }
 
@@ -453,11 +465,7 @@
 
       var type = response.headers.get("content-type") || "";
       if (!response.ok || type.indexOf("application/json") !== -1) {
-        pending.remove();
-        messages.pop();
-        syncReset();
-        saveThread();
-        addBubble("error", await readError(response));
+        failSend(pending, content, await readError(response));
         return;
       }
 
@@ -486,19 +494,11 @@
       }
 
       if (failed) {
-        pending.remove();
-        messages.pop();
-        syncReset();
-        saveThread();
-        addBubble("error", failed);
+        failSend(pending, content, failed);
         return;
       }
       if (!reply.trim()) {
-        pending.remove();
-        messages.pop();
-        syncReset();
-        saveThread();
-        addBubble("error", "AIsak did not return a reply. Try again.");
+        failSend(pending, content, "AIsak did not return a reply. Try again.");
         return;
       }
       pending.innerHTML = renderMarkdown(reply);
@@ -506,15 +506,15 @@
       saveThread();
       scrollToEnd();
     } catch (err) {
-      pending.remove();
-      messages.pop();
-      syncReset();
-      saveThread();
-      addBubble("error", "AIsak could not be reached. Check the connection and try again.");
+      failSend(pending, content, "AIsak could not be reached. Check the connection and try again.");
     } finally {
       setBusy(false);
       if (open) ui.field.focus();
     }
+  }
+
+  function overlayOpen() {
+    return !!document.querySelector("dialog.overlay[open]");
   }
 
   function closeOpenModals() {
@@ -523,6 +523,22 @@
       if (closeBtn) closeBtn.click();
       else if (dialog.open) dialog.close();
     });
+  }
+
+  function closeAisakForOverlay() {
+    if (!open) return;
+    open = false;
+    setExpanded(false);
+    if (desktop.matches) {
+      document.documentElement.classList.remove("aisak-open");
+      ui.panel.setAttribute("aria-hidden", "true");
+      window.clearTimeout(panelIdleTimer);
+      panelIdleTimer = window.setTimeout(function () {
+        if (!open) ui.panel.classList.add("is-idle");
+      }, reduced.matches ? 0 : 340);
+      return;
+    }
+    closeSheet();
   }
 
   function fitSheetToViewport() {
@@ -856,10 +872,20 @@
 
     window.addEventListener("keydown", function (event) {
       keyboardFocus = true;
-      if (event.key === "Escape" && open) {
+      if (event.key === "Escape" && open && !overlayOpen()) {
         event.preventDefault();
         closeAisak();
       }
+    });
+
+    document.querySelectorAll("dialog.overlay").forEach(function (dialog) {
+      new MutationObserver(function () {
+        if (dialog.open) closeAisakForOverlay();
+      }).observe(dialog, { attributes: true, attributeFilter: ["open"] });
+    });
+
+    window.addEventListener("aisak-access-lost", function () {
+      if (open) closeAisak();
     });
     window.addEventListener("pointerdown", function () { keyboardFocus = false; }, true);
     window.addEventListener("touchstart", function () { keyboardFocus = false; }, true);

@@ -7,7 +7,7 @@ import {
 } from "./lib/share-auth.js";
 
 export const config = {
-  matcher: "/work/:path*"
+  matcher: ["/work/:path*", "/experiments/aisak", "/experiments/aisak/:path*"]
 };
 
 function lockedUrl(request, expired) {
