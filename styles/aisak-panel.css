@@ -60,7 +60,7 @@ html.is-aisak .aisak-trigger {
   height: 16px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.35;
+  stroke-width: 1.5;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -356,14 +356,6 @@ html.is-aisak .modal-aisak {
 
 .aisak-starters { margin-top: 18px; }
 
-.aisak-starters-label {
-  margin: 0 0 10px;
-  color: rgba(245, 236, 219, 0.62);
-  color: rgb(from var(--ink) r g b / 0.62);
-  font-size: 13px;
-  font-weight: 500;
-}
-
 .aisak-starter-list {
   display: grid;
   gap: 8px;
@@ -528,7 +520,7 @@ html.is-aisak .modal-aisak {
   align-items: end;
   flex: none;
   margin-top: 8px;
-  padding: 8px;
+  padding: 6px;
   background: var(--paper, #1c1510);
   border: 1px solid var(--frame, #2d221a);
   border-radius: 22px;
@@ -541,24 +533,30 @@ html.is-aisak .modal-aisak {
 }
 
 .aisak-composer textarea {
+  display: block;
   width: 100%;
   resize: none;
-  min-height: 52px;
+  box-sizing: border-box;
+  min-height: 40px;
+  height: 40px;
   max-height: 120px;
   padding: 10px 8px;
   border: 0;
   background: transparent;
   color: inherit;
-  font: inherit;
-  line-height: 1.45;
+  font-family: "DM Sans", sans-serif;
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 20px;
+  overflow-y: auto;
 }
 
 .aisak-composer textarea:focus,
 .aisak-composer textarea:focus-visible { outline: none; }
 
 .aisak-send {
-  width: 44px;
-  height: 44px;
+  width: 40px;
+  height: 40px;
   border: 0;
   border-radius: 14px;
   corner-shape: squircle;
@@ -593,7 +591,8 @@ html.is-aisak .modal-aisak {
 
 .aisak-reset {
   margin: 0;
-  padding: 0;
+  padding: 0 8px;
+  min-height: 44px;
   border: 0;
   background: transparent;
   color: rgba(245, 236, 219, 0.62);
@@ -601,6 +600,8 @@ html.is-aisak .modal-aisak {
   font: 560 13px/1 "DM Sans", sans-serif;
   cursor: pointer;
 }
+
+.aisak-reset[hidden] { display: none; }
 
 .aisak-reset:focus:not(:focus-visible) { outline: none; }
 

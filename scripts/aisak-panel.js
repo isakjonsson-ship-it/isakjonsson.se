@@ -7,10 +7,10 @@
   var reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
   var STORE = "ij-aisak-thread";
   var starters = [
-    ["How would you approach discovery in a new B2B team?", "How would you approach discovery in a new B2B team?"],
-    ["How do you handle a designer on your team who isn't delivering?", "How do you handle a designer on your team who isn't delivering?"],
-    ["How should we make our design system ready for AI?", "How should we make our design system ready for AI?"],
-    ["How do you measure if a design change actually worked?", "How do you measure if a design change actually worked?"]
+    "How do you run discovery in a new team?",
+    "When do you do deep research vs ship and learn?",
+    "How do you handle pushback on a design direction?",
+    "How do you use AI in your design work today?"
   ];
 
   var messages = [];
@@ -23,9 +23,10 @@
   var sheetTimer = 0;
 
   var panelIcon =
-    '<svg class="aisak-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">' +
-      '<rect x="2.2" y="3.1" width="11.6" height="9.8" rx="1.6"/>' +
-      '<path d="M10.15 3.1v9.8"/>' +
+    '<svg class="aisak-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' +
+      '<path d="M3.15 3.35h9.7c.72 0 1.3.58 1.3 1.3v4.7c0 .72-.58 1.3-1.3 1.3H7.05L4.2 13.2v-2.55H3.15c-.72 0-1.3-.58-1.3-1.3V4.65c0-.72.58-1.3 1.3-1.3z"/>' +
+      '<circle cx="6.15" cy="7.05" r="0.55" fill="currentColor" stroke="none"/>' +
+      '<circle cx="9.85" cy="7.05" r="0.55" fill="currentColor" stroke="none"/>' +
     "</svg>";
   var closeIcon =
     '<svg viewBox="0 0 14 14" aria-hidden="true" focusable="false">' +
@@ -169,24 +170,23 @@
   var ui = {};
 
   function chatMarkup() {
-    var starterButtons = starters.map(function (pair) {
-      return '<button type="button" class="aisak-starter" data-prompt="' + escapeHtml(pair[0]) + '">' + escapeHtml(pair[1]) + "</button>";
+    var starterButtons = starters.map(function (prompt) {
+      return '<button type="button" class="aisak-starter" data-prompt="' + escapeHtml(prompt) + '">' + escapeHtml(prompt) + "</button>";
     }).join("");
     return (
       '<div class="aisak-stage" id="aisak-stage">' +
         '<section class="aisak-intro" id="aisak-intro">' +
-          '<p class="aisak-lede">Ask how I would approach a design, product or leadership problem. If a topic sits outside what I have actually covered, I will say so.</p>' +
+          '<p class="aisak-lede">Trained on my work and how I think about design. Ask about a project, how I lead or how I\'d tackle a problem on your team.</p>' +
           '<p class="aisak-note" id="aisak-setup" hidden></p>' +
           '<div class="aisak-starters" id="aisak-starters">' +
-            '<p class="aisak-starters-label" id="aisak-starters-label">Try a question a hiring manager might ask</p>' +
-            '<div class="aisak-starter-list" role="list" aria-labelledby="aisak-starters-label">' + starterButtons + "</div>" +
+            '<div class="aisak-starter-list" role="list" aria-label="Suggested questions">' + starterButtons + "</div>" +
           "</div>" +
         "</section>" +
         '<ol class="aisak-thread" id="aisak-thread" aria-live="polite" aria-relevant="additions"></ol>' +
       "</div>" +
       '<form class="aisak-composer" id="aisak-composer">' +
         '<label class="aisak-sr" for="aisak-prompt">Your question</label>' +
-        '<textarea id="aisak-prompt" name="prompt" rows="1" maxlength="2000" placeholder="Ask a question"></textarea>' +
+        '<textarea id="aisak-prompt" name="prompt" rows="1" maxlength="2000" placeholder="Ask me anything"></textarea>' +
         '<button type="submit" class="aisak-send" id="aisak-send" aria-label="Send">' + sendIcon + "</button>" +
       "</form>"
     );
@@ -213,7 +213,7 @@
         '<header class="aisak-head">' +
           "<h2 id=\"aisak-panel-title\">Ask AI-me</h2>" +
           '<div class="aisak-head-actions">' +
-            '<button type="button" class="aisak-reset" id="aisak-reset">New conversation</button>' +
+            '<button type="button" class="aisak-reset" id="aisak-reset" hidden>Clear</button>' +
             '<button type="button" class="aisak-close" data-aisak-close aria-label="Close">' + closeIcon + "</button>" +
           "</div>" +
         "</header>" +
@@ -232,7 +232,7 @@
           '<header class="aisak-head">' +
             '<h2 id="aisak-sheet-title">Ask AI-me</h2>' +
             '<div class="aisak-head-actions">' +
-              '<button type="button" class="aisak-reset" data-aisak-reset>New conversation</button>' +
+              '<button type="button" class="aisak-reset" data-aisak-reset hidden>Clear</button>' +
               '<button type="button" class="aisak-close" data-aisak-close aria-label="Close">' + closeIcon + "</button>" +
             "</div>" +
           "</header>" +
@@ -294,8 +294,8 @@
 
   function autosize() {
     if (!ui.field) return;
-    ui.field.style.height = "auto";
-    ui.field.style.height = Math.min(ui.field.scrollHeight, 120) + "px";
+    ui.field.style.height = "40px";
+    ui.field.style.height = Math.min(Math.max(ui.field.scrollHeight, 40), 120) + "px";
   }
 
   function nearBottom() {
@@ -353,17 +353,26 @@
     return item;
   }
 
+  function syncReset() {
+    var show = messages.length > 0;
+    document.querySelectorAll("#aisak-reset, [data-aisak-reset]").forEach(function (button) {
+      button.hidden = !show;
+    });
+  }
+
   function paintThread() {
     ui.thread.replaceChildren();
     if (!messages.length) {
       ui.intro.hidden = false;
       ui.starters.hidden = false;
+      syncReset();
       return;
     }
     ui.intro.hidden = true;
     messages.forEach(function (message) {
       addBubble(message.role, message.content);
     });
+    syncReset();
   }
 
   function resetConversation() {
@@ -421,6 +430,7 @@
 
     ui.intro.hidden = true;
     messages.push({ role: "user", content: content });
+    syncReset();
     saveThread();
     addBubble("user", content);
     ui.field.value = "";
@@ -445,6 +455,7 @@
       if (!response.ok || type.indexOf("application/json") !== -1) {
         pending.remove();
         messages.pop();
+        syncReset();
         saveThread();
         addBubble("error", await readError(response));
         return;
@@ -477,6 +488,7 @@
       if (failed) {
         pending.remove();
         messages.pop();
+        syncReset();
         saveThread();
         addBubble("error", failed);
         return;
@@ -484,6 +496,7 @@
       if (!reply.trim()) {
         pending.remove();
         messages.pop();
+        syncReset();
         saveThread();
         addBubble("error", "AIsak did not return a reply. Try again.");
         return;
@@ -495,6 +508,7 @@
     } catch (err) {
       pending.remove();
       messages.pop();
+      syncReset();
       saveThread();
       addBubble("error", "AIsak could not be reached. Check the connection and try again.");
     } finally {
