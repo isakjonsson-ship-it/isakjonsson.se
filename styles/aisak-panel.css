@@ -630,6 +630,8 @@ dialog.aisak-sheet.is-open::backdrop {
 
 dialog.aisak-sheet:focus { outline: none; }
 
+.aisak-panel:focus { outline: none; }
+
 .aisak-sheet-shell {
   position: fixed;
   left: 0;

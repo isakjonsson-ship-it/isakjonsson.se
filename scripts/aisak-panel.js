@@ -21,6 +21,7 @@
   var keyboardFocus = false;
   var sheetPhase = "closed";
   var sheetTimer = 0;
+  var threadGen = 0;
 
   var panelIcon =
     '<svg class="aisak-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' +
@@ -207,6 +208,7 @@
     panel.className = "aisak-panel";
     panel.id = "aisak-panel";
     panel.setAttribute("aria-hidden", "true");
+    panel.setAttribute("tabindex", "-1");
     panel.innerHTML =
       '<div class="aisak-panel-inner">' +
         '<header class="aisak-head">' +
@@ -375,7 +377,21 @@
     syncReset();
   }
 
+  function focusChatHost() {
+    var host = desktop.matches ? ui.panel : ui.sheet;
+    if (!host || typeof host.focus !== "function") return;
+    if (keyboardFocus) {
+      host.focus({ preventScroll: true });
+      return;
+    }
+    host.focus({ preventScroll: true, focusVisible: false });
+    if (host.matches && host.matches(":focus-visible") && typeof host.blur === "function") {
+      host.blur();
+    }
+  }
+
   function resetConversation() {
+    threadGen += 1;
     messages = [];
     saveThread();
     paintThread();
@@ -383,7 +399,8 @@
     autosize();
     stickToBottom = true;
     ui.stage.scrollTop = 0;
-    ui.field.focus();
+    if (ui.field && typeof ui.field.blur === "function") ui.field.blur();
+    focusChatHost();
   }
 
   function parseSseBuffer(buffer, onEvent) {
@@ -416,7 +433,8 @@
     return "AIsak could not answer just now. Try again in a moment.";
   }
 
-  function failSend(pending, content, message) {
+  function failSend(pending, content, message, gen) {
+    if (gen !== threadGen) return;
     if (pending) pending.remove();
     if (messages.length && messages[messages.length - 1].role === "user") messages.pop();
     saveThread();
@@ -428,6 +446,7 @@
 
   async function send(text) {
     var content = String(text || "").trim();
+    var gen = threadGen;
     if (!content || busy) return;
     if (content.length > 2000) {
       addBubble("error", "Keep each message under 2000 characters.");
@@ -465,7 +484,7 @@
 
       var type = response.headers.get("content-type") || "";
       if (!response.ok || type.indexOf("application/json") !== -1) {
-        failSend(pending, content, await readError(response));
+        failSend(pending, content, await readError(response), gen);
         return;
       }
 
@@ -479,6 +498,7 @@
         if (chunk.done) break;
         buffer += decoder.decode(chunk.value, { stream: true });
         buffer = parseSseBuffer(buffer, function (event) {
+          if (gen !== threadGen) return;
           if (event.error) failed = event.error;
           if (event.delta) {
             reply += event.delta;
@@ -493,12 +513,13 @@
         });
       }
 
+      if (gen !== threadGen) return;
       if (failed) {
-        failSend(pending, content, failed);
+        failSend(pending, content, failed, gen);
         return;
       }
       if (!reply.trim()) {
-        failSend(pending, content, "AIsak did not return a reply. Try again.");
+        failSend(pending, content, "AIsak did not return a reply. Try again.", gen);
         return;
       }
       pending.innerHTML = renderMarkdown(reply);
@@ -506,10 +527,10 @@
       saveThread();
       scrollToEnd();
     } catch (err) {
-      failSend(pending, content, "AIsak could not be reached. Check the connection and try again.");
+      failSend(pending, content, "AIsak could not be reached. Check the connection and try again.", gen);
     } finally {
       setBusy(false);
-      if (open) ui.field.focus();
+      if (open && gen === threadGen) ui.field.focus();
     }
   }
 
