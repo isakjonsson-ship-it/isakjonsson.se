@@ -9,7 +9,8 @@ Statisk sida för isakjonsson.se. Inget byggsteg krävs — filerna kan publicer
 ├── index.html                  # startsida, maneten fyller vyn tills den fälls ihop
 ├── locked/index.html           # visas när ett case saknar giltig share-länk
 ├── admin/index.html            # privat yta för att skapa och återkalla share-länkar
-├── middleware.js               # låser /work/* utan giltig ij_access-cookie
+├── middleware.js               # låser /work/* och original case-media utan giltig ij_access-cookie
+├── case-media/                 # originalbilder och video för case studies
 ├── api/                        # share-länk, admin-login, länk-API och AIsak
 ├── data/aisak-brain.md         # systemprompt och kunskapsbas för AIsak
 ├── lib/aisak.js                # prompt, guardrails och LLM-anrop för AIsak
@@ -37,7 +38,7 @@ Statisk sida för isakjonsson.se. Inget byggsteg krävs — filerna kan publicer
 ├── archive/                    # tidigare rotfiler, flyttade med git mv
 ├── styles/                     # landing.css, case.css, type.css
 ├── scripts/                    # landing.js och case.js
-├── assets/                     # reserverad för bilder och övriga filer
+├── assets/                     # publika bilder, bland annat Work-placeholders i assets/work
 ├── README.md
 └── .gitignore
 ```
@@ -83,6 +84,8 @@ npx serve .
 Repot publiceras på Vercel. Statiska filer serveras från projektroten. `package.json` finns bara för `@vercel/functions` i middleware och API. Inget byggkommando behövs.
 
 Case-sidor under `/work/` kräver en giltig share-länk i production. En besökare öppnar `/s/<slug>`, får cookien `ij_access` och skickas till `/`. Saknad, utgången eller återkallad åtkomst går till `/locked/`. På Vercel preview- och development-deployments släpper middleware igenom `/work/*` utan share-länk. Adminytan ligger på `/admin/`.
+
+Originalbilder och video för casen ligger i `/case-media/` och kräver samma åtkomst som `/work/*` i production. Work-översikten visar försuddade placeholders från `/assets/work/` tills `/api/case-access` bekräftar åtkomst. About-porträttet, typsnitt och övriga startsidetillgångar förblir publika. Middleware matchar `/assets/*` och `/case-media/*` eftersom de här filerna annars skulle serveras som statiska filer från projektroten.
 
 Ask AI-me på startsidan syns bara när besökaren har case-åtkomst. Knappen och panelen återanvänder `/api/aisak`. I production kräver både `/api/aisak` och `/experiments/aisak/` samma share-cookie som `/work/*`. Preview och lokal utveckling släpper igenom, precis som `/work/*`.
 

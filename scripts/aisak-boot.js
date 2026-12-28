@@ -1,6 +1,7 @@
 /* Decide Ask AI-me visibility before first paint when the unlock cookie
    is already present. Always re-check /api/case-access so a revoked
-   share link cannot leave the button on screen. */
+   share link cannot leave the button on screen. Work overview media
+   waits for that verified check before any original URL is loaded. */
 (function () {
   "use strict";
 
@@ -10,8 +11,15 @@
     });
   }
 
-  function grant() {
+  function grantUi() {
     document.documentElement.classList.add("is-aisak");
+    document.documentElement.classList.add("is-unlocked");
+  }
+
+  function grantVerified() {
+    grantUi();
+    document.documentElement.setAttribute("data-case-access", "granted");
+    window.dispatchEvent(new Event("case-access-granted"));
   }
 
   function clearUnlockCookie() {
@@ -21,13 +29,18 @@
 
   function revoke() {
     document.documentElement.classList.remove("is-aisak");
+    document.documentElement.classList.remove("is-unlocked");
+    document.documentElement.setAttribute("data-case-access", "denied");
     clearUnlockCookie();
     window.dispatchEvent(new Event("aisak-access-lost"));
+    window.dispatchEvent(new Event("case-access-lost"));
   }
 
   function fallbackLocal() {
     var host = location.hostname;
-    if (host === "localhost" || host === "127.0.0.1" || host === "[::1]") grant();
+    if (host === "localhost" || host === "127.0.0.1" || host === "[::1]") {
+      grantVerified();
+    }
   }
 
   function verify() {
@@ -39,7 +52,7 @@
       })
       .then(function (result) {
         if (result.ok && result.data && result.data.access) {
-          grant();
+          grantVerified();
           return;
         }
         if (result.ok && result.data && result.data.access === false) {
@@ -51,6 +64,6 @@
       .catch(fallbackLocal);
   }
 
-  if (hasUnlockCookie()) grant();
+  if (hasUnlockCookie()) grantUi();
   verify();
 })();

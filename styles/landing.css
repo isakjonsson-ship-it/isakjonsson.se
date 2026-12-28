@@ -621,7 +621,8 @@ dialog.overlay.is-open .modal {
   overflow: hidden;
 }
 
-.case-thumb img {
+.case-thumb img,
+.case-thumb video {
   display: block;
   width: 100%;
   height: 100%;
