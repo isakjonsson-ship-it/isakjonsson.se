@@ -529,11 +529,22 @@
     if (desktop.matches || !ui.sheetShell) return;
     var vv = window.visualViewport;
     var height = vv && vv.height ? vv.height : window.innerHeight;
-    var offset = vv && vv.offsetTop ? vv.offsetTop : 0;
-    var sheetH = Math.round(Math.min(height * 0.92, height - 8));
+    var offsetTop = vv && vv.offsetTop ? vv.offsetTop : 0;
+    /* Pin the sheet to the visual viewport so iOS browser chrome and the
+       keyboard never cover the composer. Keep a small top gap. */
+    var bottomGap = Math.max(0, window.innerHeight - height - offsetTop);
+    var topGap = Math.max(8, Math.round(height * 0.08));
+    var sheetH = Math.round(Math.max(240, height - topGap));
     ui.sheetShell.style.height = sheetH + "px";
     ui.sheetShell.style.maxHeight = sheetH + "px";
-    ui.sheetShell.style.bottom = Math.max(0, window.innerHeight - height - offset) + "px";
+    ui.sheetShell.style.bottom = bottomGap + "px";
+  }
+
+  function scheduleSheetFit() {
+    fitSheetToViewport();
+    requestAnimationFrame(fitSheetToViewport);
+    window.setTimeout(fitSheetToViewport, 120);
+    window.setTimeout(fitSheetToViewport, 360);
   }
 
   function clearSheetFit() {
@@ -562,7 +573,7 @@
     /* showModal() focuses the first control, which is the close button.
        Work and About focus the dialog itself so a tap open never rings X. */
     if (ui.sheet.focus) ui.sheet.focus({ preventScroll: true });
-    fitSheetToViewport();
+    scheduleSheetFit();
     ui.sheet.classList.remove("is-open");
     void ui.sheetShell.offsetWidth;
     requestAnimationFrame(function () {
@@ -670,7 +681,10 @@
       }
     });
     ui.field.addEventListener("focus", function () {
-      if (!desktop.matches) fitSheetToViewport();
+      if (!desktop.matches) scheduleSheetFit();
+    });
+    ui.field.addEventListener("blur", function () {
+      if (!desktop.matches) scheduleSheetFit();
     });
 
     ui.starters.addEventListener("click", function (event) {
@@ -867,7 +881,7 @@
         document.documentElement.classList.remove("aisak-open");
         ui.panel.setAttribute("aria-hidden", "true");
         if (!ui.sheet.open) openSheet();
-        else fitSheetToViewport();
+        else scheduleSheetFit();
       }
     }
 
@@ -880,14 +894,14 @@
 
     if (desktop.addEventListener) desktop.addEventListener("change", onViewport);
     window.addEventListener("resize", function () {
-      if (open && !desktop.matches) fitSheetToViewport();
+      if (open && !desktop.matches) scheduleSheetFit();
     });
     if (window.visualViewport) {
       window.visualViewport.addEventListener("resize", function () {
-        if (open && !desktop.matches) fitSheetToViewport();
+        if (open && !desktop.matches) scheduleSheetFit();
       });
       window.visualViewport.addEventListener("scroll", function () {
-        if (open && !desktop.matches) fitSheetToViewport();
+        if (open && !desktop.matches) scheduleSheetFit();
       });
     }
   }

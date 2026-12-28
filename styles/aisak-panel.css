@@ -499,6 +499,13 @@ html.is-intro:not(.buttons-ready) .landing-aisak-desktop {
   overflow-y: auto;
 }
 
+@media (max-width: 799px) {
+  .aisak-composer textarea {
+    /* iOS zooms focused fields under 16px and can leave the page zoomed. */
+    font-size: 16px;
+  }
+}
+
 .aisak-composer textarea:focus,
 .aisak-composer textarea:focus-visible { outline: none; }
 
@@ -599,7 +606,9 @@ dialog.aisak-sheet:focus { outline: none; }
   bottom: 0;
   width: 100%;
   height: 86dvh;
+  height: 86svh;
   max-height: 97dvh;
+  max-height: 97svh;
   overflow: hidden;
   background: var(--bg, #14100c);
   color: var(--ink);
@@ -610,7 +619,7 @@ dialog.aisak-sheet:focus { outline: none; }
   padding:
     0
     calc(16px + env(safe-area-inset-right, 0px))
-    calc(16px + env(safe-area-inset-bottom, 0px))
+    calc(12px + env(safe-area-inset-bottom, 0px))
     calc(16px + env(safe-area-inset-left, 0px));
   transform: translate3d(0, 100%, 0);
   transition:
