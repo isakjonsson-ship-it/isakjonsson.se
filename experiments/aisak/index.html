@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="/styles/type.css">
 <link rel="stylesheet" href="/experiments/aisak/aisak.css">
 <script type="module" src="/scripts/analytics.js"></script>
+<script src="/scripts/posthog.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#composer">Skip to the question field</a>
@@ -47,7 +48,7 @@
 
   <form class="composer" id="composer">
     <label class="sr" for="prompt">Your question</label>
-    <textarea id="prompt" name="prompt" rows="1" maxlength="2000" placeholder="Ask how Isak would approach a real problem"></textarea>
+    <textarea id="prompt" name="prompt" class="ph-no-capture" rows="1" maxlength="2000" placeholder="Ask how Isak would approach a real problem"></textarea>
     <button type="submit" class="send" id="send-btn" aria-label="Send">
       <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
         <path d="M3.5 8h9"/>
