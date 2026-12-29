@@ -8,6 +8,7 @@ import {
   supabaseFetch,
   unlockedCookie
 } from "../../lib/share-auth.js";
+import { shareRedirectFromRequest } from "../../lib/share-target.js";
 
 function slugFromRequest(request) {
   const url = new URL(request.url);
@@ -63,7 +64,9 @@ export async function GET(request) {
       secret
     );
 
-    return redirect(new URL("/?share=1", request.url).toString(), [
+    /* Deep links land on /work/...?share=1 so PostHog still records
+       share_link_visit once, the same way the homepage does today. */
+    return redirect(new URL(shareRedirectFromRequest(request), request.url).toString(), [
       accessCookie(token, expiresAt),
       unlockedCookie(expiresAt)
     ]);
