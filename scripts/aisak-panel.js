@@ -187,7 +187,7 @@
       "</div>" +
       '<form class="aisak-composer" id="aisak-composer">' +
         '<label class="aisak-sr" for="aisak-prompt">Your question</label>' +
-        '<textarea id="aisak-prompt" name="prompt" rows="1" maxlength="2000" placeholder="Ask me anything"></textarea>' +
+        '<textarea id="aisak-prompt" name="prompt" class="ph-no-capture" rows="1" maxlength="2000" placeholder="Ask me anything"></textarea>' +
         '<button type="submit" class="aisak-send" id="aisak-send" aria-label="Send">' + sendIcon + "</button>" +
       "</form>"
     );

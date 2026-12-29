@@ -14,7 +14,7 @@ Statisk sida för isakjonsson.se. Inget byggsteg krävs — filerna kan publicer
 ├── api/                        # share-länk, admin-login, länk-API och AIsak
 ├── data/aisak-brain.md         # systemprompt och kunskapsbas för AIsak
 ├── lib/aisak.js                # prompt, guardrails och LLM-anrop för AIsak
-├── vercel.json                 # rewrite /s/:slug till share-endpointen
+├── vercel.json                 # rewrite /s/:slug till share-endpointen och /ingest till PostHog
 ├── work/
 │   ├── strawberry-check-in/
 │   │   └── index.html          # första caset; samma mall för nästa
@@ -82,6 +82,8 @@ npx serve .
 ## Publicering
 
 Repot publiceras på Vercel. Statiska filer serveras från projektroten. `package.json` finns bara för `@vercel/functions` i middleware och API. Inget byggkommando behövs.
+
+Vercel Web Analytics laddas från `scripts/analytics.js` på produktionsvärdarna. PostHog laddas från `scripts/posthog.js` på sajtens live-sidor, via `/ingest`, i cookieless-läge. Förhandsvisning och localhost skickar inga PostHog-event om inte `?posthog_debug=1` finns i URL:en.
 
 Case-sidor under `/work/` kräver en giltig share-länk i production. En besökare öppnar `/s/<slug>`, får cookien `ij_access` och skickas till `/`. Saknad, utgången eller återkallad åtkomst går till `/locked/`. På Vercel preview- och development-deployments släpper middleware igenom `/work/*` utan share-länk. Adminytan ligger på `/admin/`.
 
