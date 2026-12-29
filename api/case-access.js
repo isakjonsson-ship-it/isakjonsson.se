@@ -3,5 +3,7 @@ import { readCaseAccess } from "../lib/case-access.js";
 
 export async function GET(request) {
   const access = await readCaseAccess(request);
-  return json({ access: Boolean(access.ok) });
+  const body = { access: Boolean(access.ok) };
+  if (access.ok && access.label) body.share_link_label = access.label;
+  return json(body);
 }

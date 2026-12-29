@@ -83,7 +83,7 @@ npx serve .
 
 Repot publiceras på Vercel. Statiska filer serveras från projektroten. `package.json` finns bara för `@vercel/functions` i middleware och API. Inget byggkommando behövs.
 
-Vercel Web Analytics laddas från `scripts/analytics.js` på produktionsvärdarna. PostHog laddas från `scripts/posthog.js` på sajtens live-sidor, via `/ingest`, med minnespersistens så att PostHog inte skriver cookies eller webbläsarlagring. Session replay är på med maskerade inmatningsfält. Förhandsvisning och localhost skickar inga PostHog-event om inte `?posthog_debug=1` finns i URL:en.
+Vercel Web Analytics laddas från `scripts/analytics.js` på produktionsvärdarna. PostHog laddas från `scripts/posthog.js` på sajtens live-sidor, via `/ingest`, med minnespersistens så att PostHog inte skriver cookies eller webbläsarlagring. Session replay är på med maskerade inmatningsfält. En giltig share-länk lägger etiketten, inte sluggen, på eventen som `share_link_label`. `?ij_me=1` markerar den egna enheten som intern trafik. Förhandsvisning och localhost skickar inga PostHog-event om inte `?posthog_debug=1` finns i URL:en.
 
 Case-sidor under `/work/` kräver en giltig share-länk i production. En besökare öppnar `/s/<slug>`, får cookien `ij_access` och skickas till `/`. Saknad, utgången eller återkallad åtkomst går till `/locked/`. På Vercel preview- och development-deployments släpper middleware igenom `/work/*` utan share-länk. Adminytan ligger på `/admin/`.
 

@@ -7,10 +7,28 @@
   var host = location.hostname;
   var debug = /(?:^|[?&])posthog_debug=1(?:&|$)/.test(location.search);
   var production = host === "isakjonsson.se" || host === "www.isakjonsson.se";
-  if (!production && !debug) return;
-
   var path = location.pathname || "/";
   var isAdmin = path === "/admin" || path.indexOf("/admin/") === 0;
+  var shareLinkLabel = null;
+
+  function applyInternalFlag() {
+    var params = new URLSearchParams(location.search);
+    try {
+      if (params.get("ij_me") === "1") localStorage.setItem("ij_internal", "1");
+      if (params.get("ij_me") === "0") localStorage.removeItem("ij_internal");
+    } catch (err) {}
+  }
+
+  function isInternal() {
+    try {
+      return localStorage.getItem("ij_internal") === "1";
+    } catch (err) {
+      return false;
+    }
+  }
+
+  applyInternalFlag();
+  if (!production && !debug) return;
 
   // Official PostHog snippet. api_host is the same-origin proxy, so the
   // loader resolves array.js to /ingest/static/array.js.
@@ -53,7 +71,7 @@
 
     var params = new URLSearchParams(location.search);
     if (params.get("share") === "1") {
-      capture("share_link_visit");
+      capture("share_link_visit", shareLinkLabel ? { share_link_label: shareLinkLabel } : {});
       params.delete("share");
       var next = location.pathname + (params.toString() ? "?" + params.toString() : "") + location.hash;
       if (window.history && history.replaceState) history.replaceState(null, "", next);
@@ -102,53 +120,77 @@
     }, true);
   }
 
-  window.posthog.init("phc_yU6PFPib4pgMdgX4HtocimR4zvRHe97ba3XrGHNoCFRZ", {
-    api_host: "/ingest",
-    ui_host: "https://eu.posthog.com",
-    defaults: "2026-08-30",
-    persistence: "memory",
-    cross_subdomain_cookie: false,
-    person_profiles: "identified_only",
-    autocapture: !isAdmin,
-    capture_pageview: true,
-    capture_pageleave: true,
-    disable_session_recording: isAdmin,
-    disable_surveys: true,
-    disable_surveys_automatic_display: true,
-    disable_product_tours: true,
-    disable_conversations: true,
-    session_recording: {
-      maskAllInputs: true,
-      maskInputOptions: {
-        password: true,
-        email: true,
-        text: true,
-        textarea: true,
-        tel: true,
-        search: true,
-        url: true,
-        number: true,
-        color: true,
-        date: true,
-        "datetime-local": true,
-        month: true,
-        time: true,
-        week: true,
-        range: true,
-        select: true
-      },
-      recordHeaders: false,
-      recordBody: false,
-      maskCapturedNetworkRequestFn: function (request) {
-        if (!request) return request;
-        request.requestBody = undefined;
-        request.responseBody = undefined;
-        if (request.name) request.name = stripSharePath(request.name);
-        return request;
-      }
-    },
-    before_send: scrubEvent
-  });
+  function startPostHog() {
+    var superProps = {};
+    if (isInternal()) superProps.is_internal = true;
+    if (shareLinkLabel) superProps.share_link_label = shareLinkLabel;
 
-  bindCustomEvents();
+    window.posthog.init("phc_yU6PFPib4pgMdgX4HtocimR4zvRHe97ba3XrGHNoCFRZ", {
+      api_host: "/ingest",
+      ui_host: "https://eu.posthog.com",
+      defaults: "2026-08-30",
+      persistence: "memory",
+      cross_subdomain_cookie: false,
+      person_profiles: "identified_only",
+      autocapture: !isAdmin,
+      capture_pageview: false,
+      capture_pageleave: true,
+      disable_session_recording: isAdmin,
+      disable_surveys: true,
+      disable_surveys_automatic_display: true,
+      disable_product_tours: true,
+      disable_conversations: true,
+      session_recording: {
+        maskAllInputs: true,
+        maskInputOptions: {
+          password: true,
+          email: true,
+          text: true,
+          textarea: true,
+          tel: true,
+          search: true,
+          url: true,
+          number: true,
+          color: true,
+          date: true,
+          "datetime-local": true,
+          month: true,
+          time: true,
+          week: true,
+          range: true,
+          select: true
+        },
+        recordHeaders: false,
+        recordBody: false,
+        maskCapturedNetworkRequestFn: function (request) {
+          if (!request) return request;
+          request.requestBody = undefined;
+          request.responseBody = undefined;
+          if (request.name) request.name = stripSharePath(request.name);
+          return request;
+        }
+      },
+      before_send: scrubEvent,
+      loaded: function () {
+        if (Object.keys(superProps).length) window.posthog.register(superProps);
+        window.posthog.capture("$pageview");
+        bindCustomEvents();
+      }
+    });
+  }
+
+  fetch("/api/case-access", { credentials: "same-origin" })
+    .then(function (response) {
+      return response.json().then(function (data) {
+        return { ok: response.ok, data: data };
+      });
+    })
+    .then(function (result) {
+      if (result.ok && result.data && typeof result.data.share_link_label === "string") {
+        var label = result.data.share_link_label.trim();
+        if (label) shareLinkLabel = label.slice(0, 120);
+      }
+    })
+    .catch(function () {})
+    .then(startPostHog);
 })();
