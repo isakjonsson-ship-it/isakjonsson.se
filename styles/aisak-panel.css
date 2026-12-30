@@ -147,6 +147,29 @@ html.is-aisak .landing-aisak-mobile {
   margin-top: 2px;
 }
 
+/* Keep the compact trigger out of the heading row's height and width,
+   so showing it cannot move the name, tagline, or the stack below. */
+@media (max-width: 799px) {
+  .identity-top { position: relative; }
+
+  html.is-aisak .landing-aisak-mobile {
+    position: absolute;
+    top: 2px;
+    right: 0;
+    margin-top: 0;
+  }
+}
+
+/* Narrow phones: keep the name and tagline clear of the trigger in both
+   access states, so showing the button still does not reflow the copy. */
+@media (max-width: 329px) {
+  .identity h1 { font-size: 32px; }
+}
+
+@media (max-width: 352px) {
+  .identity p { max-width: calc(100% - 106px); }
+}
+
 html.is-intro:not(.ui-in) .landing-aisak-mobile,
 html.is-intro:not(.buttons-ready) .landing-aisak-desktop {
   opacity: 0;
