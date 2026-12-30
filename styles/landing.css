@@ -133,6 +133,11 @@ dialog:focus:not(:focus-visible) {
   letter-spacing: -0.01em;
 }
 
+/* Mobile stack only. Desktop keeps the 8px heading-to-tagline gap. */
+@media (max-width: 799px) {
+  .identity p { margin-top: 4px; }
+}
+
 .stage-slot {
   order: 2;
   position: relative;
