@@ -1,6 +1,9 @@
 // PostHog for this static, no-bundler site.
 // Production hosts load the official snippet asynchronously through /ingest.
-// Local and preview hosts stay quiet unless ?posthog_debug=1 is set.
+// cookieless_mode "always" stores nothing in the browser; PostHog hashes
+// IP + user agent + a daily salt on the server so a visitor stays one
+// person across pages for that day. Local and preview hosts stay quiet
+// unless ?posthog_debug=1 is set.
 (function () {
   "use strict";
 
@@ -39,9 +42,20 @@
     return value.replace(/\/s\/[^/?#]+/g, "/s");
   }
 
+  function attachSuperProperties(props) {
+    if (!props) props = {};
+    // Cookieless mode keeps register() in page memory only. Stamp the
+    // flags on every event so is_internal and share_link_label survive
+    // full page loads even if super properties do not persist.
+    if (isInternal()) props.is_internal = true;
+    else delete props.is_internal;
+    if (shareLinkLabel) props.share_link_label = shareLinkLabel;
+    return props;
+  }
+
   function scrubEvent(event) {
     if (!event) return event;
-    var props = event.properties || {};
+    var props = attachSuperProperties(event.properties || {});
     ["$current_url", "$referrer", "$initial_current_url", "$initial_referrer", "$pathname"].forEach(function (key) {
       if (props[key]) props[key] = stripSharePath(props[key]);
     });
@@ -129,9 +143,10 @@
       api_host: "/ingest",
       ui_host: "https://eu.posthog.com",
       defaults: "2026-08-30",
+      cookieless_mode: "always",
       persistence: "memory",
       cross_subdomain_cookie: false,
-      person_profiles: "identified_only",
+      person_profiles: "never",
       autocapture: !isAdmin,
       capture_pageview: false,
       capture_pageleave: true,
